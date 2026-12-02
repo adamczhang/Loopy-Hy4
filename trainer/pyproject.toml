@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hy4-loop-trainer"
+version = "0.1.0"
+description = "Train a recurrent loop adapter on a frozen decoder"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+dependencies = ["torch>=2.6", "transformers>=4.57,<4.58", "safetensors>=0.4"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+loop-trainer = "loop_trainer.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
