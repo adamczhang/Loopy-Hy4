@@ -1,0 +1,17 @@
+# Nemotron-H / Bolt 74B-A9B EXL3-V3 on 2x RDNA 4 with stock Radiance v2.4.1.
+# Run with:
+#   RADIANCE_HOME=/path/to/radiance_home radiance --config examples/nemotronh-tp2.yaml
+
+server:
+  host: 127.0.0.1
+  port: 8080
+  kernels: "libr4d,libavx,exl3i"
+
+models:
+  nemotronh-exl3:
+    model: /path/to/nemotronh-exl3.rad
+    tp: 2
+    max-model-len: 65536
+    max-num-batched-tokens: 4096
+    max-num-seqs: 4
+    kv-cache-dtype: bf16
