@@ -150,6 +150,10 @@ def _train(args: argparse.Namespace) -> None:
     if cfg.get("arch") == "deepseek_v3" and device.type == "cuda" and not args.cache_dir:
         raise ValueError("Single-device Moonlight training requires --cache-dir")
 
+    stop = args.steps if args.stop_after is None else args.stop_after
+    if not 1 <= stop <= args.steps:
+        raise ValueError("--stop-after must be positive and within --steps")
+
     data = _training_data(args.data, cfg, loss_cfg)
     cache = _cache_handle(args.cache_dir, cfg, loop) if args.cache_dir else None
     torch.manual_seed(cfg["seed"])
@@ -162,8 +166,11 @@ def _train(args: argparse.Namespace) -> None:
     if not 0 <= start < args.steps:
         raise ValueError("--steps must be greater than the resumed step")
 
+    if stop <= start:
+        raise ValueError("--stop-after must be after the resumed step")
+
     window_tokens, window_seconds = 0, 0.0
-    for step, (rows, tokens) in enumerate(itertools.islice(batches, start, args.steps), start=start + 1):
+    for step, (rows, tokens) in enumerate(itertools.islice(batches, start, stop), start=start + 1):
         optimizer.zero_grad(set_to_none=True)
         lr_mult = cosine_lr_multiplier(step - 1, args.steps, opt_cfg)
         for group in optimizer.param_groups:
@@ -211,15 +218,20 @@ def _train(args: argparse.Namespace) -> None:
         if cfg.get("arch") == "hyv4flash" or args.min_tokens_per_second:
             log.update(tokens=tokens, seconds=elapsed, tokens_per_second=tokens / elapsed)
         print(json.dumps(log), flush=True)
-        if step == min(start + 10, args.steps) and args.min_tokens_per_second:
+        if step == min(start + 10, stop) and args.min_tokens_per_second:
             rate = window_tokens / window_seconds
             if rate < args.min_tokens_per_second:
                 raise RuntimeError(f"Throughput {rate:.1f} tok/s below floor {args.min_tokens_per_second:g} tok/s")
-        if checkpoint_every and step % checkpoint_every == 0 and step < args.steps:
+        if checkpoint_every and step % checkpoint_every == 0 and step < stop:
             path = args.checkpoint.with_stem(f"{args.checkpoint.stem}-step-{step}")
             save_checkpoint(path, model, optimizer, step=step, base=cfg["base"])
 
-    save_checkpoint(args.checkpoint, model, optimizer, step=args.steps, base=cfg["base"])
+    save_checkpoint(args.checkpoint, model, optimizer, step=stop, base=cfg["base"])
+    if device.type == "cuda" and cfg.get("arch") == "hyv4flash":
+        print(json.dumps({
+            "peak_torch_allocated_bytes": torch.cuda.max_memory_allocated(device),
+            "peak_torch_reserved_bytes": torch.cuda.max_memory_reserved(device),
+        }), flush=True)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -229,6 +241,7 @@ def main(argv: list[str] | None = None) -> None:
     train.add_argument("--config", required=True, type=Path)
     train.add_argument("--data", required=True, type=Path, help="Shard directory or its manifest.json")
     train.add_argument("--steps", required=True, type=int, help="Total optimizer steps, including resumed steps")
+    train.add_argument("--stop-after", type=int, help="End this attempt at this step without changing the LR horizon")
     train.add_argument("--checkpoint", required=True, type=Path)
     train.add_argument("--resume", type=Path)
     train.add_argument("--cache-dir", type=Path)

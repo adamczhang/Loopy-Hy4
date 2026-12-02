@@ -3,7 +3,6 @@
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from decimal import Decimal
 import fcntl
 import hashlib
 import ipaddress
@@ -13,10 +12,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from uuid import uuid4
+from urllib.parse import urlsplit
 import sys
 import time
 
-from transport import API, Failed, SSH, TOKEN_NAMES, command, read_token
+from budget import Ledger, RUN_CAP, money
+from lease import boothook
+from transport import API, Failed, SSH, TOKEN_NAMES, command, protect_process, read_token
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
@@ -26,7 +29,9 @@ REMOTE = "/scratch/loop-pilot"
 HOST = "/run/hy4-cloud"
 TRAINER_CONFIG = "trainer/configs/hy4-flash-fp8-mi300x.json"
 PERIOD = 300
-RECONCILE_SECONDS = 180
+CLEAN_CHECKS = 3
+SWEEP_INTERVAL = 30
+AMBIGUOUS_GRACE = 1800
 REDACT = re.compile(r"(?i)(?:(?:dop|doo|dor)_v[0-9]+_|rpa_)[a-z0-9_-]+")
 
 
@@ -37,6 +42,20 @@ def timestamp(when):
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def drive_temperatures():
+    readings = []
+    for node in sorted(Path("/sys/class/hwmon").glob("hwmon*")):
+        try:
+            name = (node / "name").read_text().strip()
+            if name in ("nvme", "drivetemp"):
+                location = node.resolve().parent.name
+                temp = int((node / "temp1_input").read_text()) / 1000
+                readings.append(f"{location}:{temp:.1f}C")
+        except (OSError, ValueError):
+            continue
+    return ",".join(readings) or "unavailable"
 
 
 def require_mount():
@@ -57,10 +76,15 @@ def config(path):
             raise Failed(f"Invalid {field}")
     if not all(cfg[field] > 0 for field in ("hourly_rate", "cap", "deadline_hours")):
         raise Failed("Hourly rate, cap and deadline must be positive")
+    if cfg["budget_stage"] not in ("pilot", "full") or money(cfg["cap"]) > RUN_CAP:
+        raise Failed("Use budget_stage pilot or full and a per-run cap up to $50")
     if type(cfg["scratch_min_bytes"]) is not int or cfg["scratch_min_bytes"] < 600_000_000_000:
         raise Failed("At least 600 GB of free scratch is required")
     if type(cfg["stop_after"]) is not int or not 11 <= cfg["stop_after"] <= 1200:
         raise Failed("Stop step must be between 11 and 1200")
+    expected_stage = "pilot" if cfg["stop_after"] <= 150 else "full"
+    if cfg["budget_stage"] != expected_stage:
+        raise Failed("Budget stage must be pilot through step 150 and full beyond it")
     if bool(cfg["resume_run"]) != bool(cfg["resume_checkpoint"]):
         raise Failed("Specify both resume paths or neither")
     for field in ("shards", "tokenizer_dir", "resume_run", "resume_checkpoint"):
@@ -101,7 +125,6 @@ def inputs(shards, tokenizer):
             for part in relative.parts
         ):
             hashes[str(relative)] = digest(path)
-    hashes["trainer-stop-after.patch"] = digest(HERE / "trainer-stop-after.patch")
     return hashes
 
 
@@ -113,12 +136,21 @@ class Run:
         self.clock = clock
         self.state_path = root / "state.json"
         self.cfg = json.loads((root / "config.json").read_text())
+        self.ledger = Ledger(root.parent, self.write_json)
         self.name = json.loads((root / "lease.json").read_text())["name"]
 
     @contextmanager
-    def lock(self, name, nonblocking=False):
+    def lock(self, name, nonblocking=False, wait=0):
         with (self.root / f"{name}.lock").open("a") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0))
+            deadline = time.monotonic() + wait
+            while True:
+                try:
+                    fcntl.flock(stream, fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0))
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.2)
             yield
 
     def state(self):
@@ -163,7 +195,6 @@ class Run:
                               marker_ids=trainer_config["think_token_ids"])
         finally:
             sys.path.pop(0)
-        command(["git", "-C", str(REPO), "apply", "--check", str(HERE / "trainer-stop-after.patch")])
         if cfg["resume_run"]:
             previous = Path(cfg["resume_run"])
             checkpoint = Path(cfg["resume_checkpoint"])
@@ -173,7 +204,9 @@ class Run:
                 raise Failed("Resume requires identical trainer, config, tokenizer and shard bytes")
             if digest(checkpoint) != checkpoint.with_suffix(".pt.sha256").read_text().strip():
                 raise Failed("Resume checkpoint failed its copy-back checksum")
-        root.mkdir(parents=True, mode=0o700)
+        root.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        Ledger(root.parent, cls.write_json).check(cfg["budget_stage"], money(cfg["cap"]))
+        root.mkdir(mode=0o700)
         cls.write_json(root / "config.json", cfg)
         cls.write_json(root / "lease.json", {"name": "hy4-" + root.name + "-" + os.urandom(5).hex()})
         cls.write_json(root / "inputs.json", hashes)
@@ -184,8 +217,39 @@ class Run:
                  "-f", str(root / "identity")])
         (root / "identity").chmod(0o600)
 
-    def names(self, path, key):
-        return [item for item in self.api.list(path, key) if item["name"] == self.name]
+    def resources(self, path, key):
+        return [item for item in self.api.list(path, key)
+                if item.get("name") == self.name or self.name in (item.get("tags") or [])]
+
+    def provider_spend(self, now):
+        balance = self.api.request("GET", "/v2/customers/my/balance")
+        return {"month": timestamp(now)[:7], "usage": str(money(balance["month_to_date_usage"])),
+                "balance": str(money(balance["account_balance"]))}
+
+    def sample_spend(self, state, now):
+        peak = money(state.get("provider_delta", "0"))
+        try:
+            balance = self.provider_spend(now)
+            baseline = state.get("billing_baseline")
+            if baseline and baseline["month"] == balance["month"]:
+                peak = max(peak, money(balance["usage"]) - money(baseline["usage"]))
+            self.change(provider_delta=str(peak), last_balance=balance)
+        except (Failed, KeyError, ValueError, ArithmeticError):
+            self.log("provider billing sample unavailable")
+        return peak
+
+    def estimate(self, elapsed):
+        rate = sum(money(self.cfg[key]) for key in ("hourly_rate", "volume_hourly_rate"))
+        return money(max(60, elapsed)) * rate / 3600
+
+    def register_tag(self, name):
+        path = f"/v2/tags/{name}"
+        if self.api.request("GET", path, absent=True) is None:
+            try:
+                self.api.request("POST", "/v2/tags", {"name": name})
+            except Failed:
+                if self.api.request("GET", path, absent=True) is None:
+                    raise
 
     def ssh(self, state=None):
         state = self.state() if state is None else state
@@ -211,7 +275,7 @@ class Run:
                          if item["slug"] == self.cfg["size"]), None)
             if not plan or not plan["available"] or self.cfg["region"] not in plan["regions"]:
                 raise Failed("Configured GPU plan is not available in this region")
-            if Decimal(str(plan["price_hourly"])) > Decimal(str(self.cfg["hourly_rate"])):
+            if money(plan["price_hourly"]) > money(self.cfg["hourly_rate"]):
                 raise Failed("Provider quote exceeds the configured Droplet rate")
             image = self.api.request("GET", f"/v2/images/{self.cfg['image']}")["image"]
             if self.cfg["region"] not in image["regions"]:
@@ -219,20 +283,40 @@ class Run:
             # Test the read scopes needed for verification before creating anything.
             self.api.request("GET", "/v2/volumes?per_page=1")
             self.api.request("GET", "/v2/account/keys?per_page=1")
-            API(kill_token, self.api.base).request("GET", "/v2/droplets?per_page=1")
-            self.phase({"prepared"}, "launching", intent=self.clock())
+            kill_api = API(kill_token, self.api.base)
+            kill_api.request("GET", "/v2/droplets?per_page=1")
+            for api, path in ((kill_api, "/v2/droplets/0"), (self.api, "/v2/droplets/0"),
+                              (self.api, "/v2/account/keys/0"), (self.api, f"/v2/volumes/{uuid4()}")):
+                if api.request("GET", path, absent=True) is not None:
+                    raise Failed("Permission probe target unexpectedly exists")
+                api.request("DELETE", path, absent=True)
+            baseline = self.provider_spend(self.clock())
+            self.phase({"prepared"}, "launching", intent=self.clock(), billing_baseline=baseline)
+            self.ledger.reserve(self.name, self.cfg["budget_stage"], money(self.cfg["cap"]))
+            self.change(tag_intent=self.clock())
+            self.register_tag("hy4-pilot")
+            self.register_tag(self.name)
+            self.change(tag_registered=True)
+            self.change(key_intent=self.clock())
             key = self.api.request("POST", "/v2/account/keys", {
                 "name": self.name, "public_key": (self.root / "identity.pub").read_text().strip(),
             })["ssh_key"]
             self.change(key_id=key["id"])
-            self.change(droplet_intent=self.clock())
+            started = self.clock() + getattr(self.api, "positive_clock_offset", 0)
+            hours = min(money(self.cfg["deadline_hours"]),
+                        money(self.cfg["cap"]) * money("0.9") /
+                        (money(self.cfg["hourly_rate"]) + money(self.cfg["volume_hourly_rate"])))
+            deadline = started + float(hours * 3600)
+            self.change(droplet_intent=self.clock(), lease_deadline=deadline)
             droplet = self.api.request("POST", "/v2/droplets", {
                 "name": self.name, "region": self.cfg["region"], "size": self.cfg["size"],
                 "image": self.cfg["image"], "ssh_keys": [key["id"]],
-                "backups": False, "monitoring": False,
-            })["droplet"]
+                "backups": False, "monitoring": False, "tags": ["hy4-pilot", self.name],
+                "user_data": boothook(kill_token, started, deadline),
+            }, timeout=60)["droplet"]
             born = datetime.fromisoformat(droplet["created_at"]).timestamp()
-            self.change(droplet_id=droplet["id"], born=born)
+            self.change(droplet_id=droplet["id"], born=born,
+                        clock_offset=self.api.positive_clock_offset)
         for _ in range(60):
             if self.state().get("stop"):
                 raise Failed("Watchdog stopped the rental during bootstrap")
@@ -243,8 +327,11 @@ class Run:
                 self.change(ip=ip)
                 try:
                     ssh = self.ssh()
-                    ssh.call("true")
-                except Failed:
+                    ssh.call("systemctl", "is-active", "--quiet", "hy4-deadman.timer")
+                    status = json.loads(self.remote("status", timeout=12))
+                    if status["id"] != droplet["id"]:
+                        raise Failed("Droplet metadata ID did not match")
+                except (Failed, ValueError, KeyError, TypeError):
                     time.sleep(5)
                     continue
                 break
@@ -252,17 +339,6 @@ class Run:
         else:
             raise Failed("Droplet did not become reachable in the bootstrap window")
 
-        deadline = born + self.cfg["deadline_hours"] * 3600
-        if ssh.call("findmnt", "-n", "-o", "FSTYPE", "--target", "/run").strip() != b"tmpfs":
-            raise Failed("Remote /run must be tmpfs to receive kill token")
-        ssh.call("install", "-d", "-m", "0700", HOST)
-        for file in ("remote.sh", "host.py", "transport.py", "hy4-deadman.service", "hy4-deadman.timer"):
-            directory = "/run/systemd/system" if file.startswith("hy4-deadman.") else HOST
-            dest = f"{directory}/{file}"
-            ssh.call("sh", "-c", f"umask 077; cat > {dest}; chmod 0700 {dest}"
-                     if file == "remote.sh" else f"umask 077; cat > {dest}",
-                     data=(HERE / file).read_bytes())
-        self.remote("arm", droplet["id"], deadline, data=kill_token)
         self.phase({"launching"}, "launched", armed_at=self.clock())
         self.log(f"launched droplet={droplet['id']} deadline={timestamp(deadline)}")
 
@@ -276,9 +352,7 @@ class Run:
         ssh = self.ssh()
         ssh.call("install", "-d", "-m", "0700", f"{REMOTE}/repo/cloud", f"{REMOTE}/data/tokenizer")
         ssh.copy(str(REPO / "trainer") + "/", f"{REMOTE}/repo/trainer/")
-        for name in ("probe.py", "trainer-stop-after.patch"):
-            ssh.copy(str(HERE / name), f"{REMOTE}/repo/cloud/{name}")
-        ssh.call("sh", "-c", f"cd {REMOTE}/repo && patch -p1 --batch --forward < cloud/trainer-stop-after.patch")
+        ssh.copy(str(HERE / "probe.py"), f"{REMOTE}/repo/cloud/probe.py")
         for path in hashes:
             if path.startswith("data/"):
                 ssh.copy(str(shard_path / Path(path).name), f"{REMOTE}/data/shards/", timeout=1200)
@@ -288,7 +362,10 @@ class Run:
         ssh.copy(str(self.root / "inputs.json"), f"{REMOTE}/out/inputs.json")
         ssh.copy(str(self.root / "training-config.json"), f"{REMOTE}/repo/{TRAINER_CONFIG}")
         ssh.copy(str(self.root / "training-config.json"), f"{REMOTE}/out/training-config.json")
-        revision = command(["git", "-C", str(REPO), "rev-parse", "HEAD"]).strip() + b"\n"
+        if (REPO / ".git").exists():
+            revision = command(["git", "-C", str(REPO), "rev-parse", "HEAD"]).strip() + b"\n"
+        else:
+            revision = f"inputs-sha256:{digest(self.root / 'inputs.json')}\n".encode()
         ssh.call("sh", "-c", f"cat > {REMOTE}/out/trainer-revision.txt", data=revision)
         if self.cfg["resume_checkpoint"]:
             ssh.copy(self.cfg["resume_checkpoint"], f"{REMOTE}/resume.pt", timeout=1200)
@@ -309,10 +386,10 @@ class Run:
         ssh = self.ssh()
         files = self.root / "artifacts"
         files.mkdir(exist_ok=True)
-        with self.lock("sync", nonblocking=True):
+        with self.lock("sync", nonblocking=True, wait=15 if final else 0):
             if final and self.state()["phase"] == "training":
                 try:
-                    ssh.call("systemctl", "--no-block", "stop", "hy4-train.service", timeout=8)
+                    self.remote("stop-train", timeout=32)
                 except Failed:
                     pass
             try:
@@ -323,8 +400,13 @@ class Run:
                      timeout=105 if final else 1800)
             for checkpoint in files.glob("hy4-step-*.pt"):
                 checksum = checkpoint.with_suffix(".pt.sha256")
-                if not checksum.exists() or checksum.stat().st_mtime_ns < checkpoint.stat().st_mtime_ns:
-                    checksum.write_text(digest(checkpoint) + "\n")
+                if not checksum.is_file():
+                    checkpoint.unlink()
+                    continue
+                if digest(checkpoint) != checksum.read_text().strip():
+                    checkpoint.unlink()
+                    checksum.unlink()
+                    raise Failed("Remote checkpoint checksum verification failed")
             for directory in sorted(files.glob("adapter-*")):
                 sums = {name: checksum for checksum, name in (
                     line.split() for line in (directory / "SHA256SUMS").read_text().splitlines()
@@ -359,44 +441,100 @@ class Run:
             except (Failed, OSError, ValueError):
                 self.change(final_sync_ok=False)
                 self.log("final sync incomplete; continuing deletion")
-        known_id = state.get("droplet_id")
-        if known_id is not None:
-            self.api.request("DELETE", f"/v2/droplets/{known_id}", absent=True)
-        ids = {item["id"] for item in self.names("/v2/droplets", "droplets")}
-        for droplet_id in ids - {known_id}:
-            self.api.request("DELETE", f"/v2/droplets/{droplet_id}", absent=True)
-        if known_id is not None:
-            ids.add(known_id)
-        for droplet_id in ids:
-            if self.api.request("GET", f"/v2/droplets/{droplet_id}", absent=True) is not None:
-                return False
-        volumes = set(self.state().get("volume_ids", []))
-        volumes.update(resource["id"] for resource in self.names("/v2/volumes", "volumes"))
-        if volumes:
-            self.change(volume_ids=sorted(volumes))
-        for volume in volumes:
-            self.api.request("DELETE", f"/v2/volumes/{volume}", absent=True)
-            if self.api.request("GET", f"/v2/volumes/{volume}", absent=True) is not None:
-                return False
-        keys = {item["id"] for item in self.names("/v2/account/keys", "ssh_keys")}
-        if state.get("key_id") is not None:
-            keys.add(state["key_id"])
-        for key_id in keys:
-            self.api.request("DELETE", f"/v2/account/keys/{key_id}", absent=True)
-            if self.api.request("GET", f"/v2/account/keys/{key_id}", absent=True) is not None:
-                return False
-
-        if self.names("/v2/droplets", "droplets") or self.names("/v2/volumes", "volumes"):
+        try:
+            clean = self.sweep(state)
+        except Exception:
+            self.change(clean_checks=0, clean_since=None, last_clean=None)
+            raise
+        if not clean:
+            self.change(clean_checks=0, clean_since=None, last_clean=None)
             return False
-        if self.names("/v2/account/keys", "ssh_keys"):
+        now = self.clock()
+        last = state.get("last_clean")
+        if last is not None and now - last < SWEEP_INTERVAL - 1:
             return False
-        for intent, resource in (("intent", "key_id"), ("droplet_intent", "droplet_id")):
-            if intent in state and resource not in state and self.clock() - state[intent] < RECONCILE_SECONDS:
-                return False
+        since = state.get("clean_since")
+        since = now if since is None else since
+        checks = state.get("clean_checks", 0) + 1
+        self.change(clean_checks=checks, clean_since=since, last_clean=now)
+        if checks < CLEAN_CHECKS or (self.ambiguous(state) and now - since < AMBIGUOUS_GRACE):
+            return False
+        state = self.state()
+        peak = self.sample_spend(state, now) if state.get("billing_baseline") else money(0)
+        bill_start = state.get("born", state.get("droplet_intent"))
+        estimate = self.estimate(since - bill_start + max(
+            state.get("clock_offset", 0), self.api.positive_clock_offset
+        )) if bill_start is not None else money(0)
+        self.ledger.settle(self.name, estimate, peak)
         for name in ("identity", "identity.pub", "known_hosts", "known_hosts.old"):
             (self.root / name).unlink(missing_ok=True)
-        self.change(phase="deleted")
-        self.log("API verified Droplet, run volumes and account SSH key absent")
+        self.change(phase="deleted", verified_absent_at=now)
+        (self.root / "watchdog.done").touch(mode=0o600)
+        self.log(f"API verified absence on {checks} checks; estimated spend=${estimate:.2f}")
+        return True
+
+    @staticmethod
+    def ambiguous(state):
+        return any(intent in state and resource not in state for intent, resource in (
+            ("tag_intent", "tag_registered"), ("key_intent", "key_id"),
+            ("droplet_intent", "droplet_id"),
+        ))
+
+    def sweep(self, state):
+        """Delete known and discovered resources. A dirty sweep never counts as clean."""
+        tag_path = f"/v2/tags/{self.name}"
+        droplet_id = state.get("droplet_id")
+        if droplet_id is not None:
+            self.api.request("DELETE", f"/v2/droplets/{droplet_id}", absent=True)
+        if state.get("droplet_intent") is not None:
+            droplets = {item["id"]: item for item in self.resources("/v2/droplets", "droplets")}
+            if droplets and "born" not in state:
+                born = min(datetime.fromisoformat(item["created_at"]).timestamp()
+                           for item in droplets.values())
+                self.change(born=born)
+            for rid in droplets.keys() - {droplet_id}:
+                self.api.request("DELETE", f"/v2/droplets/{rid}", absent=True)
+            if droplets or (droplet_id is not None and self.api.request(
+                "GET", f"/v2/droplets/{droplet_id}", absent=True
+            ) is not None):
+                return False
+
+        dirty = False
+        tag = self.api.request("GET", tag_path, absent=True)
+        if tag:
+            tagged = tag["tag"]["resources"]
+            # The tag endpoint includes the latest exact resource URI for each type.
+            # Never follow an arbitrary API-provided path or a different origin.
+            for kind, prefix in (("droplets", "/v2/droplets/"), ("volumes", "/v2/volumes/"),
+                                 ("images", "/v2/images/"),
+                                 ("volume_snapshots", "/v2/snapshots/"),
+                                 ("databases", "/v2/databases/")):
+                info = tagged.get(kind, {})
+                if info.get("count"):
+                    url = urlsplit(info.get("last_tagged_uri", ""))
+                    if not re.fullmatch(re.escape(prefix) + r"[0-9a-fA-F-]+", url.path):
+                        raise Failed("Unexpected resource URI from run tag")
+                    self.api.request("DELETE", url.path, absent=True)
+            dirty = bool(tagged["count"])
+        volumes = {item["id"] for item in self.resources("/v2/volumes", "volumes")}
+        keys = {item["id"] for item in self.resources("/v2/account/keys", "ssh_keys")}
+        if state.get("key_id") is not None:
+            keys.add(state["key_id"])
+        for prefix, ids in (("/v2/volumes", volumes), ("/v2/account/keys", keys)):
+            for rid in ids:
+                self.api.request("DELETE", f"{prefix}/{rid}", absent=True)
+                if self.api.request("GET", f"{prefix}/{rid}", absent=True) is not None:
+                    dirty = True
+        if volumes:
+            dirty = True
+        if dirty:
+            return False
+        # Retain the tag throughout the ambiguity window. Its absence is verified too.
+        if (tag and state.get("clean_checks", 0) >= CLEAN_CHECKS - 1
+                and (not self.ambiguous(state)
+                     or self.clock() - state["clean_since"] >= AMBIGUOUS_GRACE)):
+            self.api.request("DELETE", tag_path, absent=True)
+            return self.api.request("GET", tag_path, absent=True) is None
         return True
 
     def watchdog(self, *, sync_due=None):
@@ -405,6 +543,7 @@ class Run:
         state = self.state()
         phase = state["phase"]
         if phase == "deleted":
+            (self.root / "watchdog.done").touch(mode=0o600)
             return True
         if state.get("stop"):
             self.log(f"heartbeat phase={phase} cleanup=pending")
@@ -414,21 +553,29 @@ class Run:
             return False
 
         born = state.get("born", state.get("droplet_intent", state["intent"]))
-        elapsed = max(0, now - born)
-        rate = sum(Decimal(str(self.cfg[key])) for key in ("hourly_rate", "volume_hourly_rate"))
-        spend = Decimal(str(max(60, elapsed))) * rate / 3600
+        elapsed = max(0, now - born + state.get("clock_offset", 0))
+        spend = max(self.estimate(elapsed), self.sample_spend(state, now))
         reason = None
-        if spend >= Decimal(str(self.cfg["cap"])) * Decimal("0.9"):
+        if spend >= money(self.cfg["cap"]) * money("0.9"):
             reason = "spend-cap"
-        elif elapsed >= self.cfg["deadline_hours"] * 3600:
+        elif (elapsed >= self.cfg["deadline_hours"] * 3600
+              or now + state.get("clock_offset", 0) >= state.get("lease_deadline", math.inf)):
             reason = "wall-deadline"
 
         telemetry = {}
         if not reason and state.get("ip") and phase != "launching":
             try:
                 telemetry = json.loads(self.remote("status", timeout=12))
+                if (not isinstance(telemetry, dict) or telemetry.get("id") != state.get("droplet_id")
+                        or type(telemetry.get("step")) is not int
+                        or any(telemetry.get(field) is not None and (
+                            type(telemetry[field]) not in (int, float)
+                            or not math.isfinite(telemetry[field]) or telemetry[field] < 0
+                        ) for field in ("tok_s", "window_tok_s", "gpu", "log_age"))):
+                    raise Failed("Invalid Droplet telemetry")
                 self.change(last_contact=now)
             except (Failed, ValueError):
+                telemetry = {}
                 if now - state.get("last_contact", state.get("armed_at", born)) >= 1800:
                     reason = "unreachable"
         elif not reason and phase == "launching" and elapsed >= 900:
@@ -451,15 +598,23 @@ class Run:
             reason = "low-throughput"
         activity = telemetry.get("gpu")
         idle_since = state.get("idle_since")
-        if activity is not None and activity < 5:
+        if activity is not None and activity < 5 and not telemetry.get("loading", True):
             idle_since = now if idle_since is None else idle_since
-            if not reason and now - idle_since >= 1200:
+            if (not reason and now - idle_since >= 1200
+                    and (telemetry.get("log_age") or 0) >= 1800):
                 reason = "idle-gpu"
         else:
             idle_since = None
         changes["idle_since"] = idle_since
-        progress_since = max(last_step or 0, state.get("train_since", 0))
-        if not reason and progress_since and now - progress_since >= 1800:
+        detached_at = state.get("train_since", 0)
+        has_detached_step = state.get("has_detached_step") or telemetry.get("train_progress", False)
+        if detached_at and not has_detached_step:
+            progress_since, limit = detached_at, 2700
+        else:
+            progress_since, limit = max(last_step or 0, detached_at), 1800
+        if has_detached_step and detached_at:
+            changes["has_detached_step"] = True
+        if not reason and progress_since and now - progress_since >= limit:
             reason = "no-new-step"
         log_fields = (f"droplet={state.get('droplet_id', '-')} phase={phase} "
                       f"uptime_min={elapsed / 60:.1f} spend=${spend:.2f}/${self.cfg['cap']:.2f} "
@@ -469,8 +624,10 @@ class Run:
             speed = telemetry.get("tok_s")
             remaining = max(0, self.cfg["stop_after"] - max(step, state.get("step", 0)))
             eta = timestamp(now + remaining * 32768 / speed) if speed and speed > 0 else "unknown"
-            self.log(f"hourly {log_fields} eta={eta} "
-                     f"deadline={timestamp(born + self.cfg['deadline_hours'] * 3600)}")
+            balance = self.state().get("last_balance", {}).get("balance", "unknown")
+            deadline = state.get("lease_deadline", born + self.cfg["deadline_hours"] * 3600)
+            self.log(f"hourly {log_fields} eta={eta} balance={balance} drive_temps={drive_temperatures()} "
+                     f"deadline={timestamp(deadline)}")
             changes["last_summary"] = now
         self.change(**changes)
         if reason:
@@ -520,15 +677,48 @@ def supervise(run, run_id):
             try:
                 if run.watchdog(sync_due=start_sync):
                     return
-            except (Failed, OSError, ValueError, KeyError):
+            except Exception:
                 run.log("watchdog check failed; will retry")
             # The second pass at cleanup also handles transient API errors quickly.
             interval = 30 if run.state().get("stop") else PERIOD
             time.sleep(max(1, interval - (time.monotonic() - tick)))
 
 
+def install_watchdog(root, control_file):
+    if not control_file:
+        raise Failed("Persistent watchdog requires a durable --control-file")
+    control_file = control_file.resolve(strict=True)
+    read_token(control_file)
+    fs = command(["findmnt", "-n", "-o", "FSTYPE", "--target", str(control_file)]).strip()
+    if fs in (b"tmpfs", b"ramfs"):
+        raise Failed("Persistent control-token file must survive PC reboot")
+    uid = str(os.getuid())
+    if command(["loginctl", "show-user", uid, "-p", "Linger", "--value"]).strip() != b"yes":
+        raise Failed("Enable user-systemd lingering before installing the watchdog")
+    if not (root / "state.json").is_file() or (root / "watchdog.done").exists():
+        raise Failed("Watchdog installation requires a prepared or active run")
+
+    def quote(argument):
+        # systemd command line syntax uses double quotes, and expands % and $.
+        value = str(argument).replace("%", "%%").replace("$", "$$")
+        return json.dumps(value, ensure_ascii=False)
+
+    argv = ("/usr/bin/systemd-inhibit", "--what=sleep:idle:handle-lid-switch", "--mode=block",
+            "--why=Hy4 DigitalOcean run", sys.executable, Path(__file__).resolve(),
+            "--control-file", control_file, root.name, "watchdog", "--loop")
+    marker = str(root / "watchdog.done").replace("%", "%%")
+    unit = root / f"hy4-watch-{root.name}.service"
+    unit.write_text("[Unit]\nDescription=Hy4 DigitalOcean watchdog\n"
+                    f"ConditionPathExists=!{marker}\nStartLimitIntervalSec=0\n"
+                    "[Service]\nType=exec\nRestart=on-failure\nRestartSec=10s\n"
+                    "ExecStart=" + " ".join(map(quote, argv)) + "\n"
+                    "[Install]\nWantedBy=default.target\n")
+    command(["systemctl", "--user", "enable", "--now", str(unit)], timeout=30)
+
+
 def main():
     os.umask(0o077)
+    protect_process()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--control-file", type=Path)
     parser.add_argument("--kill-file", type=Path)
@@ -538,7 +728,8 @@ def main():
     prepare.add_argument("config", type=Path)
     watch = actions.add_parser("watchdog")
     watch.add_argument("--loop", action="store_true")
-    for action in ("launch", "provision", "preflight", "train", "sync", "teardown", "run"):
+    for action in ("launch", "provision", "preflight", "train", "sync", "teardown", "sweep", "run",
+                   "install-watchdog"):
         actions.add_parser(action)
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", args.run_id):
@@ -547,6 +738,12 @@ def main():
     root = RUNS / args.run_id
     if args.action == "prepare":
         Run.prepare(root, config(args.config))
+        return
+    if args.action == "install-watchdog":
+        install_watchdog(root, args.control_file)
+        return
+    if args.action == "watchdog" and json.loads((root / "state.json").read_text())["phase"] == "deleted":
+        (root / "watchdog.done").touch(mode=0o600)
         return
     needs_api = args.action != "sync"
     api = API(read_token(args.control_file, TOKEN_NAMES[0])) if needs_api else None
@@ -564,7 +761,7 @@ def main():
             run.log("scheduled sync incomplete")
             raise
         return
-    if args.action == "teardown":
+    if args.action in ("teardown", "sweep"):
         if not run.teardown("operator"):
             raise Failed("Cleanup pending; leave the watchdog running")
         return

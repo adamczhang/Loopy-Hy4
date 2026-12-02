@@ -1,11 +1,15 @@
 """Credential-safe DigitalOcean and OpenSSH transports."""
+import ctypes
+from email.utils import parsedate_to_datetime
 import json
 import os
 from pathlib import Path
 import re
+import resource
 import shlex
 import stat
 import subprocess
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -16,6 +20,12 @@ TOKEN_NAMES = ("HY4_DO_CONTROL_TOKEN", "HY4_DO_KILL_TOKEN")
 
 class Failed(RuntimeError):
     pass
+
+
+def protect_process():
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) != 0:  # Linux PR_SET_DUMPABLE
+        raise Failed("Could not disable process dumps")
 
 
 def read_token(path, env=None):
@@ -44,9 +54,10 @@ class API:
     def __init__(self, token, base=DO):
         self.base = base
         self.token = token
+        self.positive_clock_offset = 0
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
 
-    def request(self, method, path, body=None, absent=False):
+    def request(self, method, path, body=None, absent=False, timeout=12):
         if not path.startswith("/v2/"):
             raise Failed("Unexpected DigitalOcean API path")
         data = json.dumps(body).encode() if body is not None else None
@@ -55,7 +66,15 @@ class API:
             "Content-Type": "application/json",
         })
         try:
-            with self.opener.open(request, timeout=12) as response:
+            with self.opener.open(request, timeout=timeout) as response:
+                date = response.headers.get("Date")
+                if date:
+                    try:
+                        self.positive_clock_offset = max(
+                            0, parsedate_to_datetime(date).timestamp() - time.time()
+                        )
+                    except (ValueError, OverflowError):
+                        pass
                 raw = response.read()
                 return json.loads(raw) if raw else None
         except HTTPError as error:
@@ -118,7 +137,7 @@ class SSH:
         options = ["-rt", "--checksum", "--timeout=30", "--protect-args",
                    "--no-links", "--exclude=__pycache__/", "--exclude=*.egg-info/",
                    "--exclude=.venv/", "--exclude=.cache/", "--exclude=.git/",
-                   "--exclude=tmp*/"]
+                   "--exclude=tmp*/", "--exclude=*.tmp", "--exclude=hy4.pt"]
         if pull:
             source = f"{self.target}:{source}"
         else:

@@ -8,7 +8,7 @@ import sys
 import time
 from urllib.request import ProxyHandler, build_opener
 
-from transport import API, Failed, read_token
+from transport import API, Failed, NoRedirect, protect_process, read_token
 
 RUN = Path("/run/hy4-cloud")
 OUT = Path("/scratch/loop-pilot/out")
@@ -21,32 +21,35 @@ def put(path, value):
     temporary.replace(path)
 
 
-def arm(run, droplet, deadline):
-    with build_opener(ProxyHandler({})).open(METADATA, timeout=5) as response:
-        if int(response.read()) != droplet:
-            raise Failed("Droplet metadata ID did not match")
-    token = sys.stdin.buffer.read(4096).strip()
-    path = run / "kill-token"
-    temporary = path.with_name(".kill-token")
-    temporary.write_bytes(token)
-    temporary.chmod(0o600)
-    temporary.replace(path)
-    api = API(read_token(path))
-    if api.request("GET", f"/v2/droplets/{droplet}")["droplet"]["id"] != droplet:
-        raise Failed("Kill token could not read own Droplet")
-    now = time.time()
-    put(run / "pulse", now)
-    put(run / "lease", {"id": droplet, "deadline": deadline})
+def boot(run, durable, started, deadline):
+    read_token(run / "kill-token")
+    if not (durable / "pulse").exists():
+        put(durable / "pulse", started)
+    put(run / "lease", {"deadline": deadline, "durable": str(durable)})
 
 
-def deadman(run, now, api=None):
+def own_id(metadata=None):
+    with build_opener(ProxyHandler({}), NoRedirect()).open(metadata or METADATA, timeout=5) as response:
+        droplet = int(response.read())
+    if droplet <= 0:
+        raise Failed("Invalid Droplet metadata ID")
+    return droplet
+
+
+def pulse_directory(run, lease):
+    return Path(lease.get("durable", run))
+
+
+def deadman(run, now, api=None, metadata=None):
     lease = json.loads((run / "lease").read_text())
-    pulse = json.loads((run / "pulse").read_text())
-    if now < lease["deadline"] and now - pulse < 1800 and not (run / "expired").exists():
+    durable = pulse_directory(run, lease)
+    pulse = json.loads((durable / "pulse").read_text())
+    if now < lease["deadline"] and now - pulse < 1800 and not (durable / "expired").exists():
         return False
-    put(run / "expired", True)
+    put(durable / "expired", True)
     api = api or API(read_token(run / "kill-token"))
-    api.request("DELETE", f"/v2/droplets/{lease['id']}", absent=True)
+    droplet = lease.get("id") or own_id(metadata)
+    api.request("DELETE", f"/v2/droplets/{droplet}", absent=True)
     return True
 
 
@@ -77,13 +80,14 @@ def gpu_utilization():
 
 
 def status(run, out):
-    if (run / "expired").exists():
+    lease = json.loads((run / "lease").read_text())
+    durable = pulse_directory(run, lease)
+    if (durable / "expired").exists():
         raise Failed("The Droplet lease has expired")
-    put(run / "pulse", time.time())
     warmup = measured_steps(out / "warmup.log")
     train = measured_steps(out / "train.log")
     rows = train or warmup
-    window = rows[-10:]
+    window = rows[:10]
     latest = rows[-1] if rows else {}
     stage = (out / "train.exit")
     outcome = stage.read_text().strip() if stage.exists() else None
@@ -92,7 +96,17 @@ def status(run, out):
                               capture_output=True, text=True, timeout=5, check=False)
         if unit.stdout.strip() == "failed":
             outcome = "1"
+    last_log = max((path.stat().st_mtime for path in out.glob("*.log")), default=None)
+    droplet = lease.get("id") or own_id()
+    now = time.time()
+    if now >= lease["deadline"] or now - json.loads((durable / "pulse").read_text()) >= 1800:
+        raise Failed("The Droplet lease has expired")
+    put(durable / "pulse", now)
     return {
+        "id": droplet,
+        "loading": not train if (out / "train.started").exists() else not warmup,
+        "train_progress": bool(train),
+        "log_age": max(0, now - last_log) if last_log is not None else None,
         "step": latest.get("step", 0),
         "tok_s": latest.get("tokens_per_second"),
         "window_tok_s": (sum(row["tokens"] for row in window) /
@@ -106,8 +120,9 @@ if __name__ == "__main__":
     os.umask(0o077)
     action, *arguments = sys.argv[1:]
     try:
-        if action == "arm":
-            arm(RUN, int(arguments[0]), float(arguments[1]))
+        protect_process()
+        if action == "boot":
+            boot(Path(arguments[2]), Path(arguments[3]), float(arguments[0]), float(arguments[1]))
         elif action == "deadman":
             deadman(RUN, time.time())
         elif action == "status":

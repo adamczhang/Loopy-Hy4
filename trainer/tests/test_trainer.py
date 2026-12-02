@@ -10,6 +10,7 @@ from loop_trainer.cli import main
 from loop_trainer.config import LoopConfig
 from loop_trainer.model import Qwen2Backend
 from loop_trainer.objective import LossConfig, training_loss
+from loop_trainer.optimizer import OptimizerConfig, cosine_lr_multiplier
 from loop_trainer.runner import LoopRunner
 
 BASE = {"repo": "tiny-qwen2", "revision": "seed-42"}
@@ -189,3 +190,40 @@ def test_train_resume_and_export_round_trip(tmp_path, capsys, make_manifest):
             "--min-tokens-per-second", "1e12",
         ])
     assert not rejected.exists()
+
+
+def test_stop_after_preserves_schedule_and_resume(tmp_path, capsys, make_manifest):
+    base_path = tmp_path / "base"
+    tiny_qwen().save_pretrained(base_path)
+    cfg = tmp_path / "cfg.json"
+    cfg.write_text(json.dumps({
+        "model_path": str(base_path), "base": BASE, "device": "cpu", "dtype": "float32",
+        "seq_len": 12, "seed": 42, "learning_rate": 0.02,
+        "optimizer": {"warmup_steps": 1}, "loop": asdict(LOOP), "loss": asdict(LOSS),
+    }))
+    data = make_manifest(base_path, [{
+        "ids": IDS[0].tolist(), "length": 7, "prompt_len": 3,
+        "teacher_span": [3, 7], "loss_mask": MASK[0].int().tolist(),
+    }])
+    command = ["train", "--config", str(cfg), "--data", str(data),
+               "--steps", "8", "--checkpoint-every", "1"]
+    pilot, resumed, uninterrupted = (tmp_path / f"{name}.pt" for name in ("pilot", "next", "direct"))
+
+    main(command + ["--stop-after", "3", "--checkpoint", str(pilot)])
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [row["step"] for row in rows] == [1, 2, 3]
+    assert rows[-1]["lr_mult"] == cosine_lr_multiplier(2, 8, OptimizerConfig(warmup_steps=1))
+    assert rows[-1]["lr_mult"] != cosine_lr_multiplier(2, 3, OptimizerConfig(warmup_steps=1))
+    assert (tmp_path / "pilot-step-1.pt").is_file()
+    assert (tmp_path / "pilot-step-2.pt").is_file()
+    assert not (tmp_path / "pilot-step-3.pt").exists()
+    assert torch.load(pilot, weights_only=True)["step"] == 3
+
+    main(command + ["--stop-after", "4", "--checkpoint", str(resumed), "--resume", str(pilot)])
+    resumed_row = json.loads(capsys.readouterr().out)
+    main(command + ["--stop-after", "4", "--checkpoint", str(uninterrupted)])
+    direct_rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert resumed_row == direct_rows[-1]
+    assert torch.load(resumed, weights_only=True)["step"] == 4
+    with pytest.raises(ValueError, match="--stop-after"):
+        main(command + ["--stop-after", "3", "--checkpoint", str(resumed), "--resume", str(pilot)])

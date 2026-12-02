@@ -42,25 +42,14 @@ def ssh():
     action, *args = shlex.split(argv[-1])
     if action == "true":
         return
-    if action == "findmnt":
-        print("tmpfs")
-        return
     if action == "install":
         for dest in args[3:]:
             path(dest).mkdir(parents=True, exist_ok=True)
     elif action == "sh":
         command = args[-1].split()
-        if command[0] == "cd":  # Apply the same patch to the staged trainer.
-            import subprocess
-
-            repo = path(command[1])
-            subprocess.run(["patch", "-p1", "--batch", "--forward"],
-                           input=(repo / "cloud/trainer-stop-after.patch").read_bytes(),
-                           cwd=repo, stdout=subprocess.DEVNULL, check=True)
-        else:
-            target = path(command[command.index(">") + 1].rstrip(";"))
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(sys.stdin.buffer.read())
+        target = path(command[command.index(">") + 1].rstrip(";"))
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(sys.stdin.buffer.read())
     elif action == "cat":
         sys.stdout.buffer.write(path(args[0]).read_bytes())
     elif action == "systemctl":
@@ -71,15 +60,7 @@ def ssh():
 
 
 def remote(action, *args):
-    if action == "arm":
-        run = path("/run/hy4-cloud")
-        token = sys.stdin.buffer.read()
-        assert token == (node / "issued-kill-token").read_bytes().strip()
-        (run / "kill-token").write_bytes(token)
-        (run / "kill-token").chmod(0o600)
-        (run / "lease").write_text(json.dumps({"id": int(args[0]), "deadline": float(args[1])}))
-        (run / "pulse").write_text("0")
-    elif action == "mount":
+    if action == "mount":
         assert int(args[0]) >= 600_000_000_000
         out.mkdir(parents=True, exist_ok=True)
     elif action == "provision":
@@ -98,10 +79,15 @@ def remote(action, *args):
     elif action == "status":
         if (node / "unreachable").exists():
             sys.exit(1)
-        print((node / "telemetry.json").read_text())
+        telemetry = node / "telemetry.json"
+        print(telemetry.read_text() if telemetry.exists() else '{"id": 101}')
+    elif action == "stop-train":
+        return
     elif action == "export":
         checkpoints = list(out.glob("hy4-step-*.pt"))
         step = max((int(file.stem.split("-")[-1]) for file in checkpoints), default=10)
+        for file in checkpoints:
+            file.with_suffix(".pt.sha256").write_text(hashlib.sha256(file.read_bytes()).hexdigest() + "\n")
         if not checkpoints:
             return
         directory = out / f"adapter-{step}"

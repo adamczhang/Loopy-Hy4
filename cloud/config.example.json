@@ -5,6 +5,7 @@
   "hourly_rate": 2.59,
   "volume_hourly_rate": 0,
   "cap": 50,
+  "budget_stage": "pilot",
   "deadline_hours": 13.5,
   "scratch_min_bytes": 600000000000,
   "tokenizer_dir": "/absolute/path/to/approved/hy4-tokenizer",
