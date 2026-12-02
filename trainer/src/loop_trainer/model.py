@@ -26,6 +26,7 @@ class DecoderBackend(nn.Module, ABC):
     def embed(self, ids: Tensor, attention_mask: Tensor | None) -> tuple[Tensor, Any]: ...
 
     def prelude(self, ids: Tensor, attention_mask: Tensor | None, end: int) -> tuple[Tensor, Any]:
+        """Return the core anchor, including any backend-specific entry work that runs once."""
         hidden, context = self.embed(ids, attention_mask)
         for index in range(end):
             hidden = self.run_layer(index, hidden, context, pass_index=0)
@@ -50,7 +51,11 @@ class DecoderBackend(nn.Module, ABC):
 
     @abstractmethod
     def lora_targets(self, index: int) -> tuple[str, ...]:
-        """Return layer-relative projection paths, using the adapter export names."""
+        """Return export projection names. Targets need feature widths and a tensor forward.
+
+        Override lora_module_path when the projection lives at a different layer-relative path.
+        Packed routed experts may stay frozen behind latent projections or a router score projection.
+        """
 
 
 @dataclass

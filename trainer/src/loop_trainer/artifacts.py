@@ -32,6 +32,11 @@ def _restore(model: LoopRunner, tensors: dict[str, Tensor], config: dict, base: 
             expected[key].copy_(source)
 
 
+def _optimizer_names(model: LoopRunner, optimizer: torch.optim.Optimizer) -> list[list[str]]:
+    names = {id(param): name for name, param in model.adapter_tensors().items()}
+    return [[names[id(param)] for param in group["params"]] for group in optimizer.param_groups]
+
+
 def save_checkpoint(
     path: Path, model: LoopRunner, optimizer: torch.optim.Optimizer, *, step: int, base: dict[str, str],
 ) -> None:
@@ -43,6 +48,7 @@ def save_checkpoint(
                 "adapter": _cpu_f32(model.adapter_tensors()),
                 "loop_config": model.export_config(base),
                 "optimizer": optimizer.state_dict(),
+                "optimizer_parameter_names": _optimizer_names(model, optimizer),
                 "step": step,
             },
             staged,
@@ -55,7 +61,30 @@ def restore_checkpoint(
 ) -> int:
     state = torch.load(path, weights_only=True, map_location="cpu")
     _restore(model, state["adapter"], state["loop_config"], base)
-    optimizer.load_state_dict(state["optimizer"])
+    saved = state["optimizer"]
+    names = state.get("optimizer_parameter_names")
+    current_names = _optimizer_names(model, optimizer)
+    if names is None and len(saved["param_groups"]) == 1:
+        # Stages 1 and 2 serialized a single group in export-key order.
+        if len(saved["param_groups"][0]["params"]) == len(state["adapter"]):
+            names = [list(state["adapter"])]
+    if names is None or names == current_names:
+        optimizer.load_state_dict(saved)
+    else:
+        previous = {
+            name: saved["state"][index]
+            for group, group_names in zip(saved["param_groups"], names, strict=True)
+            for index, name in zip(group["params"], group_names, strict=True)
+            if index in saved["state"]
+        }
+        current = optimizer.state_dict()
+        current["state"] = {
+            index: previous[name]
+            for group, group_names in zip(current["param_groups"], current_names, strict=True)
+            for index, name in zip(group["params"], group_names, strict=True)
+            if name in previous
+        }
+        optimizer.load_state_dict(current)
     return state["step"]
 
 
@@ -73,8 +102,8 @@ def write_adapter(path: Path, tensors: Mapping[str, Tensor], loop_config: dict) 
         metadata = staged.with_suffix(".json")
         save_file(_cpu_f32(tensors), staged)
         metadata.write_text(json.dumps({"loop_config": loop_config}, indent=2) + "\n", encoding="utf-8")
-        metadata.replace(sidecar)
         staged.replace(path)
+        metadata.replace(sidecar)
 
 
 def export_checkpoint(checkpoint: Path, path: Path) -> None:

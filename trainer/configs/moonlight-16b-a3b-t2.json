@@ -31,5 +31,6 @@
     ],
     "head_chunk_size": 64
   },
-  "arch": "deepseek_v3"
+  "arch": "deepseek_v3",
+  "checkpoint_every": 25
 }

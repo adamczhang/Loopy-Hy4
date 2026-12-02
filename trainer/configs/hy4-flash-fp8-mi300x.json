@@ -20,18 +20,28 @@
     "mixer_rank": 128,
     "slots": 7,
     "per_pass_conditioning": true,
-    "activation_checkpointing": true
+    "activation_checkpointing": true,
+    "train_passes": [
+      2,
+      3
+    ]
   },
   "loss": {
     "ce_weight": 1.0,
     "kl_weight": 0.2,
     "stop_weight": 0.15,
     "stop_ids": [
+      120030,
       120025
     ],
     "head_chunk_size": 64
   },
   "arch": "hyv4flash",
   "fp8_fnuz": true,
-  "tokens_per_step": 32768
+  "tokens_per_step": 32768,
+  "checkpoint_every": 25,
+  "think_token_ids": [
+    120029,
+    120030
+  ]
 }

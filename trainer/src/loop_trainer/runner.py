@@ -39,9 +39,10 @@ class LoopRunner(nn.Module):
             for path in backend.lora_targets(index):
                 module_path = backend.lora_module_path(path)
                 base = layer.get_submodule(module_path)
-                if not isinstance(base, nn.Linear):
-                    raise TypeError(f"Expected a linear LoRA target at layer {index}: {path}")
-                lora = HorizonLoRA(base, config.lora_rank, config.lora_alpha, slots if is_core else 0)
+                lora = HorizonLoRA(
+                    base, config.lora_rank, config.lora_alpha, slots if is_core else 0,
+                    fallback_device=device,
+                )
                 layer.set_submodule(module_path, lora)
                 self._loras[f"{prefix}.{path}"] = lora
 
@@ -71,7 +72,7 @@ class LoopRunner(nn.Module):
             "per_pass_conditioning": cfg.per_pass_conditioning,
             "mode": "gated_workspace",
             "loop_cd_omega": 0,
-            "t_max": cfg.T,
+            "t_max": cfg.t_max,
             "arch": self.backend.arch,
             "hidden_size": self.backend.hidden_size,
             "hc_mult": self.backend.hc_mult,
@@ -82,9 +83,11 @@ class LoopRunner(nn.Module):
         }
 
     def _run_layer(
-        self, hidden: Tensor, *, index: int, context: Any,
-        pass_index: int, slots: tuple[int, ...] | None,
+        self, hidden: Tensor, previous: Tensor | None = None, *, index: int, context: Any,
+        pass_index: int, slots: tuple[int, ...] | None, mixer: CrossPassMixer | None = None,
     ) -> Tensor:
+        if mixer is not None:
+            hidden = mixer(hidden, previous, slots or None)
         token = active_lora.set(slots)
         try:
             return self.backend.run_layer(index, hidden, context, pass_index)
@@ -93,11 +96,17 @@ class LoopRunner(nn.Module):
 
     def _adapted_layer(
         self, index: int, hidden: Tensor, context: Any, pass_index: int, slots: tuple[int, ...] | None,
+        *, mixer: CrossPassMixer | None = None, previous: Tensor | None = None,
     ) -> Tensor:
-        run = partial(self._run_layer, index=index, context=context, pass_index=pass_index, slots=slots)
+        run = partial(
+            self._run_layer, index=index, context=context, pass_index=pass_index, slots=slots, mixer=mixer,
+        )
+        return self._checkpoint(run, hidden, previous)
+
+    def _checkpoint(self, function, *args):
         if self.config.activation_checkpointing and self.training and torch.is_grad_enabled():
-            return checkpoint(run, hidden, use_reentrant=False)
-        return run(hidden)
+            return checkpoint(function, *args, use_reentrant=False)
+        return function(*args)
 
     def _coda(self, hidden: Tensor, context: Any, pass_index: int) -> Tensor:
         for index in range(self.config.core_end, len(self.backend.layers)):
@@ -131,10 +140,11 @@ class LoopRunner(nn.Module):
 
         for pass_index in range(1, passes):
             slots = cfg.pass_slots(pass_index, passes) if cfg.per_pass_conditioning else None
-            hidden = self.workspace_entry(anchor, previous, slots)
+            hidden = self._checkpoint(self.workspace_entry, anchor, previous, slots)
             for index, mixer in enumerate(self.mixers, start=cfg.core_start):
-                hidden = mixer(hidden, previous, slots)
-                hidden = self._adapted_layer(index, hidden, context, pass_index, slots or ())
+                hidden = self._adapted_layer(
+                    index, hidden, context, pass_index, slots or (), mixer=mixer, previous=previous,
+                )
             previous = hidden
         return self._coda(previous, context, passes - 1), teacher
 

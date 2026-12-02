@@ -93,21 +93,28 @@ class CrossPassMixer(nn.Module):
 
 
 class HorizonLoRA(nn.Module):
-    def __init__(self, base: nn.Linear, rank: int, alpha: float, slots: int):
+    def __init__(
+        self, base: nn.Module, rank: int, alpha: float, slots: int, *, fallback_device: torch.device,
+    ):
         super().__init__()
         self.base = base
         self.scale = alpha / rank
-        self.in_features = base.in_features
-        self.out_features = base.out_features
-        device = base.weight.device
+        self.in_features = getattr(base, "in_features", None)
+        self.out_features = getattr(base, "out_features", None)
+        if any(type(width) is not int or width < 1 for width in (self.in_features, self.out_features)):
+            raise TypeError("LoRA targets must declare positive in_features and out_features")
+        storage = next(base.parameters(), None)
+        if storage is None:
+            storage = next(base.buffers(), None)
+        device = storage.device if storage is not None else fallback_device
         self.lora_a = _normal(rank, self.in_features, std=1 / sqrt(self.in_features), device=device)
         self.lora_b = _zeros(self.out_features, rank, device=device)
         if slots:
             self.pass_delta = _zeros(slots, rank, device=device)
             self.rem_delta = _zeros(slots, rank, device=device)
 
-    def forward(self, x: Tensor) -> Tensor:
-        output = self.base(x)
+    def forward(self, x: Tensor, *args, **kwargs) -> Tensor:
+        output = self.base(x, *args, **kwargs)
         slots = active_lora.get()
         if slots is None:
             return output

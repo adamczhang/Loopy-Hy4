@@ -22,13 +22,16 @@ IDS = torch.tensor([[4, 5, 6, 7, 8, 9, 2], [6, 11, 4, 5, 6, 9, 2]])
 MASK = torch.tensor([[0, 0, 0, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0]], dtype=torch.bool)
 
 
-def tiny_qwen() -> Qwen2ForCausalLM:
+def tiny_qwen(attn: str | None = None) -> Qwen2ForCausalLM:
     torch.manual_seed(42)
-    return Qwen2ForCausalLM(Qwen2Config(
+    cfg = Qwen2Config(
         vocab_size=48, hidden_size=32, intermediate_size=64, num_hidden_layers=5,
         num_attention_heads=4, num_key_value_heads=2, max_position_embeddings=64,
         tie_word_embeddings=True,
-    )).eval()
+    )
+    if attn is not None:
+        cfg._attn_implementation = attn
+    return Qwen2ForCausalLM(cfg).eval()
 
 
 def loop_model() -> LoopRunner:
@@ -49,13 +52,15 @@ def test_init_matches_stock_and_t1(dtype):
             )
 
 
-def test_only_adapter_receives_gradients_and_loss_falls():
-    model = loop_model()
+@pytest.mark.parametrize("attention", ["eager", "sdpa"])
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_only_adapter_receives_gradients_and_loss_falls(attention, dtype):
+    model = LoopRunner(Qwen2Backend(tiny_qwen(attention).to(dtype)), LOOP).train()
     adapter = {id(parameter) for parameter in model.adapter_tensors().values()}
     assert adapter == {id(parameter) for parameter in model.parameters() if parameter.requires_grad}
     assert not model.backend.training
     stock = model(IDS, passes=1)
-    optimizer = torch.optim.AdamW(model.adapter_tensors().values(), lr=0.02)
+    optimizer = torch.optim.AdamW(model.adapter_tensors().values(), lr=0.005)
 
     first = training_loss(model, IDS, MASK, LOSS)
     assert first["kl"].item() == 0.0
@@ -74,7 +79,7 @@ def test_only_adapter_receives_gradients_and_loss_falls():
         optimizer.step()
     with torch.no_grad():
         final = training_loss(model, IDS, MASK, LOSS)
-        retention = training_loss(model, IDS, torch.zeros_like(MASK), LOSS)
+        retention = training_loss(model, IDS, torch.zeros_like(MASK), LOSS, think_mask=MASK)
     assert final["loss"] < first["loss"].detach() - 0.1
     assert retention["ce"] == 0
     assert retention["kl"] > 0
@@ -135,7 +140,8 @@ def test_train_resume_and_export_round_trip(tmp_path, capsys):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({
         "model_path": str(base_path), "base": BASE, "device": "cpu", "dtype": "float32",
-        "seq_len": 12, "seed": 42, "learning_rate": 0.02, "loop": asdict(LOOP), "loss": asdict(LOSS),
+        "seq_len": 12, "seed": 42, "learning_rate": 0.02, "checkpoint_every": 1,
+        "optimizer": {"warmup_steps": 1}, "loop": asdict(LOOP), "loss": asdict(LOSS),
     }))
     data = tmp_path / "train.jsonl"
     data.write_text("".join(json.dumps({
@@ -143,15 +149,16 @@ def test_train_resume_and_export_round_trip(tmp_path, capsys):
         "prompt_len": 3, "teacher_span": [3, ids.numel()],
         "loss_mask": mask.int().tolist() + [0] * (2048 - mask.numel()), "split": "train",
     }) + "\n" for ids, mask in zip(IDS, MASK)))
-    checkpoint, resumed, direct = (tmp_path / name for name in ("step1.pt", "step2.pt", "direct.pt"))
+    resumed, direct = (tmp_path / name for name in ("step2.pt", "direct.pt"))
     train = ["train", "--config", str(config), "--data", str(data)]
-    main(train + ["--steps", "1", "--checkpoint", str(checkpoint)])
-    main(train + ["--steps", "2", "--checkpoint", str(resumed), "--resume", str(checkpoint)])
     main(train + ["--steps", "2", "--checkpoint", str(direct)])
+    intermediate = direct.with_stem("direct-step-1")
+    assert intermediate.is_file()
+    main(train + ["--steps", "2", "--checkpoint", str(resumed), "--resume", str(intermediate)])
     logs = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-    assert [row["step"] for row in logs] == [1, 2, 1, 2]
+    assert [row["step"] for row in logs] == [1, 2, 2]
     assert logs[1]["ce"] == 0.0
-    assert logs[1] == logs[3]
+    assert logs[1] == logs[2]
 
     model = loop_model()
     optimizer = torch.optim.AdamW(model.adapter_tensors().values())

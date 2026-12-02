@@ -27,8 +27,10 @@
     "kl_weight": 0.2,
     "stop_weight": 0.15,
     "stop_ids": [
-      151645
+      151645,
+      151643
     ],
     "head_chunk_size": 64
-  }
+  },
+  "checkpoint_every": 25
 }

@@ -26,8 +26,10 @@ the trainer slices away padding before running the model.
 .venv/bin/loop-trainer export --checkpoint run/step-10.pt --output run/ckpt_final.safetensors
 ```
 
-Resume on the same shard with `--resume run/step-10.pt` and a higher total
-`--steps` value. Export reads the adapter checkpoint and produces both
+Resume an intermediate checkpoint on the same shard with `--resume` and
+the original total `--steps` value to preserve the cosine schedule. Training
+writes intermediate checkpoints every 25 steps by default. Set
+`checkpoint_every` in the JSON config or override it with `--checkpoint-every`. Export reads the adapter checkpoint and produces both
 `ckpt_final.safetensors` and `ckpt_final.json`. The Qwen2 tensors use the same
 key scheme as the Hy4 contract, scaled to the Qwen2 projection and stream widths.
 
@@ -49,3 +51,13 @@ loop-trainer train --config trainer/configs/hy4-flash-fp8-mi300x.json \
 Hy4 uses the text-layer components from Transformers PR #50903 with the
 Apache 2.0 notice in `hy4_layers.py` and `LICENSE-APACHE`. The entry, mixers,
 LoRAs and grouped FP8 expert kernel are adapted from loopedqwen-next under MIT.
+
+The optimizer accepts an `optimizer` config object with `learning_rate`,
+`lora_lr`, `gate_lr_mult`, `weight_decay`, `warmup_steps`, `min_lr_ratio`,
+`gate_clip_norm`, and `lora_clip_norm` overrides. Hy4 samples 2 or 3 passes
+per optimizer step. `loop.train_passes` controls the choices.
+
+The stop guard uses assistant thinking positions. Hy4 derives them from
+the opening and closing markers in rows with `think: true`. A shard may
+instead supply a predictor-aligned `think_mask` with the same width as
+`ids`. Retention rows default to a KL weight of 1.0.
