@@ -1,0 +1,57 @@
+radiance-exl3-oot
+Copyright 2026 keptn42 and the radiance contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository packages out-of-tree EXL3-V3 plugins targeting the Radiance
+Plugin ABI 46 SDK. It builds on software from the following projects:
+
+Radiance
+--------
+
+Copyright 2026 Deadcode and the radiance contributors
+Licensed under the Apache License, Version 2.0.
+
+The architecture plugins, shared block helpers, and host test harness in this
+repository derive from Radiance's plugin ABI and reference architectures
+(qwen35, gemma4_bf16, bailing_hybrid, rad_block_moe_q, rad_block_dflash2),
+with upstream EXL3 foundations contributed by:
+
+- Deadcode: Radiance core, Plugin ABI 46, out-of-tree SDK, and base
+  architectures
+- Hero422: EXL3 dense RDNA 4 kernels (exl3i / exl3r4d fast dense and prefill
+  forms), qwen35_exl3 tensor parallelism and multi-instance serving,
+  table-quantised token embeddings (embed_tq), and gfx12-generic support
+- Code000: Original Hy4-flash architecture and kernel foundation
+  (RadianceHy4Flash: hyv4flash, libr4d_hy4flash, Engram, iHC, DFly2) and
+  qwen35_exl3 plugin skeleton and host test infrastructure
+- keptn42: Gemma 4 dense/E-series/MoE EXL3 support (gemma4_exl3), Qwen3.5 MoE
+  EXL3 integration (qwen35moe_exl3), Ling-3.0 / LingSante EXL3 support
+  (bailing_exl3), Nemotron-H EXL3 support (nemotronh_exl3), Hy4-flash EXL3-V3
+  integration and ABI 46 OOT adaptation (hyv4flash_exl3, libr4d_hy4flash),
+  EXL3-V3 importer extensions (exl3quant), and out-of-tree plugin packaging
+
+radiance-exl3
+-------------
+
+Copyright 2026 Dylan Johnston
+Licensed under the Apache License, Version 2.0 (imported via
+mikoskinen/r9700-exact-serving).
+
+The routed-expert EXL3 rows (moe_exl3_gate_up / moe_exl3_down) derive from
+radiance-exl3:
+- common/exl3import/include/exl3i_moe_abi.h (op contract)
+- plugins/exl3i/moe_ref.c (host reference)
+- plugins/exl3i/exl3i_moe.hip.h and plugins/exl3i/moe.c (device rows)
+- common/exl3_arch/rad_block_moe_q_exl3.h (declare_exl3i / issue_exl3i wiring)
+
+exllamav3
+---------
+
+Copyright (c) 2025 Turboderp
+Licensed under the MIT License.
+
+The EXL3 trellis wire format and Hadamard decode algorithms in
+common/exl3import/common/exl3_decode.c,
+common/exl3import/common/exl3i_decode.c, and plugins/exl3i/ are a clean-room
+C/HIP transcription of exllamav3's EXL3 decoding specification.

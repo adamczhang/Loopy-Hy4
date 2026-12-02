@@ -1,0 +1,17 @@
+# Ling-3.0 / LingSante Air VL EXL3-V3 on 2x RDNA 4 with stock Radiance v2.4.1.
+# Run with:
+#   RADIANCE_HOME=/path/to/radiance_home radiance --config examples/ling-air-vl-tp2.yaml
+
+server:
+  host: 127.0.0.1
+  port: 8080
+  kernels: "libr4d,libavx,exl3i"
+
+models:
+  ling-air-vl-exl3:
+    model: /path/to/ling-air-vl-exl3.rad
+    tp: 2
+    max-model-len: 65536
+    max-num-batched-tokens: 4096
+    max-num-seqs: 4
+    kv-cache-dtype: bf16

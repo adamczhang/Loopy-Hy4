@@ -1,0 +1,17 @@
+# Gemma 4 EXL3-V3 (dense or 26B-A4B MoE) on 2x RDNA 4 with stock Radiance v2.4.1.
+# Run with:
+#   RADIANCE_HOME=/path/to/radiance_home radiance --config examples/gemma4-tp2.yaml
+
+server:
+  host: 127.0.0.1
+  port: 8080
+  kernels: "libr4d,libavx,exl3i"
+
+models:
+  gemma4-exl3:
+    model: /path/to/gemma4-exl3.rad
+    tp: 2
+    max-model-len: 131072
+    max-num-batched-tokens: 4096
+    max-num-seqs: 4
+    kv-cache-dtype: i8

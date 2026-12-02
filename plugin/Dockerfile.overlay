@@ -1,0 +1,49 @@
+# Dockerfile.overlay -- build a drop-in runtime overlay image on top of stock
+# stilldeadcode/radiance:2.4.1 using a prebuilt release tarball or a locally
+# built OOT plugin directory.
+#
+# Note: stilldeadcode/radiance:2.4.1 is a minimal runtime-only container (no CMake,
+# bash, or ROCm/HIP SDK). To compile plugins from source inside a Radiance SDK image,
+# use Dockerfile.build instead.
+#
+# Option 1 (prebuilt release tarball in the current directory):
+#   docker build -f Dockerfile.overlay \
+#     --build-arg PLUGIN_SRC=radiance-exl3-oot-exl3-2.4.1-r3.1-linux-x86_64-gfx1201.tar.gz \
+#     -t radiance-exl3:2.4.1 .
+#
+# Option 2 (unpacked plugin directory):
+#   mkdir -p oot-plugins
+#   tar -xzf radiance-exl3-oot-exl3-2.4.1-r3.1-linux-x86_64-gfx1201.tar.gz \
+#     --strip-components=1 -C oot-plugins
+#   docker build -f Dockerfile.overlay \
+#     --build-arg PLUGIN_SRC=oot-plugins \
+#     -t radiance-exl3:2.4.1 .
+
+ARG RADIANCE_IMAGE=stilldeadcode/radiance:2.4.1
+FROM ${RADIANCE_IMAGE} AS stage
+
+ARG PLUGIN_SRC=oot-plugins
+
+COPY ${PLUGIN_SRC} /tmp/oot-src
+RUN set -eu; \
+    mkdir -p /opt/radiance-exl3-home; \
+    if [ -f /tmp/oot-src ]; then \
+        mkdir -p /tmp/oot-unpack; \
+        tar -xzf /tmp/oot-src -C /tmp/oot-unpack; \
+        top="$(find /tmp/oot-unpack -mindepth 1 -maxdepth 1 -type d | head -n 1)"; \
+        if [ -n "$top" ] && [ -d "$top/kernels" ]; then \
+            cp -a "$top/." /opt/radiance-exl3-home/; \
+        else \
+            cp -a /tmp/oot-unpack/. /opt/radiance-exl3-home/; \
+        fi; \
+        rm -rf /tmp/oot-unpack /tmp/oot-src; \
+    else \
+        cp -a /tmp/oot-src/. /opt/radiance-exl3-home/; \
+        rm -rf /tmp/oot-src; \
+    fi; \
+    test -f /opt/radiance-exl3-home/kernels/exl3i.so
+
+FROM ${RADIANCE_IMAGE}
+
+COPY --from=stage /opt/radiance-exl3-home /opt/radiance-exl3-home
+ENV RADIANCE_HOME=/opt/radiance-exl3-home:/opt/radiance/share/radiance

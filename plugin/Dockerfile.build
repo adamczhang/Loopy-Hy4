@@ -1,0 +1,37 @@
+# Dockerfile.build -- compile radiance-exl3-oot from source inside a Radiance v2.4.1
+# SDK builder image (CMake, ROCm/HIP, bash, radianceConfig.cmake) and layer the built
+# plugins onto the minimal stock stilldeadcode/radiance:2.4.1 runtime image.
+#
+# Example:
+#   docker build -f Dockerfile.build \
+#     --build-arg BUILDER_IMAGE=<your-radiance-v2.4.1-sdk-image> \
+#     --build-arg RADIANCE_PREFIX=/usr/local \
+#     --build-arg RADIANCE_IMAGE=stilldeadcode/radiance:2.4.1 \
+#     --build-arg GPU_TARGETS=gfx1201 \
+#     -t radiance-exl3:2.4.1 .
+
+ARG BUILDER_IMAGE=radiance-sdk:v2.4.1
+ARG RADIANCE_IMAGE=stilldeadcode/radiance:2.4.1
+
+FROM ${BUILDER_IMAGE} AS builder
+
+ARG RADIANCE_PREFIX=/usr/local
+ARG GPU_TARGETS=gfx1201
+ARG JOBS=12
+
+WORKDIR /src/radiance-exl3-oot
+COPY . .
+
+RUN ./install.sh \
+      --prefix "${RADIANCE_PREFIX}" \
+      --home /opt/radiance-exl3-home \
+      --gpu-targets "${GPU_TARGETS}" \
+      --jobs "${JOBS}" \
+      --no-stock-links \
+      --build-dir /tmp/oot-build && \
+    rm -rf /tmp/oot-build
+
+FROM ${RADIANCE_IMAGE}
+
+COPY --from=builder /opt/radiance-exl3-home /opt/radiance-exl3-home
+ENV RADIANCE_HOME=/opt/radiance-exl3-home:/opt/radiance/share/radiance
