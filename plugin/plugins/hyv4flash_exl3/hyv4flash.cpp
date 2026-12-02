@@ -49,6 +49,11 @@
  *
  * The geometry is read from the checkpoint's config and nothing is assumed about its size, so
  * the convert test and the parity harness run on a model of a few kilobytes. */
+#include "hyv4flash_loop.h"
+
+// Keep track of reads/writes made by the header-only ABI helpers as well as our blocks.
+#define rad_op_reads ::hyv4flash::loop_op_reads
+#define rad_op_writes ::hyv4flash::loop_op_writes
 #include "hyv4flash_common.h"
 #include "hyv4flash_attn.h"
 #include "hyv4flash_indexer.h"
@@ -58,6 +63,8 @@
 #include "hyv4flash_vision.h"
 #include "hyv4flash_dfly.h"
 #include <arch/rad_block_hc.h>   // HcProject; hyv4flash_common.h imports rad::arch
+#undef rad_op_reads
+#undef rad_op_writes
 
 #include "chat.h"
 
@@ -185,6 +192,11 @@ struct Layer {
 };
 
 struct Model {
+    LoopConfig loop{};
+    std::vector<LoopStep> traversal;
+    std::vector<std::vector<Layer>> repeats;  // Indexed by pass - 1, then layer - start.
+    rad_buf loop_anchor = 0, loop_prev = 0;
+    rad_op save_anchor = 0, save_prev = 0, loop_lerp = 0;
     Names nm{};
     Shape s{};
     Geom g{};
@@ -770,7 +782,7 @@ static int buffers(RadBuilder* b, Model& m) {
      * piece's bounds reads w.cu_p already, so the plane's planned life covers them, and no other
      * buffer is added (a PERSIST one moved every activation of the arena by its alignment and cost
      * the switch-off path its speed). */
-    const bool cut_on = g.world > 1 && pipe_attn_on();
+    const bool cut_on = !m.loop.enabled() && g.world > 1 && pipe_attn_on();
     m.cu_prefill = decl_b(b, nm.f("cu_prefill"), RAD_I32,
                           { g.max_seqs + 1 + (cut_on ? PieceCut::kSlots : 0) });
     if (cut_on) {
@@ -817,6 +829,8 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
             lay.engram = (int)i;
             Engram& eg = m.engrams[i];
             RAD_ARCH_TRY(eg.declare(b, nm, s, g, l, s.engram_rows[i], m.ew, m.tr.h, m.kv_engram));
+            if (m.loop.contains(l) && m.loop.engram == LoopEngram::every)
+                RAD_ARCH_TRY(eg.declare_loop_replay(b, nm));
         }
     RAD_ARCH_TRY(lay.t_stream_in.declare(b, nm, T, "stream_in", l, RAD_BF16, s.hc * E, m.tr.h));
 
@@ -834,7 +848,7 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
     HY4_NEED(lay.op_attn_norm, "rmsnorm");
     /* The previous layer's junction into this connection (one with an Engram in front of it
      * declared its tail 0 form behind the previous layer). */
-    if (l > 0 && lay.engram < 0) {
+    if (l > 0 && lay.engram < 0 && !m.loop.boundary_after(l - 1)) {
         Layer& pv = m.layers[(size_t)l - 1];
         /* G-3b: the junction writes the rotated int8 codes the attention's three input linears read,
          * where their weights take them (q_a's form; each linear checks its own). */
@@ -900,7 +914,7 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
     }
     RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
                                        lay.sliding ? 0 : m.iw.len, lay.sliding ? 0 : m.iw.nsel));
-    if (l + 1 == s.n_layer) {
+    if (!m.loop.enabled() && l + 1 == s.n_layer) {
         m.pack_h = decl_copy(b, T, s.hc * E, RAD_BF16, m.tr.h, m.tr.h);
         m.pack_post = decl_copy(b, T, s.hc, RAD_F32, m.tr.post, m.tr.post);
         HY4_NEED(m.pack_h && m.pack_post, "cast (last layer streams and post)");
@@ -935,11 +949,11 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
                                  m.dense_out, msrc, lay.j_mid.codes_if(), &m.mw.sff));
     RAD_ARCH_TRY(lay.hc_ffn.declare_post(b, s, T, m.tr.h, m.tr.post, m.tr.y));
     /* An Engram opens the next layer: the junction stops behind the write (tail 0). */
-    for (int e : s.engram_layers)
-        if (e == l + 1)
-            RAD_ARCH_TRY(lay.j_end.declare(b, s, g, T, m.tr, lay.ffn.junction_a(),
-                                           lay.ffn.junction_b(), lay.ffn.post_gain, nullptr, 0, 0,
-                                           lay.ffn.op_join, lay.ffn.op_ar, nullptr));
+    if (m.loop.boundary_after(l) ||
+        std::find(s.engram_layers.begin(), s.engram_layers.end(), l + 1) != s.engram_layers.end())
+        RAD_ARCH_TRY(lay.j_end.declare(b, s, g, T, m.tr, lay.ffn.junction_a(),
+                                       lay.ffn.junction_b(), lay.ffn.post_gain, nullptr, 0, 0,
+                                       lay.ffn.op_join, lay.ffn.op_ar, nullptr));
     /* The projection reads the streams after this layer's final write, so it is declared after
      * j_end / hc_ffn.declare_post and before the next reader, t_resid. */
     RAD_ARCH_TRY(lay.proj.declare(b, nm.f("blk.%lld.proj", (long long)l),
@@ -1012,6 +1026,51 @@ struct TailLayout {
           ckpt(rope + (rope_planes ? 3 * m : 0)), end(ckpt + 3) {}
 };
 
+static int declare_loop(RadBuilder* b, Model& m, const std::unordered_set<rad_buf>& live) {
+    const LoopConfig& cfg = m.loop;
+    const int64_t T = m.g.max_tok, D = m.s.hc * m.s.n_embd;
+    m.traversal = loop_schedule(cfg, (int)m.s.n_layer);
+    m.repeats.resize(cfg.passes - 1);
+    for (int p = 1; p < cfg.passes; ++p) {
+        auto& layers = m.repeats[p - 1];
+        layers.reserve(cfg.end - cfg.start);
+        for (int i = cfg.start; i < cfg.end; ++i) {
+            layers.push_back(m.layers[i]);
+            Layer& layer = layers.back();
+            const int id = cfg.virtual_layer(p, i);
+            layer.attn.layer = id;
+            RAD_ARCH_TRY(rad_bind_layer_kv(b, id, layer.attn.kv));
+            if (!layer.sliding) {
+                layer.ix.layer = id;
+                RAD_ARCH_TRY(rad_bind_layer_kv(b, id, layer.ix.index));
+                RAD_ARCH_TRY(rad_bind_layer_kv(b, id, layer.ix.tail));
+            }
+            layer.ffn.moe.loop_route.replay = cfg.reuse_routes;
+        }
+    }
+    for (rad_buf buf : live) RAD_ARCH_TRY(rad_buf_concurrent(b, buf));
+
+    m.loop_anchor = decl_b(b, m.nm.f("loop.anchor"), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
+    if (!m.loop_anchor) return RAD_E_INVAL;
+    m.save_anchor = decl_copy(b, T, D, RAD_BF16, m.tr.h, m.loop_anchor);
+    HY4_NEED(m.save_anchor, "cast (loop entry)");
+    if (cfg.damp != 1.0f) {
+        m.loop_prev = decl_b(b, m.nm.f("loop.pass_input"), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
+        if (!m.loop_prev) return RAD_E_INVAL;
+        m.save_prev = decl_copy(b, T, D, RAD_BF16, m.tr.h, m.loop_prev);
+        m.loop_lerp = mk(b, "loop_lerp",
+                         { RAD_RANGE("M", 1, T), RAD_INT("n", D), RAD_F64("lambda", cfg.damp) },
+                         {}, { m.loop_prev, m.tr.h }, { m.tr.h });
+        HY4_NEED(m.save_prev && m.loop_lerp, "cast / loop_lerp (add hy4loop to server.kernels)");
+    }
+    rad_note(b, "Hy4 loop: layers %d-%d, %d passes, %s, damping %.6g, route %s, Engram %s",
+             cfg.start, cfg.end - 1, cfg.passes, cfg.per_layer ? "layer" : "block",
+             (double)cfg.damp, cfg.reuse_routes ? "reuse" : "fresh",
+             cfg.engram == LoopEngram::anchor ? "anchor" :
+             cfg.engram == LoopEngram::pass0 ? "pass0" : "every");
+    return RAD_OK;
+}
+
 static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* ctx) {
     if (!b || !meta || !ctx || ctx->is_draft || ctx->rank < 0 || ctx->rank >= MAX_RANKS ||
         rad_build_slot(ctx) >= MAX_SLOTS)
@@ -1037,6 +1096,11 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
     Geom& g = m.g;
     if (!sizing) RAD_ARCH_TRY(map_cli_to_env(ctx));   /* before the first block reads RADIANCE_CALIB_* */
     RAD_ARCH_TRY(read_shape(s, meta));
+    if (const char* error = m.loop.read(s.n_layer, s.engram_layers)) return refuse(error);
+    if (m.loop.enabled() && (ctx->max_spec > 0 || ctx->kv_resident_blocks > 0))
+        return refuse("the loop requires num-speculative-tokens: 0 and resident KV");
+    if (m.loop.enabled() && ((ctx->calib_dir && *ctx->calib_dir) || calib_dir()))
+        return refuse("calibration requires RADIANCE_LOOP_PASSES=1");
     s.kv_i8 = ctx->kv_dtype == RAD_I8;   /* X-07: the sparse latent group's row form */
     RAD_ARCH_TRY(split_ranks(s, ctx->world_size ? ctx->world_size : 1, ctx->rank));
     s.calib_lo = ctx->calib_layer_lo;
@@ -1220,9 +1284,17 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
      * graph a plugin declares must be the same at every `max_tok`, because the arena sizes its
      * levels by declaring it again at smaller steps -- a floor in the declare dropped them. The
      * step adds its own half, and a library that serves no narrow reduction clears this below. */
-    m.pipe_on = pipe_env_on() && g.world > 1 && !taps_on() && calib_dir() == nullptr;
-    for (int l = 0; l < (int)s.n_layer; ++l)
+    m.pipe_on = !m.loop.enabled() && pipe_env_on() && g.world > 1 && !taps_on() &&
+                calib_dir() == nullptr;
+    std::unordered_set<rad_buf> loop_live;
+    for (int l = 0; l < (int)s.n_layer; ++l) {
+        // The next layer declares the preceding layer's junction, so include that layer as well.
+        const LoopLiveScope live(m.loop.contains(l) || m.loop.contains(l - 1) ? &loop_live : nullptr);
         RAD_ARCH_TRY(trunk_layer(b, m, l, &msrc[(size_t)l], ctx->cvec));
+        if (m.loop.contains(l) && m.loop.reuse_routes && m.layers[l].ffn.moe_layer)
+            RAD_ARCH_TRY(m.layers[l].ffn.declare_loop_routes(b, nm, s, l));
+    }
+    if (m.loop.enabled()) RAD_ARCH_TRY(declare_loop(b, m, loop_live));
 
     /* The head: the streams' collapse, the final norm, the lm_head over the sampled rows. */
     RAD_ARCH_TRY(m.hc_head.declare(b, nm, s, T, nm.f("hc_head"), "model.hc_head.hc_head_fn",
@@ -1230,7 +1302,7 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
                                    grp_model(), true, m.tr.h, m.tr.x, 0));
     RAD_ARCH_TRY(m.t_hc_head.declare(b, nm, T, "hc_head_out", -1, RAD_BF16, E, m.tr.x));
     m.op_norm = decl_rmsnorm(b, T, E, s.eps, m.final_gain, m.tr.x, m.final_hidden);
-    if (m.op_norm && !m.layers.empty()) {
+    if (m.op_norm && !m.layers.empty() && !m.loop.boundary_after(s.n_layer - 1)) {
         Layer& lt = m.layers.back();
         RAD_ARCH_TRY(lt.j_end.declare(b, s, g, T, m.tr, lt.ffn.junction_a(), lt.ffn.junction_b(),
                                       lt.ffn.post_gain, &m.hc_head, m.final_gain, m.final_hidden,
@@ -1282,7 +1354,7 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
     /* A container carries what the model can serve, so the drafter and the tower are declared
      * wherever the checkpoint has them and the caller left room (rad-convert's --max-spec 0
      * leaves the drafter out). */
-    const bool dfly = s.dfly_layers > 0 && ctx->max_spec > 0 && dfly_present;
+    const bool dfly = !m.loop.enabled() && s.dfly_layers > 0 && ctx->max_spec > 0 && dfly_present;
     if (dfly) RAD_ARCH_TRY(drafter(b, m, dfly_sentinel_mapped));
     if (dfly && m.df.served)
         RAD_ARCH_TRY(m.df.declare(b, nm, s, g, m.token, m.head, m.final_hidden, m.kv_sparse, m.iw));
@@ -1486,12 +1558,25 @@ static void step(RadCtx* c, const RadBatch* batch) {
     const RadBatch* queries = batch;
     QueryRows rows{nullptr, T};
     bool entered = false;   /* the previous junction ran this layer's connection and input norm */
-    for (size_t i = 0; i < m.layers.size(); ++i) {
-        const Layer& l = m.layers[i];
+    const size_t steps = m.loop.enabled() ? m.traversal.size() : m.layers.size();
+    for (size_t at = 0; at < steps; ++at) {
+        const LoopStep iteration = m.loop.enabled() ? m.traversal[at] : LoopStep{(int)at};
+        const int i = iteration.layer;
+        const Layer& l = iteration.pass ? m.repeats[iteration.pass - 1][i - m.loop.start]
+                                        : m.layers[i];
+        if (iteration.save_input && m.save_prev)
+            RAD_ISSUE_N(c, m.save_prev, T, brows(m.tr.h, T), brows(m.loop_prev, T));
         if (l.engram >= 0) {
-            if (!m.engrams[(size_t)l.engram].step(c, batch)) return;
-            m.calib.after_engram(c, (int)i, T);
+            const Engram& eg = m.engrams[(size_t)l.engram];
+            if (iteration.pass) {
+                if (m.loop.engram == LoopEngram::every) eg.loop_replay(c, T);
+            } else {
+                if (!eg.step(c, batch)) return;
+                m.calib.after_engram(c, i, T);
+            }
         }
+        if (!iteration.pass && m.save_anchor && i == m.loop.start)
+            RAD_ISSUE_N(c, m.save_anchor, T, brows(m.tr.h, T), brows(m.loop_anchor, T));
         l.t_stream_in.step(c, brows(m.tr.h, T), T);
         if (!entered) l.hc_attn.pre(c, m.tr.h, m.tr.x, m.tr.post, T);
         l.t_attn_x.step(c, brows(m.tr.x, T), T);
@@ -1501,7 +1586,7 @@ static void step(RadCtx* c, const RadBatch* batch) {
         StepPlan lp = p;
         const int32_t* meta = nullptr;
         const TailLayout tl(p.S, p.P, meta ? meta[0] : 0, batch->rope_pos != nullptr);
-        if (i + 1 == m.layers.size() && m.tail_meta && meta && p.P && meta[0] < T &&
+        if (at + 1 == steps && m.tail_meta && meta && p.P && meta[0] < T &&
             tail_keeps_decode(meta, tl, p.DT)) {
             lp.T = meta[0];
             rows.n = lp.T;
@@ -1640,6 +1725,9 @@ static void step(RadCtx* c, const RadBatch* batch) {
         if (!je) l.hc_ffn.post_add(c, m.tr.y, m.tr.post, m.tr.h, rows.n);
         l.proj.step(c, batch, 0, rows.n);
         l.t_cvec.step(c, brows(m.tr.h, rows.n), rows.n);
+        if (iteration.damp_output && m.loop_lerp)
+            RAD_ISSUE_N(c, m.loop_lerp, rows.n, brows(m.loop_prev, rows.n),
+                        brows(m.tr.h, rows.n), brows(m.tr.h, rows.n));
         l.t_resid.step(c, brows(m.tr.h, rows.n), rows.n);
         entered = je && l.j_end.tail;
     }
@@ -1687,11 +1775,13 @@ static void step(RadCtx* c, const RadBatch* batch) {
 static int probe(const RadModelMeta* meta, RadArchProbe* out) {
     if (!meta || !out) return RAD_E_INVAL;
     *out = RadArchProbe{};
-    const int has_dfly = top(meta, "dfly_num_hidden_layers", 0) > 0 ? 1 : 0;
+    LoopConfig loop;
+    if (const char* error = loop.read_passes()) return refuse(error);
+    const int has_dfly = !loop.enabled() && top(meta, "dfly_num_hidden_layers", 0) > 0 ? 1 : 0;
     out->draft_depth = has_dfly ? 5 : 0;
     out->draft_depth_fixed = has_dfly;
     out->chain_pays = RAD_CHAIN_ALWAYS;
-    out->kv_stream_ok = 1;
+    out->kv_stream_ok = !loop.enabled();
     /* The gated streams are projected after every block's write (HcProject). */
     out->control_vector_ok = 1;
     const int64_t vm = top(meta, "vision_config.spatial_merge_size", 0);

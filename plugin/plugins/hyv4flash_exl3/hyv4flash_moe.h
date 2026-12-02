@@ -559,6 +559,21 @@ struct Ffn {
     void route_report(RadCtx* c) const {
         if (moe_layer) moe.route_report(c);
     }
+    int declare_loop_routes(RadBuilder* b, Names& nm, const Shape& s, int l) {
+        auto& route = moe.loop_route;
+        const int64_t T = g.max_tok, k = s.top_k;
+        route.ids = decl_b(b, nm.f("loop.route.%d.ids", l), RAD_I32, {T, k}, RAD_BUF_PERSIST);
+        route.weights = decl_b(b, nm.f("loop.route.%d.weights", l), RAD_F32, {T, k}, RAD_BUF_PERSIST);
+        if (!route.ids || !route.weights) return RAD_E_INVAL;
+        route.save_ids = decl_copy(b, T, k, RAD_I32, w.moe.ids, route.ids);
+        route.save_weights = decl_copy(b, T, k, RAD_F32, w.moe.ew, route.weights);
+        route.load_ids = decl_copy(b, T, k, RAD_I32, route.ids, w.moe.ids);
+        route.load_weights = decl_copy(b, T, k, RAD_F32, route.weights, w.moe.ew);
+        HY4_NEED(route.save_ids && route.save_weights && route.load_ids && route.load_weights,
+                 "cast (loop routing)");
+        return RAD_OK;
+    }
+
     bool step(RadCtx* c, const RadBatch* batch, bool fused_tail = false) const {
         const int64_t T = batch->n_tok;
         auto act = [](rad_buf v) {
@@ -587,7 +602,7 @@ struct Ffn {
             } else {
                 moe.step(c, batch);
             }
-            t_logits.step(c, brows(w.moe.logits, T), T);
+            if (!moe.loop_route.replay) t_logits.step(c, brows(w.moe.logits, T), T);
             t_ids.step(c, brows(w.moe.ids, T), T);
             t_w.step(c, brows(w.moe.ew, T), T);
             t_experts_out.step(c, brows(w.lat.x, T), T);

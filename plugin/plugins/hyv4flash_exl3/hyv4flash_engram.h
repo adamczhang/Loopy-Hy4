@@ -131,6 +131,10 @@ struct Engram {
      * Engram layer's; the others read its window), and `hist_advance` says whose engram_ids issues
      * move the window on: the last Engram layer of the step, so that the window every layer of the
      * step hashes is the one the step opened with (kernels/engram.md §1). */
+    // Token-derived data for every-pass gating, with history advanced only by pass zero.
+    rad_buf loop_key = 0, loop_value = 0, loop_mask = 0;
+    rad_op save_key = 0, save_value = 0, save_mask = 0, replay_gate = 0;
+    double gate_eps = 0;
     int hist_layer = 0;
     bool hist_advance = true;
     bool table_bf16 = true, roundtrip = false;
@@ -356,6 +360,7 @@ struct Engram {
                     { RAD_RANGE("M", 1, T), RAD_INT("N", E), RAD_INT("K", W),
                       RAD_STR("dtype", "bf16") },
                     { val_w, val_b }, { w.e }, { w.val });
+        gate_eps = eps;
         op_gate = mk(b, "engram_gate",
                      { RAD_RANGE("M", 1, T), RAD_INT("n", E), RAD_INT("hc", s.hc),
                        RAD_F64("eps", eps), RAD_STR("dtype", "bf16") },
@@ -429,6 +434,30 @@ struct Engram {
         return RAD_OK;
     }
 
+    int declare_loop_replay(RadBuilder* b, Names& nm) {
+        const int64_t T = g.max_tok, E = s.n_embd, D = s.hc * E;
+        loop_key = decl_b(b, nm.f("loop.eg.%d.key", layer), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
+        loop_value = decl_b(b, nm.f("loop.eg.%d.value", layer), RAD_BF16, {T, E}, RAD_BUF_PERSIST);
+        loop_mask = decl_b(b, nm.f("loop.eg.%d.mask", layer), RAD_I32, {T, 1}, RAD_BUF_PERSIST);
+        if (!loop_key || !loop_value || !loop_mask) return RAD_E_INVAL;
+        save_key = decl_copy(b, T, D, RAD_BF16, w.key, loop_key);
+        save_value = decl_copy(b, T, E, RAD_BF16, w.val, loop_value);
+        save_mask = decl_copy(b, T, 1, RAD_I32, w.mask, loop_mask);
+        replay_gate = mk(b, "engram_gate",
+                         { RAD_RANGE("M", 1, T), RAD_INT("n", E), RAD_INT("hc", s.hc),
+                           RAD_F64("eps", gate_eps), RAD_STR("dtype", "bf16") },
+                         { key_g, query_g, val_g, branch }, { loop_key, loop_value, loop_mask, h },
+                         { h });
+        HY4_NEED(save_key && save_value && save_mask && replay_gate, "Engram loop replay");
+        return RAD_OK;
+    }
+
+    void loop_replay(RadCtx* c, int64_t rows) const {
+        RAD_ISSUE_N(c, replay_gate, rows, brows(loop_key, rows), brows(loop_value, rows),
+                    brows(loop_mask, rows), RAD_W(key_g), RAD_W(query_g), RAD_W(val_g),
+                    RAD_W(branch), brows(h, rows));
+    }
+
     /* The step's ids, the decode half with num_accepted (its window read where the last verify
      * left it), the prefill half without (each chunk's tail lands at offset zero): ple_conv's two
      * layouts, as rad_block_ple.h issues ngram_ids. */
@@ -495,6 +524,11 @@ struct Engram {
                     brows(w.key, T));
         RAD_ISSUE_N(c, op_val, T, brows(w.e, T), RAD_W(val_w), RAD_W(val_b), RAD_NONE,
                     brows(w.val, T));
+        if (save_key) {
+            RAD_ISSUE_N(c, save_key, T, brows(w.key, T), brows(loop_key, T));
+            RAD_ISSUE_N(c, save_value, T, brows(w.val, T), brows(loop_value, T));
+            RAD_ISSUE_N(c, save_mask, T, brows(w.mask, T), brows(loop_mask, T));
+        }
         if (op_tap_copy) RAD_ISSUE_N(c, op_tap_copy, T, brows(h, T), brows(w.before, T));
         RAD_ISSUE_N(c, op_gate, T, brows(w.key, T), brows(w.val, T), brows(w.mask, T), RAD_W(key_g),
                     RAD_W(query_g), RAD_W(val_g), RAD_W(branch), brows(h, T));

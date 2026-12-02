@@ -456,6 +456,12 @@ struct MoeQEXL3 {
     Exl3DenseWeight wt_sh_gu{}, wt_sh_dn{};
     rad_op          op_sh_gu = 0, op_sh_dn = 0;
     bool            sh_gu_exl3 = false, sh_dn_exl3 = false;
+    // Hy4 loop routing, scoped to the current step and to this real layer.
+    struct LoopRoute {
+        rad_buf ids = 0, weights = 0;
+        rad_op save_ids = 0, save_weights = 0, load_ids = 0, load_weights = 0;
+        bool replay = false;
+    } loop_route{};
     rad_op op_router = 0, op_topk = 0, op_scatter = 0;
     /* `op_scatter` is moe_scatter_inv and `op_gather` moe_gather_inv: the sort writes `w.inv` and
      * the gather reads it (Wire::inv). */
@@ -2275,9 +2281,15 @@ inline void MoeQEXL3::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool
                                              : brows(w.ecnt, ne);
     /* The fused router when it resolved and the pass fits: router, topk + scatter and (with
      * `router_fused_gate`) the shared gate in one launch. Otherwise the separate ops. */
-    const bool rfused = op_router_fused && rows <= router_fused_rows;
-    const bool sfused = op_sigmoid_scatter && rows <= sigmoid_scatter_rows;
-    if (sfused) {
+    const bool reuse = loop_route.replay;
+    const bool rfused = !reuse && op_router_fused && rows <= router_fused_rows;
+    const bool sfused = !reuse && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;
+    if (reuse) {
+        RAD_ISSUE_N(c_, loop_route.load_ids, rows, brow_slice(loop_route.ids, r0, rows, k),
+                    brow_slice(w.ids, r0, rows, k));
+        RAD_ISSUE_N(c_, loop_route.load_weights, rows, brow_slice(loop_route.weights, r0, rows, k),
+                    brow_slice(w.ew, r0, rows, k));
+    } else if (sfused) {
         glm_router.project(c_, r0, rows, r0);
         RAD_ISSUE_N(c_, op_sigmoid_scatter, rows, brow_slice(w.logits, r0, rows, ne_all),
                     RAD_W(glm_router.correction), brow_slice(w.ids, r0, rows, k),
@@ -2305,12 +2317,12 @@ inline void MoeQEXL3::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool
     /* topk + scatter fused, or the pair. In the fused op `w.ids` is an output. */
     if (rfused || sfused) {
         /* the fused router wrote all five */
-    } else if (op_topk_scatter && rows <= topk_scatter_rows) {
+    } else if (!reuse && op_topk_scatter && rows <= topk_scatter_rows) {
         RAD_ISSUE_N(c_, op_topk_scatter, rows, brow_slice(w.logits, r0, rows, ne_all),
                     brow_slice(w.ids, r0, rows, k), brow_slice(w.ew, r0, rows, k),
                     brows(w.sorted, rows * k), brows(w.eoff, ne + 1), ecnt);
     } else {
-        if (!c.sigmoid_router && !c.ext_router)
+        if (!reuse && !c.sigmoid_router && !c.ext_router)
         RAD_ISSUE_N(c_, op_topk, rows, brow_slice(w.logits, r0, rows, ne_all),
                     brow_slice(w.ids, r0, rows, k), brow_slice(w.ew, r0, rows, k));
         if (scatter_inv)
@@ -2320,6 +2332,13 @@ inline void MoeQEXL3::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool
         else
             RAD_ISSUE_N(c_, op_scatter, rows, brow_slice(w.ids, r0, rows, k),
                         brows(w.sorted, rows * k), brows(w.eoff, ne + 1), ecnt);
+    }
+
+    if (loop_route.save_ids && !reuse) {
+        RAD_ISSUE_N(c_, loop_route.save_ids, rows, brow_slice(w.ids, r0, rows, k),
+                    brow_slice(loop_route.ids, r0, rows, k));
+        RAD_ISSUE_N(c_, loop_route.save_weights, rows, brow_slice(w.ew, r0, rows, k),
+                    brow_slice(loop_route.weights, r0, rows, k));
     }
 
     /* The rotated quantisation of the input, when the experts are rotated and the caller did not
