@@ -1,0 +1,7 @@
+[Unit]
+Description=Check the Hy4 Droplet self-delete lease every minute
+
+[Timer]
+OnActiveSec=1s
+OnUnitActiveSec=1min
+AccuracySec=1s

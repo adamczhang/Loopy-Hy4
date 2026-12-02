@@ -1,0 +1,9 @@
+[Unit]
+Description=Hy4 Droplet self-delete lease
+ConditionPathExists=/run/hy4-cloud/lease
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /run/hy4-cloud/host.py deadman
+TimeoutStartSec=25
+UMask=0077
