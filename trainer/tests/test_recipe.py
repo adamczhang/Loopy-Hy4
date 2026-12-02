@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 
 import pytest
@@ -6,7 +7,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from loop_trainer.artifacts import restore_checkpoint
-from loop_trainer.cli import _think_mask
+from loop_trainer.data import TrainingData, _think_mask
 from loop_trainer.model import Qwen2Backend
 from loop_trainer.objective import training_loss
 from loop_trainer.optimizer import OptimizerConfig, build_optimizer, cosine_lr_multiplier
@@ -36,17 +37,23 @@ def test_stop_and_retention_match_independent_probabilities():
     think = torch.zeros_like(MASK)
     think[0, 2:4] = True
     cfg = replace(LOSS, kl_weight=0.2, stop_weight=0.15)
-    scores = training_loss(model, IDS, MASK, cfg, think_mask=think)
+    answer = MASK[:1].expand_as(MASK)
+    scores = training_loss(model, IDS, MASK, cfg, think_mask=think, answer_mask=answer)
     pt = teacher[..., list(cfg.stop_ids)].sum(-1)[think[:, :-1]]
     ps = student[..., list(cfg.stop_ids)].sum(-1)[think[:, :-1]]
     stop = (pt * (pt / ps).log() + (1 - pt) * ((1 - pt) / (1 - ps)).log()).mean()
-    weighted_kl = (token_kl * torch.tensor([[0.2], [1.0]])).mean()
+    weighted = token_kl * torch.tensor([[0.2], [1.0]])
+    weighted_kl = weighted[answer[:, 1:]].mean()
     torch.testing.assert_close(scores["stop"].double(), stop, atol=1e-7, rtol=0)
     torch.testing.assert_close(
         (scores["loss"] - scores["ce"] - cfg.stop_weight * scores["stop"]).double(),
         weighted_kl, atol=5e-7, rtol=0,
     )
-    assert training_loss(model, IDS, MASK, cfg)["stop"] == 0
+    all_scores = training_loss(model, IDS, MASK, replace(cfg, kl_positions="all"), answer_mask=answer)
+    torch.testing.assert_close(
+        (all_scores["loss"] - all_scores["ce"]).double(), weighted.mean(), atol=5e-7, rtol=0,
+    )
+    assert all_scores["stop"] == 0
 
 
 def test_optimizer_groups_schedule_and_legacy_resume(tmp_path):
@@ -105,3 +112,31 @@ def test_lora_attaches_to_buffer_only_fp8_projection():
     b = model.adapter_tensors()["core_steps.0.layer.self_attn.q_proj.lora_b"]
     assert b.grad.abs().sum() > 0
     assert layer.self_attn.q_proj.base.packed.grad is None
+
+
+@pytest.mark.parametrize("failure", ["file", "aggregate", "count", "width", "stop"])
+def test_manifest_rejects_bad_data_before_iteration(tmp_path, make_manifest, failure):
+    root = tmp_path / "tokenizer"
+    root.mkdir()
+    path = make_manifest(root, [{
+        "ids": [4, 5, 2], "length": 3, "prompt_len": 1,
+        "teacher_span": [1, 3], "loss_mask": [0, 1, 1],
+    }])
+    spec = json.loads(path.read_text())
+    expected = {
+        "file": "fingerprint mismatch", "aggregate": "fingerprint mismatch",
+        "count": "actual row or token count", "width": "sequence_length", "stop": "stop_id",
+    }
+    if failure == "file":
+        (root / "tokenizer.json").write_text("[]")
+    elif failure == "aggregate":
+        spec["tokenizer_fingerprint"] = "0" * 64
+    elif failure == "count":
+        spec["shards"][0]["active_tokens"] += 1
+    elif failure == "width":
+        spec["sequence_length"] += 1
+    else:
+        spec["stop_id"] = 42
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match=expected[failure]):
+        TrainingData.open(path, tokenizer_dir=root, seq_len=12, stop_ids=(2,))

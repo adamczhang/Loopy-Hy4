@@ -16,13 +16,16 @@ OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 .venv/bin/python -m pytest trainer/tests
 
 For the later GPU smoke run, install the appropriate ROCm PyTorch build. The
 following command uses the local Qwen2.5 weights, whose path and revision are in
-the config. Supply a training JSONL shard tokenized for that model. Each row
-contains `ids`, `length`, `prompt_len`, `teacher_span`, and `loss_mask`;
-the trainer slices away padding before running the model.
+the config. Supply a shard directory or its manifest.json. The trainer checks the local
+tokenizer fingerprints, context, terminator and training counts before loading
+weights. Set `tokenizer_path` if the same tokenizer files live outside the
+model directory. Each row
+contains `ids`, `length`, `prompt_len`, `teacher_span`, and `loss_mask`.
+The trainer slices away padding before running the model.
 
 ```sh
 .venv/bin/loop-trainer train --config trainer/configs/qwen2.5-0.5b-t2.json \
-  --data train.jsonl --steps 10 --checkpoint run/step-10.pt
+  --data data/shards --steps 10 --checkpoint run/step-10.pt
 .venv/bin/loop-trainer export --checkpoint run/step-10.pt --output run/ckpt_final.safetensors
 ```
 
@@ -42,9 +45,9 @@ in the anchor. Build the Hy4 cache before training:
 
 ```sh
 loop-trainer cache --config trainer/configs/hy4-flash-fp8-mi300x.json \
-  --data train.jsonl --cache-dir anchors
+  --data data/shards --cache-dir anchors
 loop-trainer train --config trainer/configs/hy4-flash-fp8-mi300x.json \
-  --data train.jsonl --cache-dir anchors --steps 150 --checkpoint run/hy4.pt \
+  --data data/shards --cache-dir anchors --steps 150 --checkpoint run/hy4.pt \
   --checkpoint-every 25 --min-tokens-per-second 200
 ```
 
@@ -61,3 +64,7 @@ The stop guard uses assistant thinking positions. Hy4 derives them from
 the opening and closing markers in rows with `think: true`. A shard may
 instead supply a predictor-aligned `think_mask` with the same width as
 `ids`. Retention rows default to a KL weight of 1.0.
+
+KL uses the shifted teacher answer span by default for both supervised
+and retention rows, independent of the CE mask. To include prompt tokens,
+set `loss.kl_positions` to `"all"`.

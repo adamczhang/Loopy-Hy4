@@ -21,11 +21,14 @@ class LossConfig:
     stop_ids: tuple[int, ...] = ()
     head_chunk_size: int = 64
     retention_kl_weight: float = 1.0
+    kl_positions: str = "answer"
 
     def __post_init__(self):
         weights = (self.ce_weight, self.kl_weight, self.stop_weight)
         if any(not isfinite(w) or w < 0 for w in (*weights, self.retention_kl_weight)) or not any(weights):
             raise ValueError("Loss weights must be finite, nonnegative, and not all zero")
+        if self.kl_positions not in {"answer", "all"}:
+            raise ValueError("kl_positions must be answer or all")
         if self.head_chunk_size < 1:
             raise ValueError("head_chunk_size must be positive")
         if self.stop_weight and not self.stop_ids:
@@ -42,7 +45,7 @@ def _stop_log_probs(logits: Tensor, is_stop: Tensor) -> Tensor:
 
 def _score_chunk(
     student: Tensor, teacher: Tensor | None, targets: Tensor, ce_mask: Tensor,
-    kl_weights: Tensor, think_mask: Tensor | None, *, model: LoopRunner, is_stop: Tensor | None,
+    kl_mask: Tensor, kl_weights: Tensor, think_mask: Tensor | None, *, model: LoopRunner, is_stop: Tensor | None,
 ) -> Tensor:
     logits = model.backend.head(student).float()
     log_probs = F.log_softmax(logits, dim=-1)
@@ -54,8 +57,9 @@ def _score_chunk(
             teacher_logits = model.backend.head(teacher).float()
         teacher_log_probs = F.log_softmax(teacher_logits, dim=-1)
         per_token_kl = F.kl_div(log_probs, teacher_log_probs, log_target=True, reduction="none").sum(-1)
-        kl = per_token_kl.sum()
-        weighted_kl = (per_token_kl * kl_weights).sum()
+        masked_kl = per_token_kl * kl_mask
+        kl = masked_kl.sum()
+        weighted_kl = (masked_kl * kl_weights).sum()
         if is_stop is not None:
             per_token_stop = F.kl_div(
                 _stop_log_probs(logits, is_stop), _stop_log_probs(teacher_logits, is_stop),
@@ -67,11 +71,18 @@ def _score_chunk(
 
 def training_loss(
     model: LoopRunner, ids: Tensor, loss_mask: Tensor, cfg: LossConfig, *,
-    prelude: tuple[Tensor, Any] | None = None, think_mask: Tensor | None = None, passes: int | None = None,
+    prelude: tuple[Tensor, Any] | None = None, think_mask: Tensor | None = None,
+    answer_mask: Tensor | None = None, passes: int | None = None,
 ) -> dict[str, Tensor]:
-    """Score unpadded sequences with target-aligned CE and predictor-aligned think masks."""
+    """Score unpadded sequences with target-aligned CE/answer and predictor-aligned think masks.
+
+    When answer_mask is omitted, answer-only KL uses the CE mask. Retention
+    callers supply the teacher answer mask separately from the zero CE mask.
+    """
     if ids.ndim != 2 or ids.shape != loss_mask.shape or ids.numel() == 0 or ids.shape[1] < 2:
         raise ValueError("ids and loss_mask must have matching [batch, tokens >= 2] shapes")
+    if answer_mask is not None and answer_mask.shape != ids.shape:
+        raise ValueError("answer_mask must be token-aligned")
     if think_mask is not None and think_mask.shape != ids.shape:
         raise ValueError("think_mask must be token-aligned")
     stop_mask = think_mask[:, :-1].reshape(-1) if cfg.stop_weight and think_mask is not None else None
@@ -94,6 +105,11 @@ def training_loss(
     targets = ids[:, 1:].reshape(-1)
     target_mask = loss_mask[:, 1:]
     ce_mask = target_mask.reshape(-1)
+    if cfg.kl_positions == "all":
+        kl_mask = torch.ones_like(ce_mask, dtype=torch.bool)
+    else:
+        kl_mask = ce_mask if answer_mask is None else answer_mask[:, 1:].reshape(-1)
+    kl_denom = kl_mask.sum().clamp_min(1)
     kl_weights = torch.where(
         target_mask.any(dim=1, keepdim=True), cfg.kl_weight, cfg.retention_kl_weight,
     ).expand_as(target_mask).reshape(-1)
@@ -103,7 +119,7 @@ def training_loss(
         sl = slice(start, start + cfg.head_chunk_size)
         args = (
             student[sl], teacher[sl] if teacher is not None else None, targets[sl], ce_mask[sl],
-            kl_weights[sl], stop_mask[sl] if stop_mask is not None else None,
+            kl_mask[sl], kl_weights[sl], stop_mask[sl] if stop_mask is not None else None,
         )
         if student.requires_grad:
             # Recompute vocabulary-sized intermediates instead of saving one set per token.
@@ -112,7 +128,7 @@ def training_loss(
             chunk_totals.append(score(*args))
     ce_sum, kl_sum, weighted_kl_sum, stop_sum = torch.stack(chunk_totals).sum(dim=0).unbind()
     ce = ce_sum / ce_mask.sum().clamp_min(1)
-    kl = kl_sum / targets.numel()
+    kl = kl_sum / kl_denom
     stop = stop_sum if stop_mask is None else stop_sum / stop_mask.sum().clamp_min(1)
-    loss = cfg.ce_weight * ce + weighted_kl_sum / targets.numel() + cfg.stop_weight * stop
+    loss = cfg.ce_weight * ce + weighted_kl_sum / kl_denom + cfg.stop_weight * stop
     return {"loss": loss, "ce": ce, "kl": kl, "stop": stop}

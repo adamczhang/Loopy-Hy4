@@ -34,7 +34,8 @@
       120030,
       120025
     ],
-    "head_chunk_size": 64
+    "head_chunk_size": 64,
+    "kl_positions": "answer"
   },
   "arch": "hyv4flash",
   "fp8_fnuz": true,

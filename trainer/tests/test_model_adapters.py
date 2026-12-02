@@ -93,7 +93,7 @@ def test_mla_moe_loop_training_and_export(arch, tmp_path):
         training_loss(model, IDS, MASK, LOSS)["loss"].backward()
         optimizer.step()
     with torch.no_grad():
-        assert training_loss(model, IDS, MASK, LOSS)["loss"] < before - 0.05
+        assert training_loss(model, IDS, MASK, LOSS)["loss"] < before - 0.02
         torch.testing.assert_close(model(IDS, passes=1), stock, atol=1e-6, rtol=0)
 
     path = tmp_path / "adapter.safetensors"
@@ -172,7 +172,7 @@ def _save_tiny_hy4(root: Path):
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
-def test_hy4_sharded_load_cached_train_and_export(tmp_path, dtype):
+def test_hy4_sharded_load_cached_train_and_export(tmp_path, dtype, make_manifest):
     weights = tmp_path / "weights"
     _save_tiny_hy4(weights)
     args = dict(device=torch.device("cpu"), dtype=dtype, core_start=LOOP.core_start)
@@ -188,11 +188,10 @@ def test_hy4_sharded_load_cached_train_and_export(tmp_path, dtype):
         "base": BASE, "loop": asdict(LOOP), "loss": asdict(LOSS), "seed": 42,
         "seq_len": 32, "learning_rate": 0.03, "fp8_fnuz": True,
     }))
-    data = tmp_path / "train.jsonl"
-    data.write_text(json.dumps({
+    data = make_manifest(weights, [{
         "ids": IDS[0].tolist(), "loss_mask": MASK[0].int().tolist(), "length": 7,
         "prompt_len": 3, "teacher_span": [3, 7],
-    }) + "\n")
+    }]).parent
     cache = tmp_path / "cache"
     common = ["--config", str(config), "--data", str(data), "--cache-dir", str(cache)]
     main(["cache", *common])

@@ -9,6 +9,7 @@ import torch
 
 from .artifacts import export_checkpoint, restore_checkpoint, save_checkpoint
 from .config import LoopConfig
+from .data import TrainingData
 from .model import Qwen2Backend
 from .objective import LossConfig, training_loss
 from .optimizer import OptimizerConfig, build_optimizer, cosine_lr_multiplier
@@ -16,75 +17,11 @@ from .prelude import PreludeCache
 from .runner import LoopRunner
 
 
-def _think_mask(row: dict, ids: list[int], marker_ids: tuple[int, int] | None) -> list[bool] | None:
-    # The token at the opening marker predicts the first reasoning token. The
-    # token immediately before the closing marker predicts the end of thinking.
-    prompt_len = row["prompt_len"]
-    first_predictor = max(0, prompt_len - 1)
-    explicit = row.get("think_mask")
-    if explicit is not None:
-        if (
-            not isinstance(explicit, list) or len(explicit) != len(row["ids"])
-            or any(x not in (0, 1) for x in explicit)
-            or any(explicit[:first_predictor]) or any(explicit[len(ids):])
-            or (row.get("think") is False and any(explicit))
-        ):
-            raise ValueError("think_mask must mark only token-aligned assistant reasoning positions")
-        return explicit[:len(ids)]
-    if row.get("think") is not True or marker_ids is None:
-        return None
-    begin, end = marker_ids
-    try:
-        start = ids.index(begin, first_predictor)
-        stop = ids.index(end, start + 1)
-    except ValueError:
-        return None
-    return [start <= index < stop for index in range(len(ids))]
-
-
-def _training_rows(path: Path, seq_len: int, vocab_size: int, marker_ids=None):
-    seen = False
-    with path.open(encoding="utf-8") as rows:
-        for number, line in enumerate(rows, start=1):
-            if not line.strip():
-                continue
-            try:
-                row = json.loads(line)
-                length, prompt_len = row["length"], row["prompt_len"]
-                ids, mask = row["ids"], row["loss_mask"]
-                if not (
-                    type(length) is int and type(prompt_len) is int
-                    and 0 <= prompt_len <= length
-                    and 2 <= length <= seq_len
-                    and length <= len(ids) == len(mask)
-                    and row["teacher_span"] == [prompt_len, length]
-                    and row.get("split", "train") == "train"
-                ):
-                    raise ValueError("Invalid length, prompt boundary, mask size or split")
-                ids, mask = ids[:length], mask[:length]
-                if any(type(i) is not int or not 0 <= i < vocab_size for i in ids):
-                    raise ValueError("Token id outside model vocabulary")
-                if mask not in ([0] * length, [0] * prompt_len + [1] * (length - prompt_len)):
-                    raise ValueError("CE mask must cover the response or be all zero")
-                think_mask = _think_mask(row, ids, marker_ids)
-            except (ValueError, KeyError, TypeError) as error:
-                raise ValueError(f"{path}:{number}: {error}") from error
-            seen = True
-            yield ids, mask, think_mask
-    if not seen:
-        raise ValueError(f"No training rows in {path}")
-
-
-def _repeat_rows(path: Path, seq_len: int, vocab_size: int, marker_ids):
-    while True:
-        yield from _training_rows(path, seq_len, vocab_size, marker_ids)
-
-
 def _accumulations(rows, token_budget: int):
     batch, tokens = [], 0
     for row in rows:
         batch.append(row)
-        tokens += len(row[0])
+        tokens += len(row.ids)
         if tokens >= token_budget:
             yield batch, tokens
             batch, tokens = [], 0
@@ -123,20 +60,29 @@ def _load_backend(cfg: dict, loop: LoopConfig, phase: str):
     raise ValueError(f"Unknown decoder architecture: {architecture}")
 
 
+def _training_data(path: Path, cfg: dict, loss: LossConfig) -> TrainingData:
+    return TrainingData.open(
+        path, tokenizer_dir=Path(cfg.get("tokenizer_path", cfg["model_path"])),
+        seq_len=cfg["seq_len"], stop_ids=loss.stop_ids, marker_ids=cfg.get("think_token_ids"),
+    )
+
+
 def _prepare_cache(args: argparse.Namespace) -> None:
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
     if cfg.get("arch") != "hyv4flash":
         raise ValueError("Prelude cache is supported for Hy4")
     loop = LoopConfig(**cfg["loop"])
     device, _ = _execution(cfg)
+    data = _training_data(args.data, cfg, LossConfig(**cfg["loss"]))
     backend = _load_backend(cfg, loop, "cache")
     backend.validate_loop(loop.core_start, loop.core_end)
     cache = _cache_handle(args.cache_dir, cfg, loop, create=True)
-    rows = _training_rows(args.data, cfg["seq_len"], backend.vocab_size)
+    rows = data.rows(vocab_size=backend.vocab_size)
     start = time.monotonic()
     total = 0
     with torch.no_grad():
-        for index, (ids, _, _) in enumerate(rows, 1):
+        for index, row in enumerate(rows, 1):
+            ids = row.ids
             if not cache.contains(ids):
                 batch_ids = torch.tensor([ids], device=device)
                 anchor, context = backend.prelude(batch_ids, None, loop.core_start)
@@ -167,9 +113,6 @@ def _train(args: argparse.Namespace) -> None:
     loss_cfg = LossConfig(**cfg["loss"])
     opt_cfg = OptimizerConfig(**{"learning_rate": cfg.get("learning_rate", 1e-4), **cfg.get("optimizer", {})})
     checkpoint_every = cfg.get("checkpoint_every", 25) if args.checkpoint_every is None else args.checkpoint_every
-    marker_ids = cfg.get("think_token_ids")
-    if marker_ids is not None and (len(marker_ids) != 2 or len(set(marker_ids)) != 2):
-        raise ValueError("think_token_ids must contain distinct opening and closing IDs")
     device, _ = _execution(cfg)
     token_budget = cfg.get("tokens_per_step", 1)
     if min(args.steps, token_budget) < 1 or checkpoint_every < 0 or args.min_tokens_per_second < 0:
@@ -177,10 +120,11 @@ def _train(args: argparse.Namespace) -> None:
     if args.cache_dir and cfg.get("arch") != "hyv4flash":
         raise ValueError("Prelude cache is supported for Hy4")
 
+    data = _training_data(args.data, cfg, loss_cfg)
     cache = _cache_handle(args.cache_dir, cfg, loop) if args.cache_dir else None
     torch.manual_seed(cfg["seed"])
     backend = _load_backend(cfg, loop, "train" if cache else "online")
-    rows = _repeat_rows(args.data, cfg["seq_len"], backend.vocab_size, marker_ids)
+    rows = data.rows(vocab_size=backend.vocab_size, repeat=True)
     batches = _accumulations(rows, token_budget)
     model = LoopRunner(backend, loop).train()
     optimizer, gates, loras = build_optimizer(model.adapter_tensors(), opt_cfg)
@@ -197,10 +141,15 @@ def _train(args: argparse.Namespace) -> None:
         passes = random.Random(cfg["seed"] + step).choice(loop.train_passes or (loop.T,))
         totals = {}
         tick = time.monotonic()
-        for index, (ids, mask, think) in enumerate(rows):
+        for index, row in enumerate(rows):
+            ids = row.ids
             batch_ids = torch.tensor([ids], device=device)
-            loss_mask = torch.tensor([mask], device=device, dtype=torch.bool)
-            think_mask = torch.tensor([think], device=device, dtype=torch.bool) if think is not None else None
+            loss_mask = torch.tensor([row.loss_mask], device=device, dtype=torch.bool)
+            think_mask = (
+                torch.tensor([row.think_mask], device=device, dtype=torch.bool)
+                if row.think_mask is not None else None
+            )
+            answer_mask = torch.arange(len(ids), device=device).unsqueeze(0) >= row.prompt_len
             prelude = None
             if cache:
                 anchor, lookups = cache.read(ids, device)
@@ -209,7 +158,8 @@ def _train(args: argparse.Namespace) -> None:
                 _preflight(model, batch_ids, prelude)
                 tick = time.monotonic()
             losses = training_loss(
-                model, batch_ids, loss_mask, loss_cfg, prelude=prelude, think_mask=think_mask, passes=passes,
+                model, batch_ids, loss_mask, loss_cfg, prelude=prelude, think_mask=think_mask,
+                answer_mask=answer_mask, passes=passes,
             )
             if not torch.isfinite(losses["loss"]):
                 raise RuntimeError(f"Non-finite loss at step {step}")
@@ -247,7 +197,7 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     train = commands.add_parser("train", help="Run SFT and online T=1 distillation on local JSONL")
     train.add_argument("--config", required=True, type=Path)
-    train.add_argument("--data", required=True, type=Path)
+    train.add_argument("--data", required=True, type=Path, help="Shard directory or its manifest.json")
     train.add_argument("--steps", required=True, type=int, help="Total optimizer steps, including resumed steps")
     train.add_argument("--checkpoint", required=True, type=Path)
     train.add_argument("--resume", type=Path)
@@ -256,7 +206,7 @@ def main(argv: list[str] | None = None) -> None:
     train.add_argument("--min-tokens-per-second", type=float, default=0.0)
     cache = commands.add_parser("cache", help="Cache frozen Hy4 prelude anchors and coda Engram rows")
     cache.add_argument("--config", required=True, type=Path)
-    cache.add_argument("--data", required=True, type=Path)
+    cache.add_argument("--data", required=True, type=Path, help="Shard directory or its manifest.json")
     cache.add_argument("--cache-dir", required=True, type=Path)
     export = commands.add_parser("export", help="Convert a training checkpoint into the plugin format")
     export.add_argument("--checkpoint", required=True, type=Path)

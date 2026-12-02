@@ -30,7 +30,8 @@
       151645,
       151643
     ],
-    "head_chunk_size": 64
+    "head_chunk_size": 64,
+    "kl_positions": "answer"
   },
   "checkpoint_every": 25
 }

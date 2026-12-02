@@ -29,7 +29,8 @@
     "stop_ids": [
       163586
     ],
-    "head_chunk_size": 64
+    "head_chunk_size": 64,
+    "kl_positions": "answer"
   },
   "arch": "deepseek_v3",
   "checkpoint_every": 25

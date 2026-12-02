@@ -79,7 +79,7 @@ def test_only_adapter_receives_gradients_and_loss_falls(attention, dtype):
         optimizer.step()
     with torch.no_grad():
         final = training_loss(model, IDS, MASK, LOSS)
-        retention = training_loss(model, IDS, torch.zeros_like(MASK), LOSS, think_mask=MASK)
+        retention = training_loss(model, IDS, torch.zeros_like(MASK), LOSS, answer_mask=MASK, think_mask=MASK)
     assert final["loss"] < first["loss"].detach() - 0.1
     assert retention["ce"] == 0
     assert retention["kl"] > 0
@@ -134,7 +134,7 @@ def contract_shapes():
     return shapes
 
 
-def test_train_resume_and_export_round_trip(tmp_path, capsys):
+def test_train_resume_and_export_round_trip(tmp_path, capsys, make_manifest):
     base_path = tmp_path / "base"
     tiny_qwen().save_pretrained(base_path)
     config = tmp_path / "config.json"
@@ -143,12 +143,11 @@ def test_train_resume_and_export_round_trip(tmp_path, capsys):
         "seq_len": 12, "seed": 42, "learning_rate": 0.02, "checkpoint_every": 1,
         "optimizer": {"warmup_steps": 1}, "loop": asdict(LOOP), "loss": asdict(LOSS),
     }))
-    data = tmp_path / "train.jsonl"
-    data.write_text("".join(json.dumps({
-        "ids": ids.tolist() + [-1] * (2048 - ids.numel()), "length": ids.numel(),
+    data = make_manifest(base_path, [{
+        "ids": ids.tolist(), "length": ids.numel(),
         "prompt_len": 3, "teacher_span": [3, ids.numel()],
-        "loss_mask": mask.int().tolist() + [0] * (2048 - mask.numel()), "split": "train",
-    }) + "\n" for ids, mask in zip(IDS, MASK)))
+        "loss_mask": mask.int().tolist(),
+    } for ids, mask in zip(IDS, MASK)])
     resumed, direct = (tmp_path / name for name in ("step2.pt", "direct.pt"))
     train = ["train", "--config", str(config), "--data", str(data)]
     main(train + ["--steps", "2", "--checkpoint", str(direct)])
