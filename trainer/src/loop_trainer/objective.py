@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from functools import partial
 from math import isfinite
+from typing import Any
 
 import torch
 from torch import Tensor
@@ -62,7 +63,10 @@ def _score_chunk(
     return torch.stack((ce, kl, stop))
 
 
-def training_loss(model: LoopRunner, ids: Tensor, loss_mask: Tensor, cfg: LossConfig) -> dict[str, Tensor]:
+def training_loss(
+    model: LoopRunner, ids: Tensor, loss_mask: Tensor, cfg: LossConfig, *,
+    prelude: tuple[Tensor, Any] | None = None,
+) -> dict[str, Tensor]:
     """Score a batch of unpadded sequences with a token-aligned CE mask."""
     if ids.ndim != 2 or ids.shape != loss_mask.shape or ids.numel() == 0 or ids.shape[1] < 2:
         raise ValueError("ids and loss_mask must have matching [batch, tokens >= 2] shapes")
@@ -74,7 +78,11 @@ def training_loss(model: LoopRunner, ids: Tensor, loss_mask: Tensor, cfg: LossCo
         is_stop = torch.zeros(vocab, device=ids.device, dtype=torch.bool)
         is_stop[list(cfg.stop_ids)] = True
 
-    student, teacher = model.hidden_states(ids, return_teacher=bool(cfg.kl_weight or cfg.stop_weight))
+    return_teacher = bool(cfg.kl_weight or cfg.stop_weight)
+    if prelude is None:
+        student, teacher = model.hidden_states(ids, return_teacher=return_teacher)
+    else:
+        student, teacher = model.hidden_from_anchor(*prelude, return_teacher=return_teacher)
     student = student[:, :-1].flatten(0, 1)
     if teacher is not None:
         teacher = teacher[:, :-1].flatten(0, 1)

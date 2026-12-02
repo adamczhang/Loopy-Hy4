@@ -38,6 +38,16 @@ class DecoderBackend(nn.Module, ABC):
     @abstractmethod
     def head(self, hidden: Tensor) -> Tensor: ...
 
+    @property
+    def adapter_device(self) -> torch.device:
+        return next(self.parameters()).device
+
+    def lora_module_path(self, export_path: str) -> str:
+        return export_path
+
+    def validate_loop(self, core_start: int, core_end: int) -> None:
+        """Check that the layer interval supports the backend's recurrence rules."""
+
     @abstractmethod
     def lora_targets(self, index: int) -> tuple[str, ...]:
         """Return layer-relative projection paths, using the adapter export names."""

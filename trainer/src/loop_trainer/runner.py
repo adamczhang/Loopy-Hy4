@@ -15,10 +15,11 @@ class LoopRunner(nn.Module):
         super().__init__()
         if config.core_end + config.coda_lora_layers > len(backend.layers):
             raise ValueError("Core and coda must fit within the decoder layer list")
+        backend.validate_loop(config.core_start, config.core_end)
         self.backend = backend.requires_grad_(False).eval()
         self.config = config
 
-        device = next(backend.parameters()).device
+        device = backend.adapter_device
         width = backend.hidden_size * backend.hc_mult
         slots = config.slots if config.per_pass_conditioning else 0
         self.workspace_entry = WorkspaceEntry(backend.hidden_size, width, config.entry_rank, slots, device)
@@ -36,11 +37,12 @@ class LoopRunner(nn.Module):
             else:
                 prefix = f"coda.{index - config.core_end}"
             for path in backend.lora_targets(index):
-                base = layer.get_submodule(path)
+                module_path = backend.lora_module_path(path)
+                base = layer.get_submodule(module_path)
                 if not isinstance(base, nn.Linear):
                     raise TypeError(f"Expected a linear LoRA target at layer {index}: {path}")
                 lora = HorizonLoRA(base, config.lora_rank, config.lora_alpha, slots if is_core else 0)
-                layer.set_submodule(path, lora)
+                layer.set_submodule(module_path, lora)
                 self._loras[f"{prefix}.{path}"] = lora
 
     def train(self, mode: bool = True) -> "LoopRunner":
@@ -107,18 +109,25 @@ class LoopRunner(nn.Module):
         self, ids: Tensor, *, attention_mask: Tensor | None = None,
         passes: int | None = None, return_teacher: bool = False,
     ) -> tuple[Tensor, Tensor | None]:
+        with torch.no_grad():
+            anchor, context = self.backend.prelude(ids, attention_mask, self.config.core_start)
+        return self.hidden_from_anchor(anchor, context, passes=passes, return_teacher=return_teacher)
+
+    def hidden_from_anchor(
+        self, anchor: Tensor, context: Any, *, passes: int | None = None, return_teacher: bool = False,
+    ) -> tuple[Tensor, Tensor | None]:
         cfg = self.config
         passes = cfg.T if passes is None else passes
         if passes < 1:
             raise ValueError("Pass count must be positive")
         with torch.no_grad():
-            anchor, context = self.backend.prelude(ids, attention_mask, cfg.core_start)
             previous = anchor
             for index in range(cfg.core_start, cfg.core_end):
                 previous = self._run_layer(previous, index=index, context=context, pass_index=0, slots=None)
-            teacher = self._coda(previous, context, 0) if return_teacher or passes == 1 else None
-        if passes == 1:
-            return teacher, teacher if return_teacher else None
+            if passes == 1:
+                hidden = self._coda(previous, context, 0)
+                return hidden, hidden if return_teacher else None
+            teacher = self._coda(previous, context, 0) if return_teacher else None
 
         for pass_index in range(1, passes):
             slots = cfg.pass_slots(pass_index, passes) if cfg.per_pass_conditioning else None
