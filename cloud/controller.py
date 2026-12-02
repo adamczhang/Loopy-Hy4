@@ -24,7 +24,12 @@ from transport import API, Failed, SSH, TOKEN_NAMES, command, protect_process, r
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 LAB = Path("/run/media/adam-zhang/LAB")
-RUNS = LAB / "Projects/hy4-loop-adapter/plan/hy4-loop-build/out/cloudops/runs"
+PROJECT = LAB / "Projects/hy4-loop-adapter"
+STATE = PROJECT / "state"
+RUNS = STATE / "runs"
+MAIN_CONTROLLER = PROJECT / "cloud/controller.py"
+PILOT_STEPS = 150
+CHECKPOINT = re.compile(r"hy4-step-([1-9][0-9]*)\.pt")
 REMOTE = "/scratch/loop-pilot"
 HOST = "/run/hy4-cloud"
 TRAINER_CONFIG = "trainer/configs/hy4-flash-fp8-mi300x.json"
@@ -82,15 +87,42 @@ def config(path):
         raise Failed("At least 600 GB of free scratch is required")
     if type(cfg["stop_after"]) is not int or not 11 <= cfg["stop_after"] <= 1200:
         raise Failed("Stop step must be between 11 and 1200")
-    expected_stage = "pilot" if cfg["stop_after"] <= 150 else "full"
-    if cfg["budget_stage"] != expected_stage:
-        raise Failed("Budget stage must be pilot through step 150 and full beyond it")
     if bool(cfg["resume_run"]) != bool(cfg["resume_checkpoint"]):
         raise Failed("Specify both resume paths or neither")
     for field in ("shards", "tokenizer_dir", "resume_run", "resume_checkpoint"):
         if cfg[field] is not None:
             cfg[field] = str(Path(cfg[field]).expanduser().resolve())
+    if not cfg["resume_run"] and (cfg["budget_stage"] != "pilot" or cfg["stop_after"] > PILOT_STEPS):
+        raise Failed("A fresh run is a pilot and must stop by step 150")
     return cfg
+
+
+def verify_resume(root, cfg, hashes):
+    step = 0
+    if bool(cfg["resume_run"]) != bool(cfg["resume_checkpoint"]):
+        raise Failed("Specify both resume paths or neither")
+    if cfg["resume_run"]:
+        previous = Path(cfg["resume_run"])
+        checkpoint = Path(cfg["resume_checkpoint"])
+        match = CHECKPOINT.fullmatch(checkpoint.name)
+        if (previous.parent != root.parent or previous == root or not match
+                or checkpoint.parent != previous / "artifacts" or not checkpoint.is_file()):
+            raise Failed("Resume requires a numbered checkpoint from a prior run in state/runs")
+        prior_state = json.loads((previous / "state.json").read_text())
+        verified = prior_state.get("verified_checkpoints", {}).get(checkpoint.name)
+        if prior_state["phase"] != "deleted" or not verified:
+            raise Failed("Resume requires a host-verified checkpoint from a completed cleanup")
+        if hashes != json.loads((previous / "inputs.json").read_text()):
+            raise Failed("Resume requires identical trainer, config, tokenizer and shard bytes")
+        if digest(checkpoint) != verified or checkpoint.with_suffix(".pt.sha256").read_text().strip() != verified:
+            raise Failed("Resume checkpoint failed its copy-back checksum")
+        step = int(match.group(1))
+    stage = "full" if step >= PILOT_STEPS else "pilot"
+    if cfg["budget_stage"] != stage:
+        raise Failed("Full budget requires a verified checkpoint at step 150 or later")
+    if not cfg["stop_after"] > step or (stage == "pilot" and cfg["stop_after"] > PILOT_STEPS):
+        raise Failed("Pilot attempts must stop by step 150 before continuing under the full budget")
+    return stage
 
 
 def inputs(shards, tokenizer):
@@ -136,7 +168,7 @@ class Run:
         self.clock = clock
         self.state_path = root / "state.json"
         self.cfg = json.loads((root / "config.json").read_text())
-        self.ledger = Ledger(root.parent, self.write_json)
+        self.ledger = Ledger(root.parent.parent, self.write_json)
         self.name = json.loads((root / "lease.json").read_text())["name"]
 
     @contextmanager
@@ -195,17 +227,9 @@ class Run:
                               marker_ids=trainer_config["think_token_ids"])
         finally:
             sys.path.pop(0)
-        if cfg["resume_run"]:
-            previous = Path(cfg["resume_run"])
-            checkpoint = Path(cfg["resume_checkpoint"])
-            if checkpoint.parent != previous / "artifacts" or not checkpoint.is_file():
-                raise Failed("Resume checkpoint must be an artifact of the indicated prior run")
-            if hashes != json.loads((previous / "inputs.json").read_text()):
-                raise Failed("Resume requires identical trainer, config, tokenizer and shard bytes")
-            if digest(checkpoint) != checkpoint.with_suffix(".pt.sha256").read_text().strip():
-                raise Failed("Resume checkpoint failed its copy-back checksum")
-        root.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        Ledger(root.parent, cls.write_json).check(cfg["budget_stage"], money(cfg["cap"]))
+        stage = verify_resume(root, cfg, hashes)
+        Ledger(root.parent.parent, cls.write_json).check(stage, money(cfg["cap"]))
+        root.parent.mkdir(exist_ok=True, mode=0o700)
         root.mkdir(mode=0o700)
         cls.write_json(root / "config.json", cfg)
         cls.write_json(root / "lease.json", {"name": "hy4-" + root.name + "-" + os.urandom(5).hex()})
@@ -269,6 +293,10 @@ class Run:
         # Hold this lock only during create. Watchdog can inspect state while SSH is booting.
         with self.lock("create"):
             state = self.state()
+            stage = verify_resume(self.root, self.cfg, json.loads((self.root / "inputs.json").read_text()))
+            cap = money(self.cfg["cap"])
+            self.ledger.check(stage, cap)
+            require_watchdog_service(self.root)
             if self.clock() - state.get("watchdog_seen", 0) > PERIOD + 30:
                 raise Failed("Start the independent PC watchdog before launch")
             plan = next((item for item in self.api.list("/v2/sizes", "sizes")
@@ -280,19 +308,12 @@ class Run:
             image = self.api.request("GET", f"/v2/images/{self.cfg['image']}")["image"]
             if self.cfg["region"] not in image["regions"]:
                 raise Failed("Configured base image is not available in this region")
-            # Test the read scopes needed for verification before creating anything.
-            self.api.request("GET", "/v2/volumes?per_page=1")
-            self.api.request("GET", "/v2/account/keys?per_page=1")
-            kill_api = API(kill_token, self.api.base)
-            kill_api.request("GET", "/v2/droplets?per_page=1")
-            for api, path in ((kill_api, "/v2/droplets/0"), (self.api, "/v2/droplets/0"),
-                              (self.api, "/v2/account/keys/0"), (self.api, f"/v2/volumes/{uuid4()}")):
-                if api.request("GET", path, absent=True) is not None:
-                    raise Failed("Permission probe target unexpectedly exists")
-                api.request("DELETE", path, absent=True)
+            verify_delete_scopes(self.api, kill_token)
             baseline = self.provider_spend(self.clock())
+            usage = money(baseline["usage"])
+            self.ledger.check(stage, cap, usage)
             self.phase({"prepared"}, "launching", intent=self.clock(), billing_baseline=baseline)
-            self.ledger.reserve(self.name, self.cfg["budget_stage"], money(self.cfg["cap"]))
+            self.ledger.reserve(self.name, stage, cap, usage)
             self.change(tag_intent=self.clock())
             self.register_tag("hy4-pilot")
             self.register_tag(self.name)
@@ -398,15 +419,20 @@ class Run:
                 self.log("adapter export unavailable; attempting checkpoint and log copy")
             ssh.copy(f"{REMOTE}/out/", str(files) + "/", pull=True,
                      timeout=105 if final else 1800)
+            verified = {}
             for checkpoint in files.glob("hy4-step-*.pt"):
                 checksum = checkpoint.with_suffix(".pt.sha256")
                 if not checksum.is_file():
                     checkpoint.unlink()
                     continue
-                if digest(checkpoint) != checksum.read_text().strip():
+                expected = checksum.read_text().strip()
+                if digest(checkpoint) != expected:
                     checkpoint.unlink()
                     checksum.unlink()
                     raise Failed("Remote checkpoint checksum verification failed")
+                if CHECKPOINT.fullmatch(checkpoint.name):
+                    verified[checkpoint.name] = expected
+            self.change(verified_checkpoints=verified)
             for directory in sorted(files.glob("adapter-*")):
                 sums = {name: checksum for checksum, name in (
                     line.split() for line in (directory / "SHA256SUMS").read_text().splitlines()
@@ -465,7 +491,7 @@ class Run:
         estimate = self.estimate(since - bill_start + max(
             state.get("clock_offset", 0), self.api.positive_clock_offset
         )) if bill_start is not None else money(0)
-        self.ledger.settle(self.name, estimate, peak)
+        self.ledger.settle(self.name, estimate, peak, required="tag_intent" in state)
         for name in ("identity", "identity.pub", "known_hosts", "known_hosts.old"):
             (self.root / name).unlink(missing_ok=True)
         self.change(phase="deleted", verified_absent_at=now)
@@ -684,6 +710,38 @@ def supervise(run, run_id):
             time.sleep(max(1, interval - (time.monotonic() - tick)))
 
 
+def verify_delete_scopes(api, kill_token):
+    api.request("GET", "/v2/volumes?per_page=1")
+    api.request("GET", "/v2/account/keys?per_page=1")
+    kill_api = API(kill_token, api.base)
+    kill_api.request("GET", "/v2/droplets?per_page=1")
+    for client, path in ((kill_api, "/v2/droplets/0"), (api, "/v2/droplets/0"),
+                         (api, "/v2/account/keys/0"), (api, f"/v2/volumes/{uuid4()}")):
+        if client.request("GET", path, absent=True) is not None:
+            raise Failed("Permission probe target unexpectedly exists")
+        client.request("DELETE", path, absent=True)
+
+
+def watchdog_unit(root):
+    return root / f"hy4-watch-{root.name}.service"
+
+
+def require_watchdog_service(root):
+    unit = watchdog_unit(root)
+    try:
+        if not unit.is_file():
+            raise Failed("Missing watchdog unit file")
+        prefix = ["systemctl", "--user"]
+        if command([*prefix, "is-enabled", unit.name]).strip() != b"enabled":
+            raise Failed("Watchdog is not persistently enabled")
+        fragment = command([*prefix, "show", "-p", "FragmentPath", "--value", unit.name]).decode().strip()
+        if not fragment or Path(fragment).resolve() != unit.resolve():
+            raise Failed("Watchdog service is not linked to this run's installed unit")
+        command([*prefix, "is-active", "--quiet", unit.name])
+    except (Failed, OSError, ValueError):
+        raise Failed("Install and enable the persistent PC watchdog before launch") from None
+
+
 def install_watchdog(root, control_file):
     if not control_file:
         raise Failed("Persistent watchdog requires a durable --control-file")
@@ -704,10 +762,10 @@ def install_watchdog(root, control_file):
         return json.dumps(value, ensure_ascii=False)
 
     argv = ("/usr/bin/systemd-inhibit", "--what=sleep:idle:handle-lid-switch", "--mode=block",
-            "--why=Hy4 DigitalOcean run", sys.executable, Path(__file__).resolve(),
+            "--why=Hy4 DigitalOcean run", "/usr/bin/python3", MAIN_CONTROLLER,
             "--control-file", control_file, root.name, "watchdog", "--loop")
     marker = str(root / "watchdog.done").replace("%", "%%")
-    unit = root / f"hy4-watch-{root.name}.service"
+    unit = watchdog_unit(root)
     unit.write_text("[Unit]\nDescription=Hy4 DigitalOcean watchdog\n"
                     f"ConditionPathExists=!{marker}\nStartLimitIntervalSec=0\n"
                     "[Service]\nType=exec\nRestart=on-failure\nRestartSec=10s\n"
@@ -722,8 +780,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--control-file", type=Path)
     parser.add_argument("--kill-file", type=Path)
-    parser.add_argument("run_id")
-    actions = parser.add_subparsers(dest="action", required=True)
+    parser.add_argument("--init-ledger", action="store_true")
+    parser.add_argument("--check-delete-scopes", action="store_true")
+    parser.add_argument("run_id", nargs="?")
+    actions = parser.add_subparsers(dest="action")
     prepare = actions.add_parser("prepare")
     prepare.add_argument("config", type=Path)
     watch = actions.add_parser("watchdog")
@@ -732,9 +792,19 @@ def main():
                    "install-watchdog"):
         actions.add_parser(action)
     args = parser.parse_args()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", args.run_id):
-        raise Failed("Run ID must be 1–32 lowercase letters, digits or hyphens")
     require_mount()
+    if args.init_ledger or args.check_delete_scopes:
+        if args.run_id or args.action or (args.init_ledger and args.check_delete_scopes):
+            parser.error("Use --init-ledger or --check-delete-scopes as a standalone command")
+        if args.init_ledger:
+            Ledger(STATE, Run.write_json).initialize()
+        else:
+            api = API(read_token(args.control_file, TOKEN_NAMES[0]))
+            verify_delete_scopes(api, read_token(args.kill_file, TOKEN_NAMES[1]))
+            print("Absent-target probes completed; confirm provider scope ordering before rental")
+        return
+    if not args.action or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", args.run_id or ""):
+        parser.error("Supply a run ID (1–32 lowercase letters, digits or hyphens) and action")
     root = RUNS / args.run_id
     if args.action == "prepare":
         Run.prepare(root, config(args.config))

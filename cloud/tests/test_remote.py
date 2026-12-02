@@ -1,9 +1,11 @@
 """Execute the shipped remote shell with local stand-ins for systemd and Docker."""
+import fcntl
 import json
 import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
+import time
 import unittest
 
 from controller import HERE, digest
@@ -20,6 +22,8 @@ if name == "findmnt":
     print("DOSCRATCH")
 elif name == "df":
     print("Avail\\n1000000000000")
+elif name == "flock":
+    os.execv("/usr/bin/flock", ["flock", *args])
 elif name == "docker":
     if args[:2] == ["image", "inspect"]:
         print("rocm/pytorch@sha256:stub")
@@ -56,7 +60,7 @@ class RemoteShell(unittest.TestCase):
             shim.write_text(STUB)
             shim.chmod(0o700)
             for command in ("docker", "systemctl", "systemd-run", "mountpoint",
-                            "findmnt", "df", "rsync"):
+                            "findmnt", "df", "rsync", "flock"):
                 (binaries / command).symlink_to(shim)
             (host / "host.py").write_text("print('fake GPU telemetry')\n")
             script = node / "remote.sh"
@@ -73,9 +77,24 @@ class RemoteShell(unittest.TestCase):
             self.assertEqual(call("provision").returncode, 0)
             self.assertEqual(call("preflight", "150").returncode, 0)
             self.assertEqual(call("train", "150").returncode, 0)
-            self.assertEqual(call("train-job", "150").returncode, 0)
-            self.assertEqual(call("stop-train").returncode, 0)
             out = disk / "loop-pilot/out"
+            with (out / ".export.lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                with subprocess.Popen(["bash", str(script), "train-job", "150"], env=env,
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as final:
+                    try:
+                        deadline = time.monotonic() + 3
+                        while '"flock"' not in record.read_text() and time.monotonic() < deadline:
+                            time.sleep(0.01)
+                        self.assertIn('"flock"', record.read_text())
+                        periodic = call("export")
+                        result_while_locked = final.poll()
+                    finally:
+                        fcntl.flock(lock, fcntl.LOCK_UN)
+                    self.assertNotEqual(periodic.returncode, 0)
+                    self.assertIsNone(result_while_locked)
+                    self.assertEqual(final.wait(timeout=10), 0)
+            self.assertEqual(call("stop-train").returncode, 0)
             cp = out / "hy4-step-150.pt"
             self.assertEqual((out / "train.exit").read_text().strip(), "0")
             self.assertEqual(cp.with_suffix(".pt.sha256").read_text().strip(), digest(cp))

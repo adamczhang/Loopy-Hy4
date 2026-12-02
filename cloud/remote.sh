@@ -103,7 +103,7 @@ train-job)
           --checkpoint "$out/hy4.pt" > "$out/train.log" 2>&1
         mv "$out/hy4.pt" "$out/hy4-step-$2.pt"
     fi
-    bash "$0" export
+    bash "$0" export final
     test -d "$out/adapter-$2"
     ;;
 stop-train)
@@ -115,7 +115,13 @@ stop-train)
     ;;
 export)
     exec 9>"$out/.export.lock"
-    flock -w 5 9
+    if [[ "${2:-}" == final ]]; then
+        # The host lease bounds this wait. A periodic export must not turn a
+        # successful training run into a failure.
+        flock 9
+    else
+        flock -w 5 9
+    fi
     shopt -s nullglob
     checkpoint=
     step=0

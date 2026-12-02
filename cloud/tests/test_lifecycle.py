@@ -14,7 +14,8 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 from budget import Ledger, money
-from controller import HERE, Run, config, install_watchdog, workflow
+from controller import HERE, MAIN_CONTROLLER, Run, config, install_watchdog, main
+from controller import require_watchdog_service, watchdog_unit, workflow
 from host import deadman, measured_steps, status
 from transport import API, Failed, SSH, read_token
 
@@ -134,7 +135,9 @@ class Handler(BaseHTTPRequestHandler):
 
 class Lifecycle(unittest.TestCase):
     def setUp(self):
-        temporary = TemporaryDirectory(dir=HERE.parent / ".cache")
+        cache = HERE.parent / ".cache"
+        cache.mkdir(exist_ok=True)
+        temporary = TemporaryDirectory(dir=cache)
         self.addCleanup(temporary.cleanup)
         self.tmp = Path(temporary.name)
         self.node = self.tmp / "node"
@@ -161,10 +164,15 @@ class Lifecycle(unittest.TestCase):
         config_path.write_text(json.dumps(config_value))
         self.cfg = config(config_path)
         self.now = EPOCH
-        self.run_path = self.tmp / "run"
+        self.ledger_dir = self.tmp / "state"
+        self.run_path = self.ledger_dir / "runs/run"
         old = os.umask(0o077)
         self.addCleanup(os.umask, old)
+        Ledger(self.ledger_dir, Run.write_json).initialize()
         Run.prepare(self.run_path, self.cfg)
+        service = patch("controller.require_watchdog_service", return_value=None)
+        self.addCleanup(service.stop)
+        self.service = service.start()
         self.ocean = Ocean()
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         server.ocean = self.ocean
@@ -244,7 +252,7 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(list(self.ocean.resources["volumes"]), ["foreign"])
 
         previous = self.run_path
-        self.run_path = self.tmp / "continued"
+        self.run_path = self.run_path.parent / "continued"
         cfg = dict(self.cfg, budget_stage="full", stop_after=1200, resume_run=str(previous),
                    resume_checkpoint=str(previous / "artifacts/hy4-step-150.pt"))
         Run.prepare(self.run_path, cfg)
@@ -436,11 +444,11 @@ class Lifecycle(unittest.TestCase):
         self.ocean.usage = "45.10"
         self.tick(300, step=15)
         self.deleted("spend-cap")
-        row = json.loads((self.tmp / "ledger.json").read_text())[self.run.name]
+        row = json.loads((self.ledger_dir / "ledger.json").read_text())[self.run.name]
         self.assertEqual((row["status"], row["charged"]), ("settled", "45.10"))
 
     def test_ledger_checks_pilot_and_project_and_serializes_reservations(self):
-        ledger = Ledger(self.tmp, Run.write_json)
+        ledger = Ledger(self.ledger_dir, Run.write_json)
         ledger.reserve("p1", "pilot", money(50))
         ledger.reserve("p2", "pilot", money(50))
         with self.assertRaisesRegex(Failed, "pilot budget"):
@@ -454,6 +462,7 @@ class Lifecycle(unittest.TestCase):
         separate = self.tmp / "parallel"
         separate.mkdir()
         concurrent = Ledger(separate, Run.write_json)
+        concurrent.initialize()
         concurrent.reserve("existing", "pilot", money(50))
         barrier = threading.Barrier(2)
         results = []
@@ -484,6 +493,9 @@ class Lifecycle(unittest.TestCase):
         self.assertIn("WantedBy=default.target", text)
         self.assertIn("systemd-inhibit", text)
         self.assertIn("--what=sleep:idle:handle-lid-switch", text)
+        self.assertIn(str(MAIN_CONTROLLER), text)
+        if MAIN_CONTROLLER != HERE / "controller.py":
+            self.assertNotIn(str(HERE / "controller.py"), text)
         self.assertIn(str(token), text)
         self.assertNotIn(CTRL.decode(), text)
         self.assertEqual(fake.call_args.args[0], ["systemctl", "--user", "enable", "--now", str(unit)])
@@ -493,6 +505,87 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(self.run.state()["step"], 17)
         self.run.teardown("operator")
         self.deleted("operator")
+
+    def test_watchdog_service_must_be_enabled_active_and_installed(self):
+        self.service.side_effect = require_watchdog_service
+        self.assertGreater(self.run.state()["watchdog_seen"], 0)
+        with self.assertRaisesRegex(Failed, "persistent PC watchdog"):
+            self.run.launch(KILL)
+        unit = watchdog_unit(self.run_path)
+        unit.touch()
+        for responses in ([b"enabled-runtime"], [b"enabled", b"/other.service"],
+                          [b"enabled", str(unit).encode(), Failed("inactive")]):
+            with patch("controller.command", side_effect=responses):
+                with self.assertRaisesRegex(Failed, "persistent PC watchdog"):
+                    self.run.launch(KILL)
+        self.assertFalse(self.ocean.tags)
+        with patch("controller.command", side_effect=[b"enabled", str(unit).encode(), b""]):
+            require_watchdog_service(self.run_path)
+
+    def test_ledger_init_is_explicit_and_once_only(self):
+        new_state = self.tmp / "new-state"
+        with self.assertRaisesRegex(Failed, "initialize"):
+            Ledger(new_state, Run.write_json).check("pilot", money(50))
+        with patch("controller.STATE", new_state), patch("controller.require_mount"), patch(
+            "sys.argv", ["controller.py", "--init-ledger"]
+        ):
+            main()
+            self.assertEqual((new_state / "ledger.json").read_text().strip(), "{}")
+            with self.assertRaisesRegex(Failed, "already initialized"):
+                main()
+            (new_state / "ledger.json").unlink()
+            with self.assertRaisesRegex(Failed, "already initialized"):
+                main()
+        (new_state / "ledger.initialized").unlink()
+        (new_state / "runs/past").mkdir(parents=True)
+        with self.assertRaisesRegex(Failed, "history"):
+            Ledger(new_state, Run.write_json).initialize()
+
+    def test_launch_rejects_missing_malformed_and_stale_ledger(self):
+        ledger = self.ledger_dir / "ledger.json"
+        ledger.unlink()
+        for body in (None, "{", '{"broken": {"stage": "pilot", "charged": "NaN", "status": "settled"}}'):
+            if body is not None:
+                ledger.write_text(body)
+            with self.assertRaisesRegex(Failed, "Budget ledger"):
+                self.run.launch(KILL)
+        ledger.write_text("{}")
+        other = self.run_path.parent / "other"
+        other.mkdir()
+        (other / "state.json").write_text('{"tag_intent": 1}')
+        (other / "lease.json").write_text('{"name": "old-run"}')
+        with self.assertRaisesRegex(Failed, "history disagrees"):
+            self.run.launch(KILL)
+        self.assertFalse(self.ocean.tags)
+
+    def test_provider_spend_prevents_new_reservation(self):
+        self.ocean.usage = "50.01"
+        with self.assertRaisesRegex(Failed, "pilot budget"):
+            self.run.launch(KILL)
+        self.assertFalse(self.ocean.tags)
+        self.assertEqual(self.run.state()["phase"], "prepared")
+
+    def test_151_step_config_cannot_charge_unfinished_pilot_to_full_budget(self):
+        self.run.cfg.update(budget_stage="full", stop_after=151)
+        with self.assertRaisesRegex(Failed, "verified checkpoint"):
+            self.run.launch(KILL)
+        self.run.cfg.update(budget_stage="pilot", stop_after=150)
+        self.start()
+        out = self.node / "scratch/loop-pilot/out"
+        (out / "hy4-step-125.pt").write_text("fake optimizer at 125")
+        self.run.teardown("operator")
+        self.deleted("operator")
+        previous = self.run_path
+        checkpoint = previous / "artifacts/hy4-step-125.pt"
+        cfg = dict(self.cfg, budget_stage="full", stop_after=151, resume_run=str(previous),
+                   resume_checkpoint=str(checkpoint))
+        with self.assertRaisesRegex(Failed, "verified checkpoint at step 150"):
+            Run.prepare(previous.parent / "unfinished-to-full", cfg)
+        renamed = checkpoint.with_name("hy4-step-150.pt")
+        checkpoint.rename(renamed)
+        checkpoint.with_suffix(".pt.sha256").rename(renamed.with_suffix(".pt.sha256"))
+        with self.assertRaisesRegex(Failed, "host-verified"):
+            Run.prepare(previous.parent / "renamed", dict(cfg, resume_checkpoint=str(renamed)))
 
     def test_host_telemetry_uses_first_ten_and_exempts_load(self):
         host = self.node / "run/hy4-cloud"
