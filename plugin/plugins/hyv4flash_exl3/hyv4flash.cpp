@@ -195,8 +195,8 @@ struct Model {
     LoopConfig loop{};
     std::vector<LoopStep> traversal;
     std::vector<std::vector<Layer>> repeats;  // Indexed by pass - 1, then layer - start.
-    rad_buf loop_anchor = 0, loop_prev = 0;
-    rad_op save_anchor = 0, save_prev = 0, loop_lerp = 0;
+    rad_buf loop_prev = 0;
+    rad_op save_prev = 0, loop_lerp = 0;
     Names nm{};
     Shape s{};
     Geom g{};
@@ -848,7 +848,9 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
     HY4_NEED(lay.op_attn_norm, "rmsnorm");
     /* The previous layer's junction into this connection (one with an Engram in front of it
      * declared its tail 0 form behind the previous layer). */
-    if (l > 0 && lay.engram < 0 && !m.loop.boundary_after(l - 1)) {
+    // The core entry must produce its own codes on every visit, including pass zero.
+    const bool junction_input = l > 0 && lay.engram < 0 && !m.loop.boundary_before(l);
+    if (junction_input) {
         Layer& pv = m.layers[(size_t)l - 1];
         /* G-3b: the junction writes the rotated int8 codes the attention's three input linears read,
          * where their weights take them (q_a's form; each linear checks its own). */
@@ -875,8 +877,8 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
     RAD_ARCH_TRY(lay.attn.declare(b, nm, s, g, l, lay.sliding,
                                   lay.sliding ? m.aw_sliding : m.aw_sparse, m.tr.xn, m.tr.y, kv,
                                   block, ap, first_kv,
-                                  l > 0 && lay.engram < 0 ? m.layers[(size_t)l - 1].j_end.codes_if()
-                                                          : nullptr));
+                                  junction_input ? m.layers[(size_t)l - 1].j_end.codes_if()
+                                                 : nullptr));
     if (!lay.sliding) {
         if (!m.kv_tail) {
             RadKVGroupDecl d{};
@@ -948,8 +950,8 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
     RAD_ARCH_TRY(lay.ffn.declare(b, nm, s, g, l, m.tr.xn, m.tr.y, m.mw, m.dense_gu, &m.dense_ff,
                                  m.dense_out, msrc, lay.j_mid.codes_if(), &m.mw.sff));
     RAD_ARCH_TRY(lay.hc_ffn.declare_post(b, s, T, m.tr.h, m.tr.post, m.tr.y));
-    /* An Engram opens the next layer: the junction stops behind the write (tail 0). */
-    if (m.loop.boundary_after(l) ||
+    /* Engram and loop boundaries need the fully written stream (tail 0). */
+    if (m.loop.boundary_before(l + 1) ||
         std::find(s.engram_layers.begin(), s.engram_layers.end(), l + 1) != s.engram_layers.end())
         RAD_ARCH_TRY(lay.j_end.declare(b, s, g, T, m.tr, lay.ffn.junction_a(),
                                        lay.ffn.junction_b(), lay.ffn.post_gain, nullptr, 0, 0,
@@ -1029,6 +1031,8 @@ struct TailLayout {
 static int declare_loop(RadBuilder* b, Model& m, const std::unordered_set<rad_buf>& live) {
     const LoopConfig& cfg = m.loop;
     const int64_t T = m.g.max_tok, D = m.s.hc * m.s.n_embd;
+    if (cfg.damp != 1.0f && T > 65535)
+        return refuse("loop damping supports at most 65535 batched tokens");
     m.traversal = loop_schedule(cfg, (int)m.s.n_layer);
     m.repeats.resize(cfg.passes - 1);
     for (int p = 1; p < cfg.passes; ++p) {
@@ -1050,10 +1054,6 @@ static int declare_loop(RadBuilder* b, Model& m, const std::unordered_set<rad_bu
     }
     for (rad_buf buf : live) RAD_ARCH_TRY(rad_buf_concurrent(b, buf));
 
-    m.loop_anchor = decl_b(b, m.nm.f("loop.anchor"), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
-    if (!m.loop_anchor) return RAD_E_INVAL;
-    m.save_anchor = decl_copy(b, T, D, RAD_BF16, m.tr.h, m.loop_anchor);
-    HY4_NEED(m.save_anchor, "cast (loop entry)");
     if (cfg.damp != 1.0f) {
         m.loop_prev = decl_b(b, m.nm.f("loop.pass_input"), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
         if (!m.loop_prev) return RAD_E_INVAL;
@@ -1575,8 +1575,6 @@ static void step(RadCtx* c, const RadBatch* batch) {
                 m.calib.after_engram(c, i, T);
             }
         }
-        if (!iteration.pass && m.save_anchor && i == m.loop.start)
-            RAD_ISSUE_N(c, m.save_anchor, T, brows(m.tr.h, T), brows(m.loop_anchor, T));
         l.t_stream_in.step(c, brows(m.tr.h, T), T);
         if (!entered) l.hc_attn.pre(c, m.tr.h, m.tr.x, m.tr.post, T);
         l.t_attn_x.step(c, brows(m.tr.x, T), T);

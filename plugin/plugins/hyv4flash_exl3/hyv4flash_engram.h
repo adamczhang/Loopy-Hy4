@@ -438,7 +438,7 @@ struct Engram {
         const int64_t T = g.max_tok, E = s.n_embd, D = s.hc * E;
         loop_key = decl_b(b, nm.f("loop.eg.%d.key", layer), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
         loop_value = decl_b(b, nm.f("loop.eg.%d.value", layer), RAD_BF16, {T, E}, RAD_BUF_PERSIST);
-        loop_mask = decl_b(b, nm.f("loop.eg.%d.mask", layer), RAD_I32, {T, 1}, RAD_BUF_PERSIST);
+        loop_mask = decl_b(b, nm.f("loop.eg.%d.mask", layer), RAD_I32, {T}, RAD_BUF_PERSIST);
         if (!loop_key || !loop_value || !loop_mask) return RAD_E_INVAL;
         save_key = decl_copy(b, T, D, RAD_BF16, w.key, loop_key);
         save_value = decl_copy(b, T, E, RAD_BF16, w.val, loop_value);

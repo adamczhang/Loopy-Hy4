@@ -29,6 +29,9 @@ struct LoopConfig {
     bool enabled() const { return passes > 1; }
     bool contains(int l) const { return enabled() && l >= start && l < end; }
     bool boundary_after(int l) const { return contains(l) && (per_layer || l + 1 == end); }
+    bool boundary_before(int l) const {
+        return (contains(l) && l == start) || boundary_after(l - 1);
+    }
     int virtual_layer(int pass, int l) const {
         return virtual_base + (pass - 1) * virtual_stride + (l - start);
     }

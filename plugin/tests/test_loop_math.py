@@ -1,4 +1,6 @@
 """CPU-only reference vectors for the training-free Hy4 residual update."""
+from pathlib import Path
+import re
 import struct
 import unittest
 
@@ -31,40 +33,66 @@ def damp(before, after, strength):
     return result
 
 
-def run_scalar(passes, strength, mode, engram):
-    """Two toy core layers. Engram adds 4 at entry, then layers compute 2*x and x+2."""
+def read_schedules():
+    schedules = {}
+    fixture = Path(__file__).with_name("loop_schedule_cases.inc")
+    for line in fixture.read_text().splitlines():
+        if not line or line.startswith("//"):
+            continue
+        name, layer, pass_id, save, blend = re.fullmatch(
+            r"LOOP_STEP\((\w+), (\d+), (\d+), ([01]), ([01])\)", line
+        ).groups()
+        schedules.setdefault(name, []).append(tuple(map(int, (layer, pass_id, save, blend))))
+    return schedules
+
+
+SCHEDULES = read_schedules()
+
+
+def run_scalar(schedule, strength, engram, core_start=1, engram_at=1):
+    """Two toy core layers compute 2*x and x+2. Engram adds 4 before its layer."""
+    if engram == "anchor" and engram_at != core_start:
+        raise ValueError("anchor requires Engram at the core entry")
     x = [0x3F80]  # 1
     engram_calls = 0
     cache_updates = []
-
-    def apply_engram(bits):
-        nonlocal engram_calls
-        engram_calls += 1
-        return [to_bf16(from_bf16(bits[0]) + 4)]
-
-    def layer(bits, i, p):
-        cache_updates.append((i, p))
-        value = from_bf16(bits[0])
-        return [to_bf16(value * 2 if i == 0 else value + 2)]
-
-    if mode == "block":
-        for p in range(passes):
+    for layer, pass_id, save, blend in SCHEDULES[schedule]:
+        i = layer - core_start
+        if i not in (0, 1):
+            continue
+        if save:
             entry = x
-            if p == 0 or engram == "every":
-                x = apply_engram(x)
-            x = layer(layer(x, 0, p), 1, p)
-            if p:
-                x = damp(entry, x, strength)
-    else:
-        for i in range(2):
-            for p in range(passes):
-                entry = x
-                if i == 0 and (p == 0 or engram == "every"):
-                    x = apply_engram(x)
-                x = layer(x, i, p)
-                if p:
-                    x = damp(entry, x, strength)
+        value = from_bf16(x[0])
+        if layer == engram_at and (pass_id == 0 or engram == "every"):
+            engram_calls += 1
+            value += 4
+        x = [to_bf16(value * 2 if i == 0 else value + 2)]
+        cache_updates.append((i, pass_id))
+        if blend:
+            x = damp(entry, x, strength)
     return x, engram_calls, cache_updates
+
+
+def run_routes(schedule, reuse):
+    """Toy router and expert IDs for two tokens. Routing depends on the current input."""
+    states = [0, 1]
+    pass_zero = {}
+    routed = {}
+    router_calls = []
+    for layer, pass_id, _, _ in SCHEDULES[schedule]:
+        if layer not in (1, 2):
+            continue
+        if reuse and pass_id:
+            ids, weights = pass_zero[layer]
+        else:
+            router_calls.append((layer, pass_id))
+            ids = tuple((state + layer) % 4 for state in states)
+            weights = tuple((state + layer + 1) / 16 for state in states)
+            if pass_id == 0:
+                pass_zero[layer] = ids, weights
+        routed[layer, pass_id] = ids, weights
+        states = [state + expert + 1 for state, expert in zip(states, ids, strict=True)]
+    return routed, router_calls
 
 
 class LoopMath(unittest.TestCase):
@@ -85,26 +113,43 @@ class LoopMath(unittest.TestCase):
         self.assertEqual(damp(before, after, 1), after)
 
     def test_one_pass(self):
-        for mode in ("block", "layer"):
-            self.assertEqual(run_scalar(1, 0, mode, "anchor"),
-                             ([0x4140], 1, [(0, 0), (1, 0)]))  # 12
+        self.assertEqual(run_scalar("stock", 0, "anchor"),
+                         ([0x4140], 1, [(0, 0), (1, 0)]))  # 12
 
     def test_block_repeat(self):
-        self.assertEqual(run_scalar(2, 0.5, "block", "anchor"),
+        self.assertEqual(run_scalar("block2", 0.5, "anchor"),
                          ([0x4198], 1, [(0, 0), (1, 0), (0, 1), (1, 1)]))  # 19
 
     def test_layer_repeat(self):
-        self.assertEqual(run_scalar(2, 0.5, "layer", "anchor"),
+        self.assertEqual(run_scalar("layer2", 0.5, "anchor"),
                          ([0x4190], 1, [(0, 0), (0, 1), (1, 0), (1, 1)]))  # 18
 
     def test_every_pass_reapplies_engram(self):
-        self.assertEqual(run_scalar(3, 0.5, "block", "every"),
+        self.assertEqual(run_scalar("block3", 0.5, "every"),
                          ([0x421E], 3,
                           [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)]))  # 39.5
 
     def test_zero_damping_keeps_residual_and_advances_pass_caches(self):
-        self.assertEqual(run_scalar(2, 0, "block", "pass0"),
+        self.assertEqual(run_scalar("block2", 0, "anchor"),
                          ([0x4140], 1, [(0, 0), (1, 0), (0, 1), (1, 1)]))
+
+    def test_interior_engram(self):
+        self.assertEqual(run_scalar("interior", 0.5, "pass0", 2, 3)[:2], ([0x4150], 1))
+        self.assertEqual(run_scalar("interior", 0.5, "every", 2, 3)[:2], ([0x4170], 2))
+        with self.assertRaises(ValueError):
+            run_scalar("interior", 0.5, "anchor", 2, 3)
+
+    def test_route_reuse(self):
+        replayed, replay_calls = run_routes("block3", reuse=True)
+        fresh, fresh_calls = run_routes("block3", reuse=False)
+        self.assertEqual(replay_calls, [(1, 0), (2, 0)])
+        self.assertEqual(fresh_calls, [(1, 0), (2, 0), (1, 1), (2, 1), (1, 2), (2, 2)])
+        self.assertEqual(replayed[1, 0], ((1, 2), (0.125, 0.1875)))
+        self.assertEqual(replayed[2, 0], ((0, 2), (0.3125, 0.4375)))
+        for layer in (1, 2):
+            for pass_id in (1, 2):
+                self.assertEqual(replayed[layer, pass_id], replayed[layer, 0])
+            self.assertNotEqual(fresh[layer, 1], replayed[layer, 1])
 
 
 if __name__ == "__main__":
