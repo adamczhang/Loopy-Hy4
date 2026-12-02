@@ -2,6 +2,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 import torch.nn.functional as F
@@ -14,10 +15,13 @@ from loop_trainer.config import LoopConfig
 from loop_trainer.fp8 import FrozenFP8GroupedMoEFn, dequant_fp8_block_single, to_e4m3fnuz
 from loop_trainer.hy4 import Hy4Backend
 from loop_trainer.hy4_config import Hy4Config
+from loop_trainer.hy4_reference import check_pr_parity
 from loop_trainer.hy4_weights import _SOURCE_NAMES, load_hy4
+from loop_trainer.model import Qwen2Backend
 from loop_trainer.moonlight import MoonlightBackend
 from loop_trainer.objective import LossConfig, training_loss
 from loop_trainer.runner import LoopRunner
+from test_trainer import tiny_qwen
 
 IDS = torch.tensor([[4, 5, 6, 7, 8, 9, 2]])
 MASK = torch.tensor([[0, 0, 0, 1, 1, 1, 1]], dtype=torch.bool)
@@ -163,6 +167,8 @@ def _save_tiny_hy4(root: Path):
                 scale = 0.00025
                 tensors[key] = (tensor / scale).to(torch.float8_e4m3fn)
                 tensors[key + "_scale_inv"] = torch.full((*tensor.shape[:-2], 1, 1), scale)
+            elif key.endswith("multi_head_embedding.embedding.weight"):
+                tensors[key] = tensor.bfloat16()
             else:
                 tensors[key] = tensor
         filename = f"model-{i}.safetensors"
@@ -178,6 +184,13 @@ def test_hy4_sharded_load_cached_train_and_export(tmp_path, dtype, make_manifest
     args = dict(device=torch.device("cpu"), dtype=dtype, core_start=LOOP.core_start)
     ocp = load_hy4(weights, phase="online", **args)
     fnuz = load_hy4(weights, phase="online", **args, fp8_fnuz=True)
+    memory = fnuz.layers[1].engram_layer.multi_head_embedding
+    mapped, bf16 = memory.mapped_weight
+    assert isinstance(mapped, np.memmap) and not mapped.flags.writeable and bf16
+    assert memory.embedding.weight.is_meta
+    table = load_file(weights / "model-5.safetensors")["model.layers.1.engram_layer.multi_head_embedding.embedding.weight"]
+    selected = torch.tensor([[[1, 2, 3, 4]]])
+    torch.testing.assert_close(memory(selected), table[selected + memory.offsets], rtol=0, atol=0)
     with torch.no_grad():
         expected = _stock_hy4(ocp, IDS)
         torch.testing.assert_close(_stock_hy4(fnuz, IDS), expected, atol=0, rtol=0)
@@ -194,6 +207,7 @@ def test_hy4_sharded_load_cached_train_and_export(tmp_path, dtype, make_manifest
     }]).parent
     cache = tmp_path / "cache"
     common = ["--config", str(config), "--data", str(data), "--cache-dir", str(cache)]
+    main(["check-hy4-reference", "--config", str(config), "--data", str(data)])
     main(["cache", *common])
     cached, = cache.glob("*.safetensors")
     anchors = load_file(cached)
@@ -252,3 +266,54 @@ def test_frozen_fp8_grouped_backward_matches_autograd():
         torch.autograd.grad(expected.square().sum(), (x, routing)),
     ):
         torch.testing.assert_close(left, right)
+
+
+@pytest.mark.parametrize("name, backend_type, factory", [
+    ("qwen2", Qwen2Backend, tiny_qwen), ("deepseek_v3", MoonlightBackend, _moonlight),
+])
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+def test_selective_prelude_cache(tmp_path, make_manifest, name, backend_type, factory, dtype):
+    path = tmp_path / "model"
+    factory().save_pretrained(path)
+    data = make_manifest(path, [{
+        "ids": IDS[0].tolist(), "loss_mask": MASK[0].int().tolist(), "length": 7,
+        "prompt_len": 3, "teacher_span": [3, 7],
+    }])
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({
+        "arch": name, "model_path": str(path), "device": "cpu", "dtype": str(dtype).removeprefix("torch."),
+        "base": BASE, "loop": asdict(LOOP), "loss": asdict(LOSS), "seed": 42,
+        "seq_len": 12,
+    }))
+    cache = tmp_path / "anchors"
+    train_args = ["--config", str(config), "--data", str(data), "--cache-dir", str(cache)]
+    main(["cache", *train_args])
+    cached, = cache.glob("*.safetensors")
+    assert set(load_file(cached)) == {"anchor"}
+
+    args = dict(device=torch.device("cpu"), dtype=dtype)
+    producer = backend_type.from_local(path, core_start=1, phase="cache", **args)
+    consumer = backend_type.from_local(path, core_start=1, phase="train", **args)
+    assert producer.base.lm_head.weight.is_meta
+    assert consumer.base.model.embed_tokens.weight.is_meta
+    assert isinstance(producer.layers[1], torch.nn.Identity)
+    assert isinstance(consumer.layers[0], torch.nn.Identity)
+    with torch.no_grad():
+        anchor, _ = producer.prelude(IDS, None, 1)
+        torch.testing.assert_close(anchor, load_file(cached)["anchor"], atol=0, rtol=0)
+        model = LoopRunner(consumer, LOOP)
+        hidden, _ = model.hidden_from_anchor(*consumer.resume_prelude(IDS, anchor, {}, 1), passes=1)
+        online = LoopRunner(backend_type.from_local(path, **args), LOOP)
+        torch.testing.assert_close(consumer.head(hidden), online(IDS, passes=1), atol=1e-6, rtol=0)
+    output = tmp_path / "train.pt"
+    main(["train", *train_args, "--steps", "1", "--checkpoint", str(output)])
+    assert output.is_file()
+
+
+def test_hy4_pr_reference_crosses_sliding_window_and_anchor():
+    torch.manual_seed(42)
+    backend = _hy4().eval()
+    model = LoopRunner(backend, LOOP)
+    ids = torch.tensor([[0, 2, 11, 25, 19, 32, 8, 45, 7, 12, 4, 18, 11]])
+    assert ids.shape[1] > 3 * backend.config.sliding_window
+    assert check_pr_parity(model, ids) < 1e-6

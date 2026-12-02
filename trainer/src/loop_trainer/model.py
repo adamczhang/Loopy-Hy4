@@ -5,7 +5,7 @@ from typing import Any
 
 import torch
 from torch import Tensor, nn
-from transformers import Qwen2ForCausalLM
+from transformers import Qwen2Config, Qwen2ForCausalLM
 from transformers.masking_utils import create_causal_mask, create_sliding_window_causal_mask
 
 
@@ -31,6 +31,19 @@ class DecoderBackend(nn.Module, ABC):
         for index in range(end):
             hidden = self.run_layer(index, hidden, context, pass_index=0)
         return hidden, context
+
+    def cache_lookups(self, context: Any) -> dict[int, Tensor]:
+        return {}
+
+    def resume_prelude(
+        self, ids: Tensor, anchor: Tensor, lookups: dict[int, Tensor], core_start: int,
+    ) -> tuple[Tensor, Any]:
+        if lookups or anchor.shape != (*ids.shape, self.hidden_size * self.hc_mult):
+            raise ValueError("Invalid cached anchor or unexpected lookup rows")
+        return anchor, self.context_from_anchor(ids, None, anchor)
+
+    def context_from_anchor(self, ids: Tensor, attention_mask: Tensor | None, hidden: Tensor) -> Any:
+        raise NotImplementedError("This decoder does not support cached anchors")
 
     @abstractmethod
     def run_layer(self, index: int, hidden: Tensor, context: Any, pass_index: int) -> Tensor:
@@ -76,21 +89,38 @@ class Qwen2Backend(DecoderBackend):
         self.vocab_size = base.config.vocab_size
 
     @classmethod
-    def from_local(cls, path: Path, dtype: torch.dtype) -> "Qwen2Backend":
+    def from_local(
+        cls, path: Path, dtype: torch.dtype, *, phase: str = "online",
+        core_start: int = 0, device: torch.device = torch.device("cpu"),
+    ) -> "Qwen2Backend":
         if not path.is_dir():
             raise FileNotFoundError(f"Missing local Qwen2 base directory: {path}")
+        if phase != "online":
+            from .weights import load_text_phase
+
+            config = Qwen2Config.from_pretrained(path, local_files_only=True, attn_implementation="sdpa")
+            return cls(load_text_phase(
+                path, Qwen2ForCausalLM, config, device=device, dtype=dtype, core_start=core_start, phase=phase,
+            ))
         base = Qwen2ForCausalLM.from_pretrained(
             path, dtype=dtype, local_files_only=True, use_safetensors=True,
         )
-        return cls(base)
+        return cls(base.to(device))
+
+    @property
+    def adapter_device(self):
+        return self.base.lm_head.weight.device
 
     @property
     def layers(self) -> nn.ModuleList:
         return self.base.model.layers
 
     def embed(self, ids: Tensor, attention_mask: Tensor | None) -> tuple[Tensor, Qwen2Context]:
+        hidden = self.base.model.embed_tokens(ids)
+        return hidden, self.context_from_anchor(ids, attention_mask, hidden)
+
+    def context_from_anchor(self, ids: Tensor, attention_mask: Tensor | None, hidden: Tensor):
         decoder = self.base.model
-        hidden = decoder.embed_tokens(ids)
         cache_position = torch.arange(ids.shape[1], device=ids.device)
         position_ids = cache_position.unsqueeze(0)
         mask_kwargs = dict(
@@ -104,7 +134,7 @@ class Qwen2Backend(DecoderBackend):
         masks = {"full_attention": create_causal_mask(**mask_kwargs)}
         if decoder.has_sliding_layers:
             masks["sliding_attention"] = create_sliding_window_causal_mask(**mask_kwargs)
-        return hidden, Qwen2Context(
+        return Qwen2Context(
             masks, position_ids, cache_position, decoder.rotary_emb(hidden, position_ids),
         )
 

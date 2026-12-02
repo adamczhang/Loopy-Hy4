@@ -181,3 +181,11 @@ def test_train_resume_and_export_round_trip(tmp_path, capsys, make_manifest):
     torch.testing.assert_close(model.adapter_tensors(), reloaded.adapter_tensors(), atol=0, rtol=0)
     with torch.no_grad():
         torch.testing.assert_close(model(IDS), reloaded(IDS), atol=0, rtol=0)
+
+    rejected = tmp_path / "below-floor.pt"
+    with pytest.raises(RuntimeError, match="below floor"):
+        main(train + [
+            "--steps", "2", "--checkpoint", str(rejected), "--resume", str(intermediate),
+            "--min-tokens-per-second", "1e12",
+        ])
+    assert not rejected.exists()

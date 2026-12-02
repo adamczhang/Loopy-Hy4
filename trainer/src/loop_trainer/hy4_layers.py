@@ -482,6 +482,7 @@ class HYV4FlashEngramEmbedding(nn.Module):
         self.head_vocab_sizes = head_vocab_sizes
         self.offsets = nn.Buffer(self.head_offsets(), persistent=False)
         self.embedding = nn.Embedding(sum(head_vocab_sizes), embedding_dim)
+        self.mapped_weight = None
 
     def head_offsets(self) -> torch.Tensor:
         """Row at which each head's slice of the shared table starts."""
@@ -490,9 +491,17 @@ class HYV4FlashEngramEmbedding(nn.Module):
     def forward(self, hash_ids: torch.Tensor) -> torch.Tensor:
         # Explicit device placement mirrors `Qwen4ExpTextNGramEmbedding`: `_no_placement_params` may leave
         # the ~32 GB table on CPU when GPUs cannot fit it, so only the looked-up rows cross to the device.
-        execution_device = self.embedding.weight.device if self.embedding.weight.device.type != "meta" else None
-        indices = hash_ids.to(execution_device).clamp_min(0) + self.offsets
-        embeddings = self.embedding(indices).to(hash_ids.device)
+        if self.mapped_weight is None:
+            indices = hash_ids.to(self.embedding.weight.device).clamp_min(0) + self.offsets
+            embeddings = self.embedding(indices)
+        else:
+            mapped, bf16 = self.mapped_weight
+            indices = hash_ids.cpu().clamp_min(0) + self.offsets
+            # Advanced indexing copies only the selected embedding rows.
+            embeddings = torch.from_numpy(mapped[indices.numpy()])
+            if bf16:
+                embeddings = embeddings.view(torch.bfloat16)
+        embeddings = embeddings.to(hash_ids.device)
         return embeddings.masked_fill(hash_ids.unsqueeze(-1) < 0, 0.0)
 
 

@@ -18,7 +18,7 @@
     "lora_alpha": 32.0,
     "entry_rank": 128,
     "mixer_rank": 128,
-    "slots": 7,
+    "slots": 2,
     "per_pass_conditioning": true,
     "activation_checkpointing": true,
     "train_passes": [

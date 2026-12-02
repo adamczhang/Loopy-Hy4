@@ -1,4 +1,4 @@
-"""A disk cache of frozen Hy4 anchors and token-dependent coda Engram rows."""
+"""A disk cache of frozen decoder anchors and token-dependent coda Engram rows."""
 
 import hashlib
 import json

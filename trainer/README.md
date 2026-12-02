@@ -68,3 +68,12 @@ instead supply a predictor-aligned `think_mask` with the same width as
 KL uses the shifted teacher answer span by default for both supervised
 and retention rows, independent of the CE mask. To include prompt tokens,
 set `loss.kl_positions` to `"all"`.
+
+The same cache commands work for Qwen and Moonlight. On a single 32 GiB
+card, pass `--cache-dir` for Moonlight training. For core layers 9–17, the
+frozen BF16 layers 9–26 plus final norm and head occupy about 20.23 GiB.
+Budget 24–28 GiB in total for a 2,048-token row with activation checkpointing.
+This is a configuration-based estimate.
+
+For Hy4 pilot pre-flight, `loop-trainer check-hy4-reference --config ...
+--data ...` checks one row at T=1 against the pinned PR's dense text forward.

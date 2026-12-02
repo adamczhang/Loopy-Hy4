@@ -152,6 +152,9 @@ class Hy4Backend(DecoderBackend):
         # The boundary Engram is part of the anchor, so no core pass applies it again.
         return anchor, replace(context, lookups={i: t for i, t in context.lookups.items() if i > end})
 
+    def cache_lookups(self, context: Hy4Context) -> dict[int, Tensor]:
+        return context.lookups
+
     def resume_prelude(
         self, ids: Tensor, anchor: Tensor, lookups: dict[int, Tensor], core_start: int,
     ) -> tuple[Tensor, Hy4Context]:
@@ -170,9 +173,11 @@ class Hy4Backend(DecoderBackend):
             streams, context.masks[layer.attention_type], context.rotary[layer.attention_type],
         ).flatten(-2)
 
+    def final_hidden(self, hidden: Tensor):
+        return self.norm(self.hc_head(hidden.unflatten(-1, (self.hc_mult, self.hidden_size))))
+
     def head(self, hidden: Tensor):
-        collapsed = self.hc_head(hidden.unflatten(-1, (self.hc_mult, self.hidden_size)))
-        normalized = self.norm(collapsed)
+        normalized = self.final_hidden(hidden)
         if self.config.enable_lm_head_fp32:
             return F.linear(normalized.float(), self.lm_head.weight.float())
         return self.lm_head(normalized)

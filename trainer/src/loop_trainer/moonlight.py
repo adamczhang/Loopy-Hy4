@@ -48,35 +48,51 @@ class MoonlightBackend(DecoderBackend):
         self.hidden_size = base.config.hidden_size
         self.vocab_size = base.config.vocab_size
         for layer in self.layers:
-            if hasattr(layer.mlp, "gate"):
+            if hasattr(getattr(layer, "mlp", None), "gate"):
                 layer.mlp.gate = MoonlightRouter(layer.mlp.gate)
 
     @classmethod
-    def from_local(cls, path: Path, dtype: torch.dtype):
+    def from_local(
+        cls, path: Path, dtype: torch.dtype, *, phase: str = "online",
+        core_start: int = 0, device: torch.device = torch.device("cpu"),
+    ):
         if not path.is_dir():
             raise FileNotFoundError(f"Missing local Moonlight directory: {path}")
         # Use the released implementation. Moonlight's bundled moe_infer is no_grad.
-        config = DeepseekV3Config.from_pretrained(path, local_files_only=True)
+        config = DeepseekV3Config.from_pretrained(path, local_files_only=True, attn_implementation="eager")
+        if phase != "online":
+            from .weights import load_text_phase
+
+            return cls(load_text_phase(
+                path, DeepseekV3ForCausalLM, config, device=device, dtype=dtype, core_start=core_start, phase=phase,
+            ))
         base = DeepseekV3ForCausalLM.from_pretrained(
             path, config=config, dtype=dtype, local_files_only=True,
             use_safetensors=True, attn_implementation="eager",
         )
-        return cls(base)
+        return cls(base.to(device))
+
+    @property
+    def adapter_device(self):
+        return self.base.lm_head.weight.device
 
     @property
     def layers(self) -> nn.ModuleList:
         return self.base.model.layers
 
     def embed(self, ids: Tensor, attention_mask: Tensor | None):
+        hidden = self.base.model.embed_tokens(ids)
+        return hidden, self.context_from_anchor(ids, attention_mask, hidden)
+
+    def context_from_anchor(self, ids: Tensor, attention_mask: Tensor | None, hidden: Tensor):
         decoder = self.base.model
-        hidden = decoder.embed_tokens(ids)
         positions = torch.arange(ids.shape[1], device=ids.device)
         position_ids = positions.unsqueeze(0)
         mask = create_causal_mask(
             config=decoder.config, input_embeds=hidden, attention_mask=attention_mask,
             cache_position=positions, past_key_values=None, position_ids=position_ids,
         )
-        return hidden, Qwen2Context(
+        return Qwen2Context(
             {"full_attention": mask}, position_ids, positions, decoder.rotary_emb(hidden, position_ids),
         )
 

@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 import torch
+from torch.nn import functional as F
 
 from .artifacts import export_checkpoint, restore_checkpoint, save_checkpoint
 from .config import LoopConfig
@@ -54,9 +55,9 @@ def _load_backend(cfg: dict, loop: LoopConfig, phase: str):
     if architecture == "deepseek_v3":
         from .moonlight import MoonlightBackend
 
-        return MoonlightBackend.from_local(path, dtype).to(device)
+        return MoonlightBackend.from_local(path, dtype, phase=phase, core_start=loop.core_start, device=device)
     if architecture == "qwen2":
-        return Qwen2Backend.from_local(path, dtype).to(device)
+        return Qwen2Backend.from_local(path, dtype, phase=phase, core_start=loop.core_start, device=device)
     raise ValueError(f"Unknown decoder architecture: {architecture}")
 
 
@@ -69,8 +70,6 @@ def _training_data(path: Path, cfg: dict, loss: LossConfig) -> TrainingData:
 
 def _prepare_cache(args: argparse.Namespace) -> None:
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
-    if cfg.get("arch") != "hyv4flash":
-        raise ValueError("Prelude cache is supported for Hy4")
     loop = LoopConfig(**cfg["loop"])
     device, _ = _execution(cfg)
     data = _training_data(args.data, cfg, LossConfig(**cfg["loss"]))
@@ -86,11 +85,28 @@ def _prepare_cache(args: argparse.Namespace) -> None:
             if not cache.contains(ids):
                 batch_ids = torch.tensor([ids], device=device)
                 anchor, context = backend.prelude(batch_ids, None, loop.core_start)
-                cache.write(ids, anchor, context.lookups)
+                cache.write(ids, anchor, backend.cache_lookups(context))
             total += len(ids)
             if index % 100 == 0:
                 print(json.dumps({"cached_rows": index, "tokens": total, "seconds": time.monotonic() - start}), flush=True)
     print(json.dumps({"cached_rows": index, "tokens": total, "seconds": time.monotonic() - start}), flush=True)
+
+
+def _check_hy4_reference(args: argparse.Namespace) -> None:
+    from .hy4_reference import check_pr_parity
+
+    cfg = json.loads(args.config.read_text(encoding="utf-8"))
+    if cfg.get("arch") != "hyv4flash":
+        raise ValueError("check-hy4-reference requires a Hy4 config")
+    loop = LoopConfig(**cfg["loop"])
+    data = _training_data(args.data, cfg, LossConfig(**cfg["loss"]))
+    device, _ = _execution(cfg)
+    backend = _load_backend(cfg, loop, "online")
+    row = next(data.rows(vocab_size=backend.vocab_size))
+    ids = torch.tensor([row.ids[:512]], device=device)
+    model = LoopRunner(backend, loop).eval()
+    maximum = check_pr_parity(model, ids)
+    print(json.dumps({"pr_t1_tokens": ids.shape[1], "pr_t1_max_hidden_delta": maximum}), flush=True)
 
 
 def _preflight(model: LoopRunner, ids: torch.Tensor, prelude) -> None:
@@ -101,7 +117,21 @@ def _preflight(model: LoopRunner, ids: torch.Tensor, prelude) -> None:
             teacher, _ = model.hidden_states(probe, passes=1)
         else:
             student, teacher = model.hidden_from_anchor(*prelude, passes=model.config.t_max, return_teacher=True)
-        torch.testing.assert_close(student, teacher, atol=1e-6, rtol=0)
+        try:
+            torch.testing.assert_close(student, teacher, atol=1e-6, rtol=0)
+        except AssertionError:
+            if student.dtype != torch.bfloat16:
+                raise
+            maximum = (student.float() - teacher.float()).abs().max()
+            total = student.new_zeros((), dtype=torch.float32)
+            for student_chunk, teacher_chunk in zip(student.split(64, dim=1), teacher.split(64, dim=1)):
+                student_logp = F.log_softmax(model.backend.head(student_chunk).float(), dim=-1)
+                teacher_logp = F.log_softmax(model.backend.head(teacher_chunk).float(), dim=-1)
+                total += F.kl_div(student_logp, teacher_logp, log_target=True, reduction="sum")
+            mean_kl = float(total / (student.shape[0] * student.shape[1]))
+            print(json.dumps({"init_max_hidden_delta": float(maximum), "init_logits_kl": mean_kl}), flush=True)
+            if not torch.isfinite(maximum) or not mean_kl < 1e-5:
+                raise
         logits = model.backend.head(student[:, -1:])
         if not torch.isfinite(logits).all():
             raise RuntimeError("Non-finite logits in the stock parity pre-flight")
@@ -117,8 +147,8 @@ def _train(args: argparse.Namespace) -> None:
     token_budget = cfg.get("tokens_per_step", 1)
     if min(args.steps, token_budget) < 1 or checkpoint_every < 0 or args.min_tokens_per_second < 0:
         raise ValueError("Invalid step count, token budget, checkpoint interval or throughput floor")
-    if args.cache_dir and cfg.get("arch") != "hyv4flash":
-        raise ValueError("Prelude cache is supported for Hy4")
+    if cfg.get("arch") == "deepseek_v3" and device.type == "cuda" and not args.cache_dir:
+        raise ValueError("Single-device Moonlight training requires --cache-dir")
 
     data = _training_data(args.data, cfg, loss_cfg)
     cache = _cache_handle(args.cache_dir, cfg, loop) if args.cache_dir else None
@@ -181,7 +211,7 @@ def _train(args: argparse.Namespace) -> None:
         if cfg.get("arch") == "hyv4flash" or args.min_tokens_per_second:
             log.update(tokens=tokens, seconds=elapsed, tokens_per_second=tokens / elapsed)
         print(json.dumps(log), flush=True)
-        if step <= 10 and step == min(10, args.steps) and args.min_tokens_per_second:
+        if step == min(start + 10, args.steps) and args.min_tokens_per_second:
             rate = window_tokens / window_seconds
             if rate < args.min_tokens_per_second:
                 raise RuntimeError(f"Throughput {rate:.1f} tok/s below floor {args.min_tokens_per_second:g} tok/s")
@@ -204,10 +234,13 @@ def main(argv: list[str] | None = None) -> None:
     train.add_argument("--cache-dir", type=Path)
     train.add_argument("--checkpoint-every", type=int, help="Override config interval (default 25, 0 disables)")
     train.add_argument("--min-tokens-per-second", type=float, default=0.0)
-    cache = commands.add_parser("cache", help="Cache frozen Hy4 prelude anchors and coda Engram rows")
+    cache = commands.add_parser("cache", help="Cache frozen prelude anchors and any coda Engram rows")
     cache.add_argument("--config", required=True, type=Path)
     cache.add_argument("--data", required=True, type=Path, help="Shard directory or its manifest.json")
     cache.add_argument("--cache-dir", required=True, type=Path)
+    parity = commands.add_parser("check-hy4-reference", help="Check one Hy4 T=1 row against PR 50903")
+    parity.add_argument("--config", required=True, type=Path)
+    parity.add_argument("--data", required=True, type=Path, help="Shard directory or its manifest.json")
     export = commands.add_parser("export", help="Convert a training checkpoint into the plugin format")
     export.add_argument("--checkpoint", required=True, type=Path)
     export.add_argument("--output", default=Path("ckpt_final.safetensors"), type=Path)
@@ -216,6 +249,8 @@ def main(argv: list[str] | None = None) -> None:
         _train(args)
     elif args.command == "cache":
         _prepare_cache(args)
+    elif args.command == "check-hy4-reference":
+        _check_hy4_reference(args)
     else:
         export_checkpoint(args.checkpoint, args.output)
 

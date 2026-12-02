@@ -1,6 +1,8 @@
 """Stream the released Hy4 text weights from local safetensors shards."""
 
 import json
+
+import numpy as np
 from pathlib import Path
 
 import torch
@@ -11,6 +13,7 @@ from .fp8 import FP8Experts, dequant_fp8_block_single, to_e4m3fnuz
 from .hy4 import Hy4Backend
 from .hy4_config import Hy4Config
 from .hy4_layers import HYV4FlashEngramLayer
+from .weights import Shards
 
 # Inverse of the text-module renames in PR #50903's conversion_mapping.py.
 _SOURCE_NAMES = {
@@ -34,24 +37,7 @@ _TABLE = "multi_head_embedding.embedding.weight"
 _FP8 = torch.float8_e4m3fn
 
 
-class _Shards:
-    def __init__(self, root: Path):
-        self.root = root
-        index = root / "model.safetensors.index.json"
-        if index.exists():
-            self.files = json.loads(index.read_text(encoding="utf-8"))["weight_map"]
-        else:
-            name = "model.safetensors"
-            with safe_open(root / name, framework="pt") as shard:
-                self.files = dict.fromkeys(shard.keys(), name)
-
-    def read(self, key: str, expected_shape: torch.Size | None = None) -> Tensor:
-        with safe_open(self.root / self.files[key], framework="pt") as shard:
-            value = shard.get_tensor(key)
-        if expected_shape is not None and value.shape != expected_shape:
-            raise ValueError(f"Hy4 tensor {key} has shape {tuple(value.shape)}, expected {tuple(expected_shape)}")
-        return value
-
+class _Shards(Shards):
     def module(
         self, module: nn.Module, prefix: str, device: torch.device, dtype: torch.dtype, *,
         skip: set[str] | frozenset[str] = frozenset(),
@@ -95,9 +81,27 @@ class _Shards:
         return converted, converted_scales
 
 
+def _map_embedding(path: Path, key: str, shape: torch.Size):
+    # Validate the public safetensors metadata, then map the bytes ourselves so
+    # no backend-specific get_tensor implementation can materialize the table.
+    with safe_open(path, framework="pt") as shard:
+        entry = shard.get_slice(key)
+        code = entry.get_dtype()
+        if tuple(entry.get_shape()) != tuple(shape):
+            raise ValueError(f"Invalid Engram table shape for {key}")
+    dtype = {"BF16": "<u2", "F16": "<f2", "F32": "<f4"}[code]
+    with path.open("rb") as file:
+        header_size = int.from_bytes(file.read(8), "little")
+        header = json.loads(file.read(header_size))
+    offset = 8 + header_size + header[key]["data_offsets"][0]
+    mapped = np.memmap(path, dtype=dtype, mode="r", offset=offset, shape=tuple(shape))
+    return mapped, code == "BF16"
+
+
 def _load_lookup(shards: _Shards, memory: HYV4FlashEngramLayer, prefix: str):
     table = memory.multi_head_embedding.embedding
-    table.weight = nn.Parameter(shards.read(prefix + _TABLE, table.weight.shape), requires_grad=False)
+    key = prefix + _TABLE
+    memory.multi_head_embedding.mapped_weight = _map_embedding(shards.path(key), key, table.weight.shape)
     memory.lookup_table = shards.read(prefix + "lookup_table", memory.lookup_table.shape)
     memory.head_vocab_sizes = torch.tensor(memory.config_head_vocab_sizes, device="cpu")
     memory.multi_head_embedding.offsets = memory.multi_head_embedding.head_offsets()
