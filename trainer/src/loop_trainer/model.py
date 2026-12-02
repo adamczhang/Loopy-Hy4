@@ -1,0 +1,114 @@
+from abc import ABC, abstractmethod
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import torch
+from torch import Tensor, nn
+from transformers import Qwen2ForCausalLM
+from transformers.masking_utils import create_causal_mask, create_sliding_window_causal_mask
+
+
+class DecoderBackend(nn.Module, ABC):
+    """A decoder with a flat [batch, tokens, hidden_size * hc_mult] residual stream."""
+
+    arch: str
+    hidden_size: int
+    hc_mult: int = 1
+    engram_rule: str = "anchor"
+    vocab_size: int
+
+    @property
+    @abstractmethod
+    def layers(self) -> nn.ModuleList: ...
+
+    @abstractmethod
+    def embed(self, ids: Tensor, attention_mask: Tensor | None) -> tuple[Tensor, Any]: ...
+
+    def prelude(self, ids: Tensor, attention_mask: Tensor | None, end: int) -> tuple[Tensor, Any]:
+        hidden, context = self.embed(ids, attention_mask)
+        for index in range(end):
+            hidden = self.run_layer(index, hidden, context, pass_index=0)
+        return hidden, context
+
+    @abstractmethod
+    def run_layer(self, index: int, hidden: Tensor, context: Any, pass_index: int) -> Tensor:
+        """Run one layer, leaving the context reusable during replay and recomputation."""
+
+    @abstractmethod
+    def head(self, hidden: Tensor) -> Tensor: ...
+
+    @abstractmethod
+    def lora_targets(self, index: int) -> tuple[str, ...]:
+        """Return layer-relative projection paths, using the adapter export names."""
+
+
+@dataclass
+class Qwen2Context:
+    masks: dict[str, Tensor | None]
+    position_ids: Tensor
+    cache_position: Tensor
+    rotary: tuple[Tensor, Tensor]
+
+
+class Qwen2Backend(DecoderBackend):
+    arch = "qwen2"
+
+    def __init__(self, base: Qwen2ForCausalLM):
+        super().__init__()
+        self.base = base
+        self.hidden_size = base.config.hidden_size
+        self.vocab_size = base.config.vocab_size
+
+    @classmethod
+    def from_local(cls, path: Path, dtype: torch.dtype) -> "Qwen2Backend":
+        if not path.is_dir():
+            raise FileNotFoundError(f"Missing local Qwen2 base directory: {path}")
+        base = Qwen2ForCausalLM.from_pretrained(
+            path, dtype=dtype, local_files_only=True, use_safetensors=True,
+        )
+        return cls(base)
+
+    @property
+    def layers(self) -> nn.ModuleList:
+        return self.base.model.layers
+
+    def embed(self, ids: Tensor, attention_mask: Tensor | None) -> tuple[Tensor, Qwen2Context]:
+        decoder = self.base.model
+        hidden = decoder.embed_tokens(ids)
+        cache_position = torch.arange(ids.shape[1], device=ids.device)
+        position_ids = cache_position.unsqueeze(0)
+        mask_kwargs = dict(
+            config=decoder.config,
+            input_embeds=hidden,
+            attention_mask=attention_mask,
+            cache_position=cache_position,
+            past_key_values=None,
+            position_ids=position_ids,
+        )
+        masks = {"full_attention": create_causal_mask(**mask_kwargs)}
+        if decoder.has_sliding_layers:
+            masks["sliding_attention"] = create_sliding_window_causal_mask(**mask_kwargs)
+        return hidden, Qwen2Context(
+            masks, position_ids, cache_position, decoder.rotary_emb(hidden, position_ids),
+        )
+
+    def run_layer(self, index: int, hidden: Tensor, context: Qwen2Context, pass_index: int) -> Tensor:
+        layer = self.layers[index]
+        return layer(
+            hidden,
+            attention_mask=context.masks[layer.attention_type],
+            position_ids=context.position_ids,
+            cache_position=context.cache_position,
+            position_embeddings=context.rotary,
+            use_cache=False,
+        )
+
+    def head(self, hidden: Tensor) -> Tensor:
+        return self.base.lm_head(self.base.model.norm(hidden))
+
+    def lora_targets(self, index: int) -> tuple[str, ...]:
+        return (
+            "self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.o_proj",
+            "mlp.gate_proj", "mlp.up_proj", "mlp.down_proj",
+        )
