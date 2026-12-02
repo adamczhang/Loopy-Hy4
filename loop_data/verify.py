@@ -1,4 +1,5 @@
 """Conservative answer checks. Model-written Python is always isolated."""
+import math
 import os
 import re
 import shutil
@@ -9,7 +10,8 @@ from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
-from .io import read_rows, write_rows
+from .audit import Attrition
+from .jsonl import read_rows, write_rows
 
 FENCE = re.compile(r"\s*```(?:python|py)?[ \t]*\r?\n(.*?)\r?\n```\s*", re.S | re.I)
 NUMBER = r"[+-]?(?:(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,2})?"
@@ -29,12 +31,26 @@ exec(compile(source, '/submission.py', 'exec'), namespace)
 
 def final_text(content):
     last = content.strip().splitlines()[-1].strip() if content.strip() else ""
-    return re.sub(r"^(?:\*\*)?(?:final\s+)?answer\s*:(?:\*\*)?\s*|^####\s*", "", last,
+    last = re.sub(r"^(?:\*\*)?(?:final\s+)?answer\s*:(?:\*\*)?\s*|^####\s*", "", last,
                   flags=re.I).strip().rstrip(".").strip()
+    # Permit explanatory text before a final boxed expression with nested braces.
+    boxed = re.search(r"(?:\\boxed|\\fbox)\{", last)
+    if boxed and last.endswith("}"):
+        depth = 1
+        for position in range(boxed.end(), len(last)):
+            depth += (last[position] == "{") - (last[position] == "}")
+            if depth == 0:
+                if position == len(last) - 1:
+                    return last[boxed.start():]
+                break
+    return last
 
 
 def math_text(value):
     value = unicodedata.normalize("NFKC", value).strip().strip("$").strip()
+    if (value.startswith(r"\(") and value.endswith(r"\)")) or (
+            value.startswith(r"\[") and value.endswith(r"\]")):
+        value = value[2:-2].strip()
     value = re.sub(r"\\(?:left|right)(?![A-Za-z])", "", value.replace("−", "-"))
     wrapped = MATH_WRAPPER.fullmatch(value)
     if wrapped:
@@ -67,6 +83,8 @@ def math_match(content, reference):
         return False
     if candidate == expected:
         return True
+    if candidate.endswith("%") != expected.endswith("%"):
+        return False
     number = numeric(candidate)
     return number is not None and number == numeric(expected)
 
@@ -90,12 +108,12 @@ class Sandbox:
             raise RuntimeError("Python code checks require bubblewrap, prlimit and /usr/bin/python3")
         self.timeout = timeout
         self.prefix = [
-            prlimit, "--as=268435456", "--cpu=2", "--fsize=262144", "--nofile=64", "--",
+            prlimit, "--as=268435456", f"--cpu={math.ceil(timeout)}", "--fsize=262144", "--nofile=64", "--",
             bwrap, "--unshare-all", "--unshare-user", "--disable-userns", "--new-session", "--die-with-parent",
             "--cap-drop", "ALL", "--clearenv", "--setenv", "LC_ALL", "C.UTF-8",
             "--ro-bind", "/usr/lib", "/usr/lib", "--ro-bind-try", "/usr/lib64", "/usr/lib64",
             "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-            "--ro-bind", str(python), "/usr/bin/python3", "--dev", "/dev", "--chdir", "/",
+            "--ro-bind", str(python), "/usr/bin/python3", "--dev", "/dev", "--remount-ro", "/dev", "--chdir", "/",
         ]
         # A temporary directory outside the namespace holds the test artifacts.
         # Only the submitted source is bind-mounted. Expected answers stay outside.
@@ -109,7 +127,7 @@ class Sandbox:
             with tempfile.TemporaryFile() as stdout:
                 try:
                     result = subprocess.run(
-                        self.prefix + ["--ro-bind", str(source), "/submission.py", "--",
+                        self.prefix + ["--ro-bind", str(source), "/submission.py", "--remount-ro", "/", "--",
                                        "/usr/bin/python3", "-IB", "-c", RUNNER],
                         input=stdin.encode(), stdout=stdout, stderr=subprocess.DEVNULL,
                         timeout=self.timeout,
@@ -165,19 +183,25 @@ def checked_row(row, sandbox):
         raise ValueError(f"Unknown check kind {kind!r}")
     if not passed:
         return None, "failed_" + kind
+    outcome = "kept_think_without_trace" if row["think"] and not trace else "kept_" + kind
     return {
         **{key: row[key] for key in ("id", "split", "bucket", "think", "messages",
-                                      "source", "teacher", "model", "dry_run", "profile")},
+                                      "source", "teacher", "model", "dry_run", "profile",
+                                      "request", "run_fingerprint")},
+        "difficulty": row.get("difficulty", "unrated"),
+        "completion_token_ids": reply.get("token_ids"),
+        "completion_tokens": reply.get("completion_tokens"),
         "answer": content,
         "reasoning": trace,
         "verified": kind != "retention",
-    }, "kept_" + kind
+    }, outcome
 
 
 def verify(input_path, output, timeout, allow_dry_run):
     if input_path.resolve() == output.resolve():
         raise ValueError("Verification output must differ from completions")
     counts = Counter()
+    audit = Attrition()
     sandbox = None
 
     def rows():
@@ -190,8 +214,9 @@ def verify(input_path, output, timeout, allow_dry_run):
                 sandbox = Sandbox(timeout)
             checked, reason = checked_row(row, sandbox)
             counts[reason] += 1
+            audit.add(row, reason, checked is not None, checked["reasoning"] if checked else None)
             if checked is not None:
                 yield checked
 
     write_rows(output, rows())
-    return dict(sorted(counts.items()))
+    return {"counts": dict(sorted(counts.items())), "attrition": audit.report()}

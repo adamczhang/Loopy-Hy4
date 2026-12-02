@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .collect import collect, fake_endpoint
 from .pool import SOURCES, SPLITS, build_pool, fetch_sources
-from .tokenize import SEQUENCE_LENGTH, Codec, radiance_preflight, write_shards
+from .shards import SEQUENCE_LENGTH, Codec, radiance_preflight, write_shards
 from .verify import verify
 
 PROFILES = ("hy4", "qwen", "moonlight")
@@ -24,6 +24,13 @@ def positive_seconds(value):
     number = float(value)
     if not math.isfinite(number) or number <= 0:
         raise argparse.ArgumentTypeError("Expected a finite positive duration")
+    return number
+
+
+def nonnegative_int(value):
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("Expected a nonnegative integer")
     return number
 
 
@@ -50,11 +57,22 @@ def build_parser():
     gather.add_argument("--base-url", help="OpenAI-compatible base URL ending in /v1")
     gather.add_argument("--clients", type=positive_int, default=16)
     gather.add_argument("--attempts", type=positive_int, default=3)
-    gather.add_argument("--timeout", type=positive_seconds, default=120.0)
+    gather.add_argument("--timeout", type=positive_seconds, default=600.0)
+    gather.add_argument("--temperature", type=float)
+    gather.add_argument("--top-p", type=float)
+    gather.add_argument("--top-k", type=nonnegative_int)
+    gather.add_argument("--repetition-penalty", type=positive_seconds)
+    gather.add_argument("--seed", type=nonnegative_int)
+    gather.add_argument("--return-token-ids", action=argparse.BooleanOptionalAction,
+                        help="Request the endpoint's return_token_ids extension (Hy4 default)")
     gather.add_argument("--max-tokens", type=positive_int, default=1800)
     gather.add_argument("--max-new", type=positive_int, help="Number of additional requests this invocation")
     gather.add_argument("--split", dest="splits", choices=SPLITS, action="append")
     gather.add_argument("--bucket", dest="buckets", choices=SOURCES, action="append")
+    gather.add_argument("--source", dest="sources", action="append", help="Source dataset repo (repeatable)")
+    gather.add_argument("--difficulty", dest="difficulties", action="append",
+                        help="Difficulty label from the pool or attrition report (repeatable)")
+    gather.add_argument("--mode", choices=("direct", "think"))
     gather.add_argument("--dry-run", action="store_true")
 
     checks = commands.add_parser("verify", help="Keep verified responses and retention chat")
@@ -90,6 +108,10 @@ def run(args):
         args.sequence_length = SEQUENCE_LENGTH
         if args.clients > 128 or args.attempts > 5 or args.max_tokens > SEQUENCE_LENGTH:
             raise ValueError("Limits are 128 clients, 5 attempts and 2048 new tokens")
+        if args.temperature is not None and not 0 <= args.temperature <= 2:
+            raise ValueError("Temperature must be between 0 and 2")
+        if args.top_p is not None and not 0 < args.top_p <= 1:
+            raise ValueError("Top-p must be greater than 0 and at most 1")
         codec = Codec(args.profile, args.tokenizer_dir) if args.tokenizer_dir else None
         if args.dry_run:
             if args.base_url:
@@ -114,7 +136,7 @@ def main():
     try:
         result = run(args)
     except (OSError, RuntimeError, ValueError) as exc:
-        sys.exit(f"data: {exc}")
+        sys.exit(f"loop_data: {exc}")
     print(json.dumps(result, indent=2))
 
 

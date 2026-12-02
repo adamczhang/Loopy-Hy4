@@ -9,9 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import urlopen
 
-from .io import atomic_file, read_rows, write_rows
+from .jsonl import atomic_file, read_rows, write_rows
 
 SPLITS = ("train", "heldout", "probe")
+DIRECT_PERCENT = 50
+CHOICE_START = re.compile(r"\s+(?:\(?[A-H]\)|[A-H][.:])\s+")
 
 
 @dataclass(frozen=True)
@@ -37,12 +39,12 @@ SOURCES = {
     "code": (Source(
         "BAAI/TACO", "d593ed0a2becbbc952230bb89be09189bf1056dc",
         "Apache-2.0; upstream MIT and CC-BY-4.0 per card", "train",
-        ("question", "input_output", "starter_code", "source", "url", "picture_num"),
+        ("question", "input_output", "starter_code", "source", "url", "picture_num", "difficulty"),
         (("ALL/train-00002-of-00009.parquet", 177_530_416),
          ("ALL/train-00003-of-00009.parquet", 179_463_335)),
     ), Source(
         "codeparrot/apps", "21e74ddf8de1a21436da12e3e653065c5213e9d1",
-        "MIT", "train", ("problem_id", "question", "input_output", "starter_code", "url"),
+        "MIT", "train", ("problem_id", "question", "input_output", "starter_code", "url", "difficulty"),
         (("train.jsonl", 107_101_272),),
     )),
     "science": (Source(
@@ -57,8 +59,8 @@ SOURCES = {
     ),),
 }
 QUOTAS = {
-    "pilot": dict(math=8_000, code=1_500, science=5_000, chat=2_000),
-    "full": dict(math=35_000, code=1_800, science=7_500, chat=9_500),
+    "pilot": dict(math=8_000, code=1_000, science=5_000, chat=2_000),
+    "full": dict(math=35_000, code=1_025, science=7_500, chat=9_500),
 }
 
 
@@ -104,12 +106,64 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def grams(text):
-    words = re.findall(r"\w+", normalized(text))
+def word_tokens(text):
+    return tuple(re.findall(r"\w+", normalized(text)))
+
+
+def grams(words, size):
     return {
-        hashlib.blake2b(" ".join(words[index:index + 13]).encode(), digest_size=8).digest()
-        for index in range(len(words) - 12)
+        hashlib.blake2b(" ".join(words[index:index + size]).encode(), digest_size=8).digest()
+        for index in range(len(words) - size + 1)
     }
+
+
+def variants(words):
+    yield words
+    if len(words) >= 5:
+        for index in range(len(words)):
+            yield words[:index] + words[index + 1:]
+
+
+class Exclusions:
+    def __init__(self):
+        self.exact = set()
+        self.long = set()
+        self.short = set()
+        self.windows = set()
+        self.short_windows = set()
+
+    def add(self, text):
+        self.exact.add(digest(normalized(text)))
+        words = word_tokens(text)
+        self.long.update(grams(words, 13))
+        self.windows.update(grams(words, 8))
+        stem = word_tokens(CHOICE_START.split(text, maxsplit=1)[0])
+        if 0 < len(stem) < 13:
+            self.short.update(variants(stem))
+            self.short_windows.update(grams(stem, 8))
+
+    def overlaps(self, prompt_id, words):
+        if prompt_id in self.exact or grams(words, 13) & self.long:
+            return True
+        if 0 < len(words) < 13:
+            return bool(grams(words, 8) & self.windows or any(
+                variant in self.short for variant in variants(words)
+            ))
+        return bool(self.short_windows and grams(words, 8) & self.short_windows)
+
+
+def difficulty_for(bucket, origin):
+    if bucket == "math":
+        source = (origin.get("problem_source") or "").casefold()
+        if "gsm8k" in source:
+            return "math_gsm8k_style"
+        if "math" in source:
+            return "math_competition_style"
+        return "math_unrated"
+    if bucket == "code":
+        label = origin.get("difficulty") or "unrated"
+        return "code_" + "_".join(word_tokens(str(label)))
+    return bucket + "_unrated"
 
 
 def normalize_cases(row):
@@ -131,6 +185,8 @@ def normalize_cases(row):
         return None
     if sum(len(item.encode()) for item in inputs + outputs) > 128_000:
         return None
+    if len(set(inputs)) < 2:
+        return None
     return list(zip(inputs, outputs, strict=True))
 
 
@@ -145,7 +201,7 @@ def normalize_source(bucket, row):
         cases = normalize_cases(row)
         if cases:
             return row["question"], (
-                "Return a single fenced Python program that reads stdin and writes stdout."
+                "Return a single fenced Python program that reads stdin and writes stdout. Use no threads."
             ), {"kind": "code", "cases": cases}
     elif bucket == "science":
         choices = row["choices"]
@@ -193,7 +249,7 @@ def candidate_rows(cache, bucket):
                 text = "\n\n".join(part for part in (original.strip(), suffix) if part)
                 origin = {"repo": source.repo, "revision": source.revision, "split": source.split,
                           "file": relative, "row": index, "license": source.license}
-                origin.update({key: block[key] for key in ("problem_source", "source", "url", "id", "problem_id")
+                origin.update({key: block[key] for key in ("problem_source", "source", "url", "id", "problem_id", "difficulty")
                                if key in block})
                 yield prompt_id, original, text, check, origin
 
@@ -212,19 +268,22 @@ def split_for(prompt_id):
 
 
 def build_pool(cache, profile, blocklists, output):
-    blocked_ids, blocked_grams = set(), set()
+    blocked = Exclusions()
+    blocked_counts = Counter()
     for path in blocklists:
         has_prompts = False
         for row in read_rows(path):
-            text = row.get("prompt")
+            text = row.get("stem") or row.get("prompt")
             if not isinstance(text, str) or not text.strip():
                 raise ValueError(f"{path}: missing evaluation prompt text")
             has_prompts = True
-            blocked_ids.add(digest(normalized(text)))
-            blocked_grams.update(grams(text))
+            blocked.add(text)
+            full = row.get("prompt")
+            if isinstance(full, str) and full.strip() and full != text:
+                blocked.add(full)
         if not has_prompts:
             raise ValueError(f"{path}: evaluation blocklist is empty")
-    if not blocked_ids:
+    if not blocked.exact:
         raise ValueError("Provide nonempty JSONL evaluation and BetterBench prompt blocklists")
 
     # Keep only a lightweight row locator for sorting, then project the selected
@@ -233,13 +292,13 @@ def build_pool(cache, profile, blocklists, output):
     for bucket in SOURCES:
         eligible = {}
         for prompt_id, _, _, _, origin in candidate_rows(cache, bucket):
-            if prompt_id not in blocked_ids:
+            if prompt_id not in blocked.exact:
                 eligible.setdefault(prompt_id, locator(origin))
         chosen = sorted(eligible)[:QUOTAS[profile][bucket]]
         selected[bucket] = {eligible[prompt_id] for prompt_id in chosen}
 
     candidates = []
-    seen = set(blocked_ids)
+    seen = set()
     for bucket in SOURCES:
         remaining = selected[bucket].copy()
         for prompt_id, original, text, check, origin in candidate_rows(cache, bucket):
@@ -247,36 +306,54 @@ def build_pool(cache, profile, blocklists, output):
             if row_locator not in remaining:
                 continue
             remaining.remove(row_locator)
-            if prompt_id not in seen and not (grams(original) & blocked_grams):
+            words = word_tokens(original)
+            if blocked.overlaps(prompt_id, words):
+                blocked_counts[bucket, "evaluation_overlap"] += 1
+            elif prompt_id not in seen:
                 seen.add(prompt_id)
                 candidates.append((original, {
                     "id": prompt_id, "bucket": bucket, "split": split_for(prompt_id),
-                    "think": int(prompt_id[8:16], 16) % 10 != 0,
+                    "think": int(prompt_id[8:16], 16) % 100 >= DIRECT_PERCENT,
+                    "difficulty": difficulty_for(bucket, origin),
                     "messages": [{"role": "user", "content": text}], "check": check,
                     "source": origin,
                 }))
             if not remaining:
                 break
 
-    reserved = blocked_grams.copy()
+    reserved = Exclusions()
     emitted = []
+    short_counts = Counter()
     for split in ("probe", "heldout", "train"):
-        split_grams = set()
+        accepted = []
         for original, row in candidates:
             if row["split"] != split:
                 continue
-            overlap = grams(original)
-            if overlap & reserved:
+            words = word_tokens(original)
+            if reserved.overlaps(row["id"], words):
+                blocked_counts[row["bucket"], "cross_split_overlap"] += 1
                 continue
             emitted.append(row)
+            short_counts[split] += int(len(words) < 13)
             if split != "train":
-                split_grams.update(overlap)
-        reserved.update(split_grams)
+                accepted.append(original)
+        for original in accepted:
+            reserved.add(original)
 
     counts = Counter((row["split"], row["bucket"]) for row in emitted)
+    modes = Counter((row["split"], "think" if row["think"] else "direct") for row in emitted)
     write_rows(output, sorted(emitted, key=lambda row: row["id"]))
     manifest = {
         "profile": profile,
+        "requested_by_bucket": QUOTAS[profile],
+        "direct_target_percent": DIRECT_PERCENT,
+        "reasoning_modes_by_split": {split: {mode: modes[split, mode] for mode in ("direct", "think")}
+                                     for split in SPLITS},
+        "short_prompts_by_split": dict(short_counts),
+        "excluded_selected_by_bucket": {
+            bucket: {reason: count for (name, reason), count in blocked_counts.items() if name == bucket}
+            for bucket in SOURCES
+        },
         "counts": {split: {bucket: counts[split, bucket] for bucket in SOURCES} for split in SPLITS},
         "sources": {bucket: [{"card": source.card, "license": source.license, "split": source.split,
                               "files": dict(source.files)} for source in sources]
