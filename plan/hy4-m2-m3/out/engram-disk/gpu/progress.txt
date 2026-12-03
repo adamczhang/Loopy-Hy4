@@ -1,0 +1,1 @@
+case a-ram (tp4 parity tput)

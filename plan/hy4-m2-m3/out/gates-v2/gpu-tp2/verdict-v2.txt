@@ -1,0 +1,19 @@
+== Gate S v2 TP2: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/loop-spec/gpu-fixed, /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/gates-v2/scripts/../gpu-tp2
+(A)       TP2: PASS    off-spec 4/4,5/5; t1-spec 4/4,5/5; t1-controls-spec 4/4,5/5; t2-zero-spec 4/4,5/5; loop line present
+ROLLBACK  TP2: PASS    T=2: PASS (10/10 prompts, 1362 positions identical; storm 19790 drafts acc 0.0)
+                        T=3: PASS (10/10 prompts, 1364 positions identical; storm 13540 drafts acc 0.0; cross-run (gpu-fixed vs gpu-tp2): .so same)
+                        cross-start control stock-spec vs stock-spec-fu short: identical
+                        stock control (informational): PASS 10/10 prompts, 1343 positions identical
+DRIFT     TP2: PASS    stock n=574 p90 0.505 p99 1.071 max 2.284; tolerance 10% | T=2 n=406 p90 0.443 p99 0.907 max 1.610 (x0.88/x0.85/x0.71) | T=3 n=347 p90 0.417 p99 0.820 max 1.299 (x0.83/x0.77/x0.57)
+REFEED    TP2: PASS    tie 0.830 = max(stock near-tie (gap < 1.0) shift p99 0.830 over n=58, 2 reference miss margins [0.209, 0.209])
+                        t2-half-spec short 1 miss (ref max 1) g0-1@1 0.239
+                        t2-half-spec long 0 miss (ref max 0)
+                        t3-half-spec short 1 miss (ref max 1) greedy-2@16 0.249
+                        t3-half-spec long 0 miss (ref max 0)
+                        (info) t2-half-ngram short 0 miss (ref max 1)
+                        (info) t2-half-ngram long 0 miss (ref max 0)
+LONG      TP2: PASS    stock-spec 830 drafts; stock-sabotage 2550 drafts; t2-half-spec 815 drafts; t3-half-spec 860 drafts; t2-half-sabotage 2550 drafts; t3-half-sabotage 2550 drafts; acc tput t2-half-spec 0.197 vs stock 0.191; acc tput t3-half-spec 0.223 vs stock 0.191; acc long t2-half-spec 0.428 vs stock 0.419; acc long t3-half-spec 0.397 vs stock 0.419
+DET       TP2: PASS    stock-spec identical; t2-half-spec identical; t3-half-spec identical
+DRIVER    TP2: PASS    required-case failures none; other (not gating) ['mixed-controls-spec:mixed', 'mixed-t2-half-spec:mixed', 'tp1-t2-half-spec:start']
+(info)    TP2: t2-half-off -> t2-half-ngram drift n=780 p90 0.233 p99 0.720 max 2.142; long leg {'from': 'long-start', 'to': 'long-end', 'draft_tokens': 340.0, 'draft_accepted': 71.0, 'acceptance': 0.2088, 'suffix_accepted': 0.0, 'suffix_rows': 0.0}
+SPEC GATE v2 TP2: (A) PASS  ROLLBACK PASS  DRIFT PASS  REFEED PASS  LONG PASS  DET PASS  DRIVER PASS  => PASS

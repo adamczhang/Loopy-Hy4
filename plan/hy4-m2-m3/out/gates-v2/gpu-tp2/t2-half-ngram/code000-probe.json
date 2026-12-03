@@ -1,0 +1,139 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 4.819209575653076,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.166
+   ],
+   "agg_tps": 53.12074438375262,
+   "sum_req_dec_tps": 54.80954669676078,
+   "decode_steps": 249.0,
+   "ms_step": 18.684635200653688,
+   "tok_per_step": 1.0281124497991967,
+   "mono_ns": [
+    31257866472856,
+    31262685686052
+   ],
+   "all_decoding_s": [
+    0.16663813591003418,
+    4.819112300872803
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 2411,
+    "demotions": 2412,
+    "distinct_promoted": 2111,
+    "readmits": 1390,
+    "routed": 241073,
+    "routed_res": 232201,
+    "dispatches": 10250,
+    "refused": 250,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -438386688.0,
+    "flex_capacity": -3055616.0,
+    "starved_pool": 0,
+    "quarantined": 4824,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 0,
+    "link_ar_bytes": 0,
+    "link_h2d_bytes": 7156961280,
+    "link_d2h_bytes": 6592578048,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 26621153280,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -43.864152789115906,
+    "decode_tokens_per_second": 8.66848373413086,
+    "decode_step_seconds_best": -0.002881906,
+    "decode_step_seconds_recent": -0.0020526719999999984,
+    "engine_steps_total": 250.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 249.0,
+    "decode_rows_unspeculated_total": 238.0,
+    "engine_step_seconds_total": 4.811631183000001,
+    "engine_step_seconds_decode_total": 4.646290733000001,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "draft_tokens_total": 55.0,
+    "draft_accepted_total": 6.0,
+    "lookup_proposals_total": 34.0,
+    "lookup_held_total": 23.0,
+    "lookup_held_drafts_total": 115.0,
+    "lookup_held_hits_total": 8.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_acceptance_ratio": -0.2809523791074753,
+    "draft_position_acceptance_ratio": -0.9047619047619042,
+    "draft_position_reached_total": 17.0,
+    "draft_position_accepted_total": 6.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.9631978695249986,
+   "routed_per_step": 968.1646586345381,
+   "miss_units_per_step": 35.630522088353416
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 994,
+     "sha256": "8be13fd95e3759105baf73e0b91aeec62cf84e038cf5e64bdf128f533e297145",
+     "text": "Below is a **complete Python module** implementing a thread-safe `LRUCache` with:\n\n- `get` / `put`\n- per-entry TTL expiration\n- LRU eviction\n- `threading.RLock` based thread safety\n- type hints and docstrings\n\nFollowed by a **pytest test suite** covering:\n\n- eviction order\n- TTL expiry\n- concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get / put / eviction using OrderedDict.\n        - Per-entry TTL (time-to-live) in seconds.\n        - Expired entries are treated as missing and removed lazily on access.\n        - Thread-safe via an RLock.\n\n    Notes:\n        - ``ttl=None`` means the entry never expires.\n        -"
+    },
+    {
+     "gen": 256,
+     "chars": 1031,
+     "sha256": "972c344aae229f7e5ce57d38cd175e28604fd7af5902b748ed213f001ede9acd",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- excluding `i == j` (indices, not values)\n- avoiding duplicate value-pairs by checking `(nums[j], nums[i]) not in out`\n- preserving the original **first-seen insertion order**\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    out: List[Tuple[int, int]] = []\n    seen_values = set()\n    emitted = set()\n\n    for i, x in enumerate(nums):\n        y = target - x\n\n        if y in seen_values:\n            pair = (x, y)\n            reverse = (y, x)\n\n            if pair not in emitted and reverse not in emitted:\n                out.append(pair)\n                emitted.add(pair)\n\n        seen_values.add(x)\n\n    return out\n```\n\n## Why this is O(n)\n\nThe original function checks every ordered pair of indices:\n\n```python\nfor i in range(len(nums)):\n    for j in range(len(nums)):\n```\n\nThat is `O(n\u00b2)`, and it also does a"
+    },
+    {
+     "gen": 132,
+     "chars": 389,
+     "sha256": "093c2cd2c1c34dc2c116ee09b6a7080a17951a297b55afaffabb701dbd925643",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used in `s += a[i]`, so it starts with an indeterminate value.\n2. The loop uses `i <= n`, which reads `a[n]` out of bounds. For an array of `n` elements, valid indices are `0` through `n - 1`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 264,
+     "sha256": "56dd2024b8e0ae6dcb059a17bd9467a8478ccf77fe2c8bf8ea1b5377cfb2774d",
+     "text": "The provided code snippet is incomplete (it cuts off mid-function in `avx_attn.cpp`), so I can only review what is visible and summarize the visible design.\n\n## Review / possible bugs and issues\n\n### `avx_planes.cpp`\n\n1. **Unsupported `dt` values fall through to E",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

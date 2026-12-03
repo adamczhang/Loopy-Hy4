@@ -1,0 +1,2 @@
+/dev/nvme1n1p1  3.7T  297G  3.4T   8% /run/media/adam-zhang/LAB
+total 0
