@@ -16,7 +16,7 @@ BetterBench regression.
 | Serving engine | unmodified **stock Radiance v2.4.1** + **keptn's plugin** `codeberg.org/keptn42/radiance-exl3-oot` | tag `exl3-2.4.1-r3.2`; our loop on local branch `hy4-loop/port-r3.2`, commit `8452620` (never pushed) |
 | Loop | layers 11-20 of 42 repeated T times, coda LoRA on 21-28, `engram_rule: anchor` | confirmed twice (M2) |
 | Trainer | port of `jasontitus/loopedqwen-next` (alesha-pro's recipe); m350 base decoded bit-exact (CPU and Triton) | `main` + branches below |
-| Pilot hardware | one MI300X 192 GB on DigitalOcean ($2.59/h) | pilot = steps 1-150 of the 1,200-step run |
+| Pilot hardware | one MI300X 192 GB on **AMD Developer Cloud** (DigitalOcean-run; **$1.99/h** on-demand, 720 GB boot + 5 TB scratch, seen 2026-12-03); DigitalOcean direct $2.59/h fallback | pilot = steps 1-150 of the 1,200-step run |
 | Agents | Claude Opus 5.5 (high) for everything; no Codex (owner, 2026-12-03) | |
 | Local GPUs | HIP 0 + HIP 2 (the x8 cards; owner's GPU1 + GPU3) for TP1/TP2; all four for TP4; never HIP 4 | |
 | Serving flags | `exl3i` kernels, `RADIANCE_HY4_ENGRAM_EPS=f32`, KV bf16 (the loop is untested with i8 KV) | |
@@ -111,8 +111,10 @@ Remaining:
 
 ## M5. Cloud ready + cleanup → Gate 3
 
-1. Owner (~15 min, any time): DigitalOcean account, card, $50 prepayment, two tokens (run + delete-only) into secure
-   cards; the AMD credit application (`plan/archive/hy4-loop-build/out/cloud-ops/amd-credit-application.md`).
+1. Owner (~15 min): AMD Developer Cloud account (**created 2026-12-03**), the introductory credit request (text in
+   `plan/hy4-m2-m3/out/cloud-credits/amd-credit-application.md`; activate the credit only at Gate 3: it expires 30 days
+   after activation), the GPU limit-increase request ("Request Access"), a payment method, and two API tokens (run +
+   delete-only) into secure cards.
 2. Agents: read-only token test, delete-permission check, persistent watchdog, budget ledger in `state/`. The pilot
    downloads m350 from Hugging Face at the pinned revision (no upload).
 3. Rehearsal on the cheapest droplet (~$0.05): launch, watchdog, kill switch, teardown, nothing left billing.
