@@ -25,6 +25,21 @@ BetterBench regression.
 (`flock -x /run/media/adam-zhang/LAB/Projects/RadianceHy4Flash/plan/hy4-issues-30-74/out/lanes/heavy.lock`). GPU work
 needs no per-step approval (owner's standing go); rentals, sign-ups and spending always do.
 
+## The gates in one table
+
+A gate is a check that must pass before the next stage starts. Machine gates are tests with a pass/fail rule; owner
+gates are Adam reading a one-page summary and saying go. Baseline 1 is a stopping point for planning, not a gate.
+
+| Gate | Plain question | Checked by | Unlocks | Status |
+|---|---|---|---|---|
+| **Gate 1** | Does our loop code leave the model unchanged when it is off, and behave exactly as designed when on? (bit-for-bit) | machine, GPU | all GPU work with the loop | **Passed at TP2** 9:38 AM; TP4 run due ~12:30 PM |
+| **Gate S** | With speculative decoding on, does the loop give the same answers as with it off? | machine, GPU | cloud work (required before Gate 3) | TP2 **running** (9/16 cases, no failures); TP4 run due ~12:30 PM |
+| **M3 exit** | Does the trainer's copy of the model compute what the serving engine computes, layer by layer, and does a T=3 training step fit one card? | machine, GPU | training on the cloud | T=3 step **passed**; layer parity: layers 0-1 under check (limit looks too strict) |
+| **Gate 2** | Is the pilot training data right? (row counts, drop rates, samples, held-out baseline) | **Adam** | renting for the pilot | after collection (~4:30 PM) and the planning session |
+| **Gate 3** | Is everything ready to rent? (Gates 1, S, M3 exit, 2, the difficulty-screened held-out set, a $0.05 cloud rehearsal, cleanup, $0 spent) | **Adam**, go/no-go | the pilot rental (M6, $50 cap) | not yet; AMD credit ~Dec 8 |
+| **Gate 4** | Pilot measured: does the full run project under $350, and which training data for it? | **Adam** | the full run (M8) | after M6 |
+| M9 approval | Is the optional reinforcement stage worth the money? | **Adam** | M9 | only if M8 shows promise |
+
 ## Status at a glance
 
 | M | Milestone | Gate | Status (2026-12-03, 11:30 AM CT) |
@@ -32,7 +47,7 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 | M0 | Desk prep | — | **Done** (2026-12-02) |
 | M1 | Hy4 serves here with the loop (+ speculation) | Gate 1, Gate S | **Gate 1 passed** on stock + keptn r3.2 (9:38 AM); speculation with the loop being built (Gate S) |
 | M2 | Untrained loop test | — | **Done**; re-checked on the new engine (keep 11-20) |
-| M3 | First real training + m350 trainer base | M3 exit | **Mostly done**; layer-wise parity blocked on an out-of-memory bug (fix running); T=3 train check next |
+| M3 | First real training + m350 trainer base | M3 exit | **Mostly done**: OOM fixed; T=3 step passes on one card; layers 0-1 parity limit under check |
 | M4 | Pilot data + held-out set | Gate 2 | **Running**: held-out v3 done (74.1%, under the 75% ceiling); collection at TP4 (881 tok/s) after Baseline 1 |
 | M5 | Cloud ready + cleanup | Gate 3 | **Running (owner steps)**: AMD Developer Cloud account made, $100 credit requested 2026-12-03 (answer ~Dec 8); cleanup deferred |
 | M6 | Hy4 pilot (rented) | Gate 4 | — |
