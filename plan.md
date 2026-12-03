@@ -69,9 +69,9 @@ retuning, any new research. Deliverable: a one-page Baseline 1 report (what pass
 ## Where plan state lives
 
 `plan.md` (this file, git) is the source of truth. `plan/` holds briefs, `plan.json`/`plan.html`, reports and
-verdicts, committed as small text only (`plan/.gitignore`; logs, captures and data stay out). Backup: bare repos on
-BIG1, `/run/media/adam-zhang/BIG1/git/hy4-loop-adapter.git` (remote `big1`, all branches) and `keptn-hy4.git`
-(keptn's local `hy4-loop/*` branches; keptn upstream is never pushed). Push to `big1` after each plan commit.
+verdicts, committed as small text only (`plan/.gitignore`; logs, captures and data stay out). The PM owns every
+commit (main repo and keptn's local branches). **Backup:** the HyPERVISOR session makes the BIG1 copy by reading the
+repos; the PM sets up no BIG1 remote, rsync or copy (Adam, 2026-12-03).
 
 ## M0. Desk prep — done
 
