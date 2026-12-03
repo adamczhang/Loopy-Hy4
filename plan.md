@@ -1,218 +1,209 @@
-# Hy4-flash loop adapter: critical path
+# Hy4-flash loop adapter: critical path (M0-M10)
 
-Rewritten 2026-12-03 (afternoon) after the base-model and engine decisions. This is the plan going forward; how we got
-here is summarised in "History" at the end. Each milestone is one PM plan (`plan/<name>/`), run with the PM skill.
-All times and costs are estimates until measured.
+Regenerated 2026-12-03, 10:30 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
+How we got here is in "History" at the end. Times and costs are estimates until measured.
 
 **Goal (owner, 2026-12-02):** learn the training stack; a quality gain on Hy4 is the bonus.
-**Quality bar:** a clear paired gain (about +2 points on held-out questions, two passes against one) and no BetterBench
-regression.
-**Budget:** up to $350 of rented GPU, staged; $50 per run, $100 for the pilot stage. Each rental needs the owner's OK.
+**Quality bar:** a clear paired gain (about +2 points on held-out reasoning/math/code, T=2 or T=3 vs T=1) and no
+BetterBench regression.
+**Budget:** up to $350 of rented GPU, staged; $50 per run, $100 for the pilot stage. Every rental needs the owner's OK.
 
 ## The stack (fixed)
 
 | Part | Choice | Pin |
 |---|---|---|
-| Base model (trained on and served) | keptn's EXL3-V3 **m350** (`keptn/hy4-flash-exl3`) | revision `39c05295`; SERVE copy sha256 `c4761bd3…c913`, verified 2026-12-03 |
-| Serving engine | **unmodified stock Radiance v2.4.1** + **keptn's plugin repo** `codeberg.org/keptn42/radiance-exl3-oot` | tag `exl3-2.4.1-r3.2` (`6e3f284`), cloned to `keptn/`; our loop on local branch `hy4-loop/port-r3.2` |
-| Loop | layers 11-20 of 42 repeated T times, coda LoRA on 21-28, `engram_rule: anchor` | confirmed by M2 |
-| Trainer | port of `jasontitus/loopedqwen-next` (alesha-pro's recipe), m350 base decoded bit-exact against keptn's `exl3i_decode.c` | `main` |
+| Base model (trained on and served) | keptn's EXL3-V3 **m350** (`keptn/hy4-flash-exl3`) | revision `39c05295`; sha256 `c4761bd3…c913` (verified 2026-12-03) |
+| Serving engine | unmodified **stock Radiance v2.4.1** + **keptn's plugin** `codeberg.org/keptn42/radiance-exl3-oot` | tag `exl3-2.4.1-r3.2`; our loop on local branch `hy4-loop/port-r3.2`, commit `8452620` (never pushed) |
+| Loop | layers 11-20 of 42 repeated T times, coda LoRA on 21-28, `engram_rule: anchor` | confirmed twice (M2) |
+| Trainer | port of `jasontitus/loopedqwen-next` (alesha-pro's recipe); m350 base decoded bit-exact (CPU and Triton) | `main` + branches below |
 | Pilot hardware | one MI300X 192 GB on DigitalOcean ($2.59/h) | pilot = steps 1-150 of the 1,200-step run |
-| Agents | **Claude Opus 5.5 (high) for everything**, coding included; no Codex (owner, 2026-12-03) | |
-| Local GPUs | HIP 0 + HIP 2 (the x8 cards; owner's GPU1 + GPU3) for TP1 and TP2; all four for TP4; never HIP 4 (iGPU) | |
-| Serving flags | `exl3i` in the kernels line; `RADIANCE_HY4_ENGRAM_EPS=f32` (matches keptn's numbers and the trainer) | |
+| Agents | Claude Opus 5.5 (high) for everything; no Codex (owner, 2026-12-03) | |
+| Local GPUs | HIP 0 + HIP 2 (the x8 cards; owner's GPU1 + GPU3) for TP1/TP2; all four for TP4; never HIP 4 | |
+| Serving flags | `exl3i` kernels, `RADIANCE_HY4_ENGRAM_EPS=f32`, KV bf16 (the loop is untested with i8 KV) | |
 
-**Machine rule:** one heavy or GPU job at a time, under the shared lane lock
+**Machine rule:** one heavy or GPU job at a time under the shared lane lock
 (`flock -x /run/media/adam-zhang/LAB/Projects/RadianceHy4Flash/plan/hy4-issues-30-74/out/lanes/heavy.lock`). GPU work
 needs no per-step approval (owner's standing go); rentals, sign-ups and spending always do.
 
-## Where we are (2026-12-03)
+## Status at a glance
 
-| # | Milestone | Status |
-|---|---|---|
-| M0 | Desk prep | **Done** |
-| M1 | Hy4 serves here with the loop, exact at λ=0 | **Redo on the new engine** (passed on Code000's fork; port to stock + keptn r3.2 running) |
-| M2 | Untrained loop test | **Done** on the fork (keep 11-20); one short re-check on the new engine |
-| M3 | First real training + m350 trainer base | **Half done**: CPU decoders merged; Triton decode + parity harness written (uncommitted); smoke train paused |
-| M4 | Pilot data + held-out set | **Desk half done** (uncommitted, review fixes part-way); collection not started |
-| M5 | Cloud ready | Not started (owner steps) |
-| M6 | Hy4 pilot (rented) | - |
-| M7 | Serve the trained adapter | - |
-| M8 | Full training run (rented) | - |
-| M9 | Reinforcement stage (optional) | - |
-| M10 | Verdict and wrap-up | - |
+| M | Milestone | Gate | Status (2026-12-03, 10:30 AM CT) |
+|---|---|---|---|
+| M0 | Desk prep | — | **Done** (2026-12-02) |
+| M1 | Hy4 serves here with the loop (+ speculation) | Gate 1, Gate S | **Gate 1 passed** on stock + keptn r3.2 (9:38 AM); speculation with the loop being built (Gate S) |
+| M2 | Untrained loop test | — | **Done**; re-checked on the new engine (keep 11-20) |
+| M3 | First real training + m350 trainer base | M3 exit | **Mostly done**; layer-wise parity blocked on an out-of-memory bug (fix running); T=3 train check next |
+| M4 | Pilot data + held-out set | Gate 2 | **Running**: probe calibration on GPU now; collection (~2.5-3 h) next |
+| M5 | Cloud ready + cleanup | Gate 3 | Not started (owner steps any time) |
+| M6 | Hy4 pilot (rented) | Gate 4 | — |
+| M7 | Serve the trained adapter | — | Desk can start now (not started) |
+| M8 | Full training run (rented) | — | — |
+| M9 | Reinforcement stage (optional) | own approval | — |
+| M10 | Verdict and wrap-up | — | — |
 
-## Next steps, in order
+**Order from here:** M3 parity + train check and M4 calibration/collection share the GPUs one job at a time → Gate 2
+→ Gate S (M1) → M5 + cleanup → Gate 3 → M6 → Gate 4 → M7 → M8 → M10 (M9 optional). Desk work (M1 speculation, M7)
+runs alongside. Calendar if nothing goes wrong: Gate 2 and Gate S in 1-2 days; M5 when the owner does the account
+steps; M6 one day; M7-M8 one to two weeks; M10 a week.
 
-1. **Engine move (M1 redo).** Port the loop onto keptn's r3.2 (running, Opus) → Opus review → build → **Gate 1 on stock
-   + r3.2**, m350, TP2 on HIP 0+2: loop off = stock plugin, controls-T=1 = T=2 λ=0 bit for bit, determinism at λ>0
-   and T=3. ~1 h GPU. Speed is reported next to the fork's recorded m350 numbers (55.9 / 43.9 tok/s); no fork re-run.
-2. **M2 re-check** on the new engine: baseline + 11-20 at λ 0.5 and 1.0 on the M2 probe set. ~40 min GPU.
-3. **Resume M3** (Opus): finish the Qwen smoke train (HIP 0 or 2); re-point the Triton/parity work to the new engine
-   (Radiance taps and the decode-dump tool from stock Radiance + keptn's `exl3i`), review-fix leftovers, commit; then
-   the local GPU steps: Triton bit-exact test → TP2 tap capture → layer-wise parity on one card → local train check.
-4. **Resume M4** (Opus): finish the review fixes (pool order, scorer, golds, staged held-out, eval cap), point the
-   runbook at the new engine, **calibrate the 158-item probe on m350** (swap saturated families if the baseline is
-   above 75%), then **collect ~2,600 kept rows** (~2.6-3.9 GPU h, HIP 0+2) → **Gate 2** (owner).
-5. **Speculative decoding with the loop** (owner requirement before any cloud work, 2026-12-03; Opus, desk now,
-   GPU check after M3). The loop port currently refuses speculation as a guard (the DFly2 drafter isn't wired into
-   the loop graph; verify-step rollback of per-pass KV and indexer state is untested). Implement on keptn branch
-   `hy4-loop/spec`: verify rows through T passes, rollback, drafter input; loop off unchanged. **Gate S:** greedy
-   spec-on = spec-off bit for bit at T=1 (stock and port), controls-T=1, T=2 and T=3; acceptance rate and tok/s
-   measured (keptn's m350 with speculation: ~107 tok/s; ours without: 69 / 55 / 47 at T=1/2/3). Also use speculation
-   for M4 collection at T=1 once spec-on = spec-off is shown there.
-6. **Cleanup after the move** (Opus, desk; starts once M3 and M4 are committed against the new engine, runs alongside
-   the M4 collection, done before Gate 3). Nothing left pointing at the fork, u3 or Codex:
-   - **Plans and docs:** archive `plan/hy4-serve-g0` and the finished parts of `plan/hy4-m2-m3` into `plan/archive/`;
-     drop or rewrite briefs marked "superseded"; sweep `plan.md`, `trainer/` configs and READMEs, the runbooks and
-     scripts for fork paths, `de153052`, u3 and Codex mentions.
-   - **Git:** remove merged or dead worktrees and branches (`.worktrees/m1` / `m1-serve`, `t3/implement-m3-decoder`,
-     the M3/M4 worktrees once merged); keep `keptn/` on `hy4-loop/port-r3.2` and commit the port there (local only).
-   - **Disk (owner approves each delete; a list first):** `engine/` (Code000 fork clone, 4.9 GB) and its build dirs;
-     the u3 container in `SERVE/models/hf/keptn/hy4-flash-iqr-v4/` (with the model library updated in the same step);
-     stale `out/` artifacts and caches.
-   - **Memory:** update the vault notes and this project's memory that still describe the fork or u3 as current.
-7. **M5** (owner ~15 min + agents): DigitalOcean account and tokens, AMD credit application, watchdog, ledger, $0.05
-   rehearsal → **Gate 3** (owner approves the pilot rental).
-8. **M6 pilot** → **Gate 4** → M7 → M8 → M10 (M9 optional).
+## M0. Desk prep — done
 
-Steps 2-4 share the GPU lane one job at a time; desk work (including steps 5 and 6) runs alongside. Calendar if nothing goes wrong: steps 1-4
-about 2-3 days; M5 as soon as the owner does the account steps; M6 one day; M7-M8 one to two weeks; M10 a week.
+Report, trainer port, data scripts, plugin path A, cloud scripts; reviewed and merged (2026-12-02).
 
-## M1. Hy4 serves here, on the final engine
+## M1. Hy4 serves here with the loop — Gate 1 passed; speculation in progress
 
-1. Clone keptn's repo at `exl3-2.4.1-r3.2` (done, `keptn/`); build against stock Radiance v2.4.1
-   (`/run/media/adam-zhang/LAB/Projects/Radiance`, read-only) into our own Radiance home.
-2. Port the loop onto `plugins/hyv4flash_exl3` on branch `hy4-loop/port-r3.2`: path A (written for keptn's r3.1) plus
-   every reviewed fix from the fork port (`de153052`): λ=0 runs the repeats, the controls-only switch
-   `RADIANCE_LOOP_GRAPH=1`, refusal of speculation and resident KV with the loop on, full setting validation, the reuse
-   shared-expert fix, a `// hy4-loop` marker on every hunk. Opus review, build, CPU tests.
-3. Gate 1 as in "Next steps" 1, plus the synthetic adapter parse test (for M7).
+**Done (Gate 1, 2026-12-03 9:38 AM):** the loop ported onto keptn's r3.2 (`8452620`, reviewed: 0 blockers), built
+against stock 2.4.1. On m350 at TP2 (HIP 0+2): loop off = untouched keptn plugin and controls-T=1 = T=2 λ=0, bit for
+bit; deterministic at λ=0.5/1 and T=3; R3 refeed 39/39 and 40/40. Speed (1 client): 69.4 tok/s T=1, 54.7 T=2, 47.2
+T=3 (Code000's fork: 55.9 / 43.9). Evidence: `plan/hy4-m2-m3/out/keptn-port/gate1/verdict.txt`.
 
-**Gate 1 (owner):** m350 serves on stock + r3.2 with the loop built in; the λ=0 check is exact.
+**M1b. Speculative decoding with the loop (owner requirement before any cloud work).** The port refuses speculation
+as a guard: the DFly2 drafter isn't wired into the loop graph, and rolling back per-pass KV and indexer state after
+rejected guesses is untested. loop-spec (Opus) is designing and building it on keptn branch `hy4-loop/spec`; it
+stops and reports if stock Radiance would need edits.
+- **Gate S:** greedy spec-on = spec-off bit for bit at T=1 (stock and port), controls-T=1, T=2, T=3; acceptance rate
+  and tok/s per setup (reference: keptn's m350 with speculation ~107 tok/s). Must pass before Gate 3.
+- Also: refuse or test the loop with i8 KV (review S3) before any i8 use.
+- If acceptance drops a lot once the adapter is trained: drafter retuning (local, after M8) is the fix.
 
-## M2. Untrained loop test — done; re-check on the new engine
+## M2. Untrained loop test — done
 
-Result on the fork (m350, 80-item probe set): baseline 73/80; looped 72-73/80 at T=2 and T=3, p = 1.0 everywhere, no
-degenerate output; λ=0.5 stays closest to baseline; answers get shorter. **Decision: keep layers 11-20** (21-30 not
-better by a clear margin). Re-check on stock + r3.2 (step 2 above). Lesson: that probe set is too easy (91%) to show
-a gain; M4's held-out set must have headroom.
+On the new engine (80-item probe, 2026-12-03): baseline 73/80 (both runs, same as the fork); 11-20 at T=2 λ=1 73,
+λ=0.5 74, T=3 λ=0.5 74; p = 1.0 everywhere. **Keep layers 11-20.** The untrained loop is harmless but gives nothing;
+the probe set is too easy (91%) to show a gain, so M4's held-out set is built with headroom.
 
-## M3. First real training and the m350 trainer base
+## M3. First real training and the m350 trainer base — exit gate pending
 
-1. ROCm PyTorch venv in `trainer/.venv` (done: torch rocm10.2 wheel; never `expandable_segments`).
-2. Qwen2.5-0.5B smoke train on one x8 card: loss falls, checkpoint/resume, export round-trip, T in {2,3}
-   (paused at step ~365 with loss falling; finish it).
-3. m350 base path in `trainer/` (**done**, merged `d000202`): `.rad` reader; CPU decoders for the trunk (u5 trellis,
-   i8 ± FWHT, E4M3 Engram) and EXL3-V3 `mad` experts, bitwise equal to keptn's `exl3i_decode.c` and Radiance's
-   encoding code on 46 real-tensor cases; trunk decoded once and resident; sha checked once per file.
-4. Triton expert decode (batched, grouped GEMM), the decode-dump tool, the layer-wise parity harness (trainer's own
-   router gated against Radiance's; negative controls must fail; sliding window exercised) and a local train check
-   (**written and reviewed, uncommitted**; re-point to the new engine, then run on GPU).
+Done:
+- ROCm PyTorch venv (`trainer/.venv`, torch rocm10.2).
+- Qwen2.5-0.5B smoke train on HIP 2: CE 0.166 → 0.082 in 400 steps; kill/resume exact; export round trip exact;
+  T∈{2,3}; 0.56 / 0.72 s per step.
+- m350 base in the trainer: CPU decoders bit-exact vs keptn's `exl3i_decode.c` (merged `d000202`); Triton decode
+  bit-exact vs CPU on HIP 0; decode-dump tool linked to stock + keptn; m350 layer 11 forward/backward runs (CPU decode
+  is 95% of the time → the Triton decoder is required).
+- Four TP2 activation captures from stock + keptn (no engine change needed).
 
-**Exit:** the trainer has trained something real; the Triton decode equals the CPU reference bit for bit on hardware;
-layer-wise parity against Radiance (stock + keptn r3.2) on m350 passes with negative controls failing; decode time per
-layer visit measured (target 5-7 ms). M3b (Moonlight) skipped.
+Remaining:
+1. **Layer-wise parity** (trainer vs engine, one layer at a time, negative controls must fail): blocked on an
+   out-of-memory bug (every layer's experts staged at once); parity-fix (Opus) fixing.
+2. **T=3 train check** on one card, then **a few real training steps on m350 locally** (does loss fall on Hy4's own
+   data?), ~1-2 GPU h.
+3. Merge the Triton/parity branch (`3cf3d79`) to `main` after the GPU checks pass.
 
-## M4. Pilot data and the held-out test set
+**Exit:** parity passes against stock + keptn with the negative controls failing; the T=3 train step fits one card;
+loss falls on m350; decode time per layer visit measured (target 5-7 ms). M3b (Moonlight) skipped.
 
-1. Held-out set (frozen, staged): a 158-item calibration probe → a fixed half (~2,800 items) for M8's working checks
-   (~3-4 GPU h for T=1/2/3) → the full set (~5,565) once, for M10. Reasoning, math and code (knowledge doesn't move
-   with passes); format-blind scoring; decontaminated against the pool, M2's probes and BetterBench. Target baseline
-   50-70%: if the probe shows >75%, swap saturated families and re-freeze before collection.
-2. Prompt pool (~19.5k prompts; OpenMathInstruct-2, TACO/APPS, QASC, UltraChat; code ~25%), salted-hash order so any
-   prefix keeps the mix; 50% direct / 50% thinking; Tencent's recommended sampling; 2,048-token rows.
-3. Collect on Radiance m350 (stock + r3.2, TP2 on HIP 0+2) until **~2,600 kept rows** (150 steps × 16 rows + margin),
-   ~2.6-3.9 GPU h; drop-rate stop rule by source and difficulty.
+## M4. Pilot data and the held-out test set — running → Gate 2
 
-**Gate 2 (owner):** counts, drop rates and samples; the owner says it looks right.
+Done (branch `23c4cb0`, 57/57 CPU tests): prompt pool of 12,322 training prompts (40% math OpenMathInstruct-2, 25% code
+TACO/APPS, 15% science QASC, 20% chat UltraChat; half thinking, half direct; every prefix within 2 points of the mix);
+held-out staged (158-item probe → fixed half 2,799 for M8 → full 5,599 once for M10), decontaminated against the pool,
+M2's probes and BetterBench; driver `out/m4-prep/scripts/m4-gpu.sh` on stock + keptn.
 
-## M5. Cloud ready — owner steps can start any time
+Remaining:
+1. **Probe calibration** on m350 at T=1 (running): if the baseline is above 75%, swap saturated families, re-freeze.
+   Measured: 60.9 tok/s at 1 client, 366.5 tok/s at 8 clients.
+2. **Collect ~2,600 kept rows** (~2.5-3 h, HIP 0+2); drop-rate stop rule by source and difficulty. With speculation
+   once Gate S shows spec-on = spec-off at T=1.
+3. Merge `23c4cb0` to `main`.
 
-1. Owner (~15 min): DigitalOcean account, card, $50 prepayment, two tokens (run + delete-only) into secure cards; the
-   AMD credit application (text in `plan/archive/hy4-loop-build/out/cloud-ops/amd-credit-application.md`).
-2. Agents: read-only token test, delete-permission check, persistent watchdog, budget ledger in `state/`. No upload:
-   the pilot downloads m350 from Hugging Face at the pinned revision.
+**Gate 2 (owner):** counts, drop rates, samples, probe baseline; the owner says it looks right.
+
+## M5. Cloud ready + cleanup → Gate 3
+
+1. Owner (~15 min, any time): DigitalOcean account, card, $50 prepayment, two tokens (run + delete-only) into secure
+   cards; the AMD credit application (`plan/archive/hy4-loop-build/out/cloud-ops/amd-credit-application.md`).
+2. Agents: read-only token test, delete-permission check, persistent watchdog, budget ledger in `state/`. The pilot
+   downloads m350 from Hugging Face at the pinned revision (no upload).
 3. Rehearsal on the cheapest droplet (~$0.05): launch, watchdog, kill switch, teardown, nothing left billing.
+4. **Cleanup after the engine move** (Opus, desk; starts once M3 and M4 are merged): archive `plan/hy4-serve-g0` and
+   finished parts of `plan/hy4-m2-m3`; drop superseded briefs; sweep docs, configs and scripts for the fork, `de153052`,
+   u3 and Codex; remove dead worktrees and branches; update vault notes and memory. **Deletes need the owner's OK on a
+   list first:** `engine/` (fork clone, 4.9 GB), the u3 container on SERVE (+ model library), stale outputs and caches.
 
-**Gate 3 (owner, go/no-go):** one page — Gate 1 exact, M3 trained and parity passed, M4 data ready, rehearsal clean,
-Gate S passed (speculation with the loop), ledger at $0. The owner approves the pilot rental.
+**Gate 3 (owner, go/no-go):** one page — Gate 1, Gate S, M3 exit, Gate 2, rehearsal clean, cleanup done, ledger at $0.
+The owner approves the pilot rental.
 
-## M6. Hy4 pilot (rented, $26-40, cap $50)
+## M6. Hy4 pilot (rented, $26-40, cap $50) → Gate 4
 
 1. Launch one MI300X; download m350 at `39c05295`, check sha256; build the prelude cache.
-2. Pre-flight (first hour): memory (~128 GB est. at a 16k microbatch), one-row parity against the M3 Radiance dumps,
-   T=3 check, decode under 10% of step time, tokens/s. Any failure tears down.
+2. Pre-flight (first hour): memory (~128 GB est. at a 16k microbatch), one-row parity against the M3 captures, T=3
+   check, decode under 10% of step time, tokens/s. Any failure tears down.
 3. Steps 1-150; checkpoint every 25; results home every 30 min; stop rules (<200 tok/s, not training in 3 h, $50 per
    run, $100 for the pilot stage).
 4. Export the adapter; tear down; verify nothing is left billing.
 
 **Gate 4 (owner):** measured seconds per step → projected cost of steps 150-1,200; continue only if the whole job
-projects under $350. Expected quality at step 150: about neutral.
+projects under $350. Also decide M8's data options (below). Expected quality at step 150: about neutral.
 
-## M7. Serve the trained adapter — desk any time after Gate 1, GPU after M6
+## M7. Serve the trained adapter — desk now, GPU after M6
 
-1. Desk (Opus, 3-5 agent-days): path B on keptn's plugin (our branch) — load the adapter file, entry gate, mixers,
-   per-pass LoRAs, coda; tests against the trainer's reference math with a synthetic adapter.
-2. GPU: T=1 exact with the adapter loaded, T=2/T=3 run, speed at TP2.
+1. Desk (Opus, 3-5 agent-days): path B on our keptn branch — load the adapter file, entry gate, mixers, per-pass
+   LoRAs, coda; with speculation (M1b); tests against the trainer's reference math with a synthetic adapter.
+2. GPU: T=1 exact with the adapter loaded; T=2/T=3 run; speed at TP2 with and without speculation.
 3. Paired test of the pilot adapter on the held-out probe (expect no clear gain yet).
 
 ## M8. Full training run (rented, $50-200)
 
-1. Top up data (~15M unique tokens, ~10 h GPU overnight, same engine).
-2. Resume from step 150 to 1,200 in one or more rentals; each rental approved by the owner.
-3. Evaluate locally: the fixed held-out half at T=1/2/3 and BetterBench at T=2/3.
-4. If flat: one retry within the $350 (first: widen the core; then learning rate or ranks).
+The pilot ran steps 1-150 of 1,200; M8 resumes from its checkpoint to step 1,200. First real quality signal.
+1. **More data, local:** top up to ~15M unique tokens (~10 h GPU overnight, same engine and correctness filter).
+   Options decided at Gate 4: keep prompts the model solves only sometimes (2-4× collection time; likely the bigger
+   win); a 15-20% generated logic/puzzle slice (e.g. `reasoning-gym`) whose families are disjoint from the held-out
+   BBH families.
+2. **Training, rented:** steps 150-1,200 in one or more rentals; each rental approved by the owner.
+3. **Evaluate locally (needs M7):** the fixed held-out half (2,799) at T=1/2/3 (~3-4 GPU h), paired; BetterBench at
+   T=2/3 for regressions.
+4. **If flat:** one retry within the $350 (first widen the core; then learning rate or ranks); then record the result.
 
 ## M9. Reinforcement stage — optional, own approval
 
-Port `train_fp8_rlvr.py` (Opus, 2-4 agent-days); 200 rented steps rewarding verified answers; evaluate as in M8. Only
-if M8 shows promise and the budget allows.
+Port `train_fp8_rlvr.py` (Opus, 2-4 agent-days); ~200 rented steps rewarding verified answers; evaluate as in M8.
+Only if M8 shows promise and the budget allows.
 
 ## M10. Verdict and wrap-up
 
-1. Full held-out set and BetterBench; decide whether to serve the looped model day to day.
+1. Full held-out set (5,599, once) and BetterBench; decide whether to serve the looped model day to day.
 2. Durability: the hunk list of our edits to keptn's plugin (`// hy4-loop` markers) and a script that re-applies and
    re-checks them on keptn's next release (or mainline Radiance once Hy4 lands there).
 3. Plain-language explainer; archive the plans; offer what to keep running.
 
 ## Decisions
 
-- 2026-12-02: learn the stack first; clear paired gain as the bar; up to $350 staged; DigitalOcean MI300X (Route 2);
-  AMD credit application planned (not submitted until the owner says go).
-- 2026-12-03: train on the served quant, not FP8; base model **m350** (replaces u3); engine **stock Radiance + keptn's
-  r3.2** (replaces Code000's fork); **Opus for all agents**; standing GPU go; cards HIP 0+2 for TP1/TP2.
+- 2026-12-02: learn the stack first; clear paired gain as the bar; up to $350 staged; DigitalOcean MI300X; AMD credit
+  application planned (not submitted until the owner says go).
+- 2026-12-03: train on the served quant; base model **m350** (replaces u3); engine **stock Radiance + keptn r3.2**
+  (replaces Code000's fork); **Opus for all agents**; standing GPU go; HIP 0+2 for TP1/TP2; **speculative decoding with
+  the loop required before cloud work** (Gate S); no fork re-run for comparisons (use its recorded numbers).
 - M2 short; M3b Moonlight skipped; M5 real rehearsal; no u3 backup; don't contact alesha-pro or Jason Titus for now.
 - Held-out staged (probe → half → full); Gate 2 target ~2,600 kept rows; parity is a local M3 gate; batched expert
   decode before M6.
-- Open: a local 150-step run on 3-4 R9700s (possible, slow; not recommended over the pilot).
+- Open: M8 data options (Gate 4); a local recipe check on a mid-size Qwen (offered, not scheduled); a local 150-step
+  run on 3-4 R9700s (possible, slow; not recommended over the pilot).
 
 ## Main risks and fallbacks
 
 | Risk | Where it shows | Fallback |
 |---|---|---|
-| keptn's plugin changes fast (5 releases in 3 days; MoE "heavy development") | Any update | Pinned to r3.2; upgrade only on purpose, re-port with the hunk list, re-run Gate 1 |
-| keptn's runtime kernels change numerics | Plugin upgrade | Weights unchanged, so the adapter stays valid; re-run exactness checks |
+| Looping does not help Hy4 (estimate: ~1 in 3 chance of clearing +2 points) | M8 | One retry, then record the null result; the stack is learned either way |
+| Speculation with the loop is hard or slow (rollback, drafter input, verify cost) | M1b | Design first; stop before stock Radiance edits; drafter retuning if acceptance drops |
+| keptn's plugin changes fast (MoE "heavy development") | Any update | Pinned to r3.2; upgrade only on purpose; re-port with the hunk list; re-run Gate 1 |
 | QAT-tuned or EXL3-V4 m-series appears | Later | New weights = retrain; V3 keeps working (keptn, 2026-12-03) |
-| Host RAM tight at TP2 (~107 of 121 GiB) | M1, M4, M7 | Loop buffers on the GPU only; smaller batch |
-| ROCm PyTorch trouble on our cards | M3 | Note it; the pilot's pre-flight checks the same on MI300X |
+| Trainer and engine disagree (int8 activations vs bf16) | M3 parity | Tolerance from the engine's own floor (f16 capture); find the difference before relaxing |
+| Host RAM tight at TP2 (~91 of 121 GiB measured) | M1, M4, M7 | Loop buffers on the GPU only; smaller batch |
 | Held-out set too easy | M4 | Probe calibration; swap saturated families before collection |
 | Data skew (source, difficulty) | M4 | Salted-hash order; stop rule; change the mix before renting |
-| m350 decode slow on MI300X | M6 pre-flight | Batched Triton decode (before M6); fallback FP8 path kept |
-| m350 ~20% slower than u3 to serve | M4, M7-M10 | Accepted; keptn's runtime updates speed the same files up |
-| Radiance int8 activations vs trainer bf16 | M3 parity | Measured; tolerance calibrated from the engine's own numbers |
+| m350 decode slow on MI300X | M6 pre-flight | Batched Triton decode (before M6); FP8 fallback path kept |
 | Full run projects over $350 | Gate 4 | Owner decides: shorter run, more credit, or stop |
-| Looping does not help Hy4 | M8 | One retry, then record the null result; the stack is learned either way |
 
 ## History (how we got here)
 
 - **M0** (2026-12-02): report, trainer, data scripts, plugin path A, cloud scripts; reviewed; merged.
-- **M1 attempt 1:** stock Radiance + keptn r3.1 refused IQR-V4 **u3** (it is built for EXL3). Owner chose Code000's
-  engine fork; loop ported there (`de153052`), Gate 1 passed on u3 (70/56/48 tok/s at T=1/2/3).
-- **Base model → m350:** same size as u3, KL 0.0128 vs 0.0178 (keptn's like-for-like), public and pinned upstream,
-  decoder easier; u3 had been purged upstream. The fork served m350 (Gate 1 passed; 55.9/43.9 tok/s).
-- **M2** on the fork: keep 11-20 (above).
-- **Engine → stock + keptn r3.2:** with m350, the reason for the fork was gone; keptn confirmed the plugin runs on
-  unmodified Radiance and is maintained in public. Code000's fork (`engine/`) is now a read-only reference.
-- Details: `plan/hy4-serve-g0/` (M1 on the fork, research: `out/u3-native`, `out/mseries-*`, `out/inkling`) and
-  `plan/hy4-m2-m3/` (M2, M3/M4 work in progress); both archive when their work is done.
+- **M1 attempt 1:** stock Radiance + keptn r3.1 refused IQR-V4 **u3** (built for EXL3). Owner chose Code000's engine
+  fork; loop ported there (`de153052`), Gate 1 passed on u3.
+- **Base model → m350:** same size as u3, lower KL, public and pinned upstream, decoder easier; u3 had been purged
+  upstream. The fork served m350 (Gate 1 passed; 55.9/43.9 tok/s). **M2** on the fork: keep 11-20.
+- **Engine → stock + keptn r3.2** (2026-12-03 morning): with m350 the reason for the fork was gone; keptn confirmed the
+  plugin runs on unmodified Radiance. Ported, reviewed, Gate 1 passed again, ~24% faster. Code000's fork (`engine/`) is
+  a read-only reference until the M5 cleanup.
+- Details: `plan/hy4-serve-g0/` (M1 on the fork; research `out/u3-native`, `out/mseries-*`, `out/inkling`) and
+  `plan/hy4-m2-m3/` (M1 redo, M2-M4 work, briefs).
