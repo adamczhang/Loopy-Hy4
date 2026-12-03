@@ -5,7 +5,7 @@
  "criteria": [
   [
    "Baseline 1",
-   "M4 v2 calibrated + collection config picked; Gate S run; M3 exit (parity + T=3 check); branches merged; plan/ committed (BIG1 copy by HyPERVISOR); one-page report. Collection (~2,600 rows) after, ~3-6 PM"
+   "M4 v2 calibrated + collection config picked; Gate S run; M3 exit (parity + T=3 check); branches merged; plan/ committed + BIG1 backup; one-page report. Collection (~2,600 rows) after, ~3-6 PM"
   ],
   [
    "Gate 1 (M1)",
@@ -408,6 +408,7 @@
   "10:47 AM: loop-spec-review: plugin diff sound, loop-off unchanged; 2 blockers in the Gate S driver → loop-spec-fix (Opus)",
   "10:55 AM: owner asked for an interim Baseline 1 to stop and plan; scope = in-flight work only (plan.md)",
   "11:10 AM: Hypervisor audit (Adam-approved) acted on: plan/ small text committed (0eabb67, 1,109 files, 8 MB); BIG1 bare backups (hy4-loop-adapter.git all branches, keptn-hy4.git); plan.md drift fixed; Baseline 1 moved to ~3:00 PM, collection cut to after it, runs without speculation; hy4-serve-g0 marked archived (move at Baseline 1, scripts still sourced)",
-  "11:15 AM: Adam: HyPERVISOR makes the BIG1 backup, not the PM; big1 remotes removed from both repos; PM keeps all commits"
+  "11:15 AM: Adam: HyPERVISOR makes the BIG1 backup, not the PM; big1 remotes removed from both repos; PM keeps all commits",
+  "11:18 AM: HyPERVISOR deconfliction: the 'no BIG1 remote' note crossed; big1 remotes restored, push-after-commit kept"
  ]
 }
