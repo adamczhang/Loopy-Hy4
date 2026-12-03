@@ -165,7 +165,7 @@ before the next (up to 2026-12-03 10:08 the build loaded layers 11–41 and stag
 memory partway through the build). The harness stops if any bank is still staged before a layer or if staging ever exceeds one
 layer's banks; `parity.json` records `staged_expert_bytes` per layer and `peak_staged_expert_bytes`. Largest packed
 layer 1.90 GB, the shared decoded bank 7.25 GB, the FP32 head and BF16 embedding under 2.5 GB, about 0.33 GB of dense
-weights per layer. PEAK_D. The first load hashes the 139 GB file (several minutes); later runs reuse the marker.
+weights per layer. Measured 2026-12-03 on HIP 0 (parity-fix, `out/parity-fix/`): short 11.96 GB reserved peak (1.90 GB staged), long 11.58 GB (1.22 GB staged). Long run passed (tail 0.0088 vs 0.059; disabled-window control rejected). Short run: all four controls rejected and the head passed (KL 1.3e-4, top-1 100%), but layer 0's residual (0.014) and the `mlp_out` tap on layers 0 and 1 (0.030, 0.018) exceed 2^-7; `mlp_out` sits at 0.013–0.030 on every detail layer and only layers 0–1, whose engine floor is near zero, fall back to 2^-7. Open: locate that FFN-output difference before relaxing anything. The first load hashes the 139 GB file (several minutes); later runs reuse the marker.
 
 ## (e) GPU lane: local T=3 train and decode check on HIP 0, 5–15 min
 
@@ -186,7 +186,7 @@ card. The local check now sets `rad_expert_stage_gb` to 4 (`--stage-gb` override
 gate/up and down banks, evicting the least recently leased banks past 4 GB; an evicted bank keeps a pinned host copy
 (14.4 GB of host RAM here) and comes back with one host-to-device copy. The JSON line reports
 `peak_staged_expert_bytes`, `expert_stage_count`, `expert_stage_bytes_total` and `expert_stage_host_seconds` next to
-the Torch peaks; re-staging is outside the decode timing. PEAK_E The full-model MI300X configuration leaves
+the Torch peaks; re-staging is outside the decode timing. Measured 2026-12-03 on HIP 0 (161 tokens): passed; 19.51 GB reserved, 16.79 GB allocated, 3.88 GB staged at peak; T=1 bit-exact; 313 bank stages (227 GB host-to-device, 11.8 s host time) over the run; 28 tok/s and decode share 0.31 are diagnostic only (re-staging is in the step time). The full-model MI300X configuration leaves
 `rad_expert_stage_gb` unset: every bank stays resident once leased (52 GB for layers 11–41), as before.
 
 ## MI300X pilot preflight after local M3

@@ -57,7 +57,7 @@ What `loop_spec_test.cpp` checks, at TP1, 2 and 4 on every rank:
 
 ## Build and tests (CPU, under the heavy lock)
 
-**Result: 8 of 8 pass** (`tests.txt`, `build.log`, `build2.log`). The build ran under the heavy lock at -j32, 10:35-10:37 AM CT.
+**Result: 8 of 8 pass** (`tests.txt`, `build.log`, `build2.log`). The build ran under the heavy lock at -j32, 10:35-10:37 AM CT. **Re-run after the review fixes** (N1 decline loop, S3 Engram check): 8 of 8 pass, fingerprint still identical to pristine r3.2 on all 7 rank lines (`build3.log`, 11:21 AM CT).
 - `hy4_loop_spec_test`
 - `hy4_loop_spec_off_matches_stock`: 7 rank lines identical to pristine r3.2
 - `hy4_loop_graph_test`
@@ -78,7 +78,7 @@ The first run failed only on the new test's fixture: 4 experts give 1 a rank at 
 | No decline for a target in the core | "a target in the core declines DFly2" (7) |
 | The old DFly2-off rule | "controls serve DFly2" (7) |
 
-**Plugin:** `.home-spec/architectures/hyv4flash.so` sha256 `913b450acfb70fa9…`. The Gate 1 port is `1c05052a…`. `libr4d_hy4flash.so`, `exl3i.so` and `hy4loop.so` are Gate 1's.
+**Plugin:** the post-fix build `build-spec/radiance_home/architectures/hyv4flash.so` is sha256 `e93a8e56fb63f02e…` (the pre-fix one was `913b450acfb70fa9…`); rerun `make-home-spec.sh` before Gate S. The Gate 1 port is `1c05052a…`. `libr4d_hy4flash.so`, `exl3i.so` and `hy4loop.so` are Gate 1's.
 
 **Recipe:**
 

@@ -32,7 +32,7 @@ index c8db248..eee72c0 100644
    add_test(NAME hy4_loop_math COMMAND ${Python3_EXECUTABLE} -B ${HY4_LOOP_TESTS}/test_loop_math.py)
    set_tests_properties(hy4_loop_math PROPERTIES LABELS "host;unit;fast")
 diff --git a/plugins/hyv4flash_exl3/hyv4flash.cpp b/plugins/hyv4flash_exl3/hyv4flash.cpp
-index b0f0875..64e25a0 100644
+index b0f0875..983617c 100644
 --- a/plugins/hyv4flash_exl3/hyv4flash.cpp
 +++ b/plugins/hyv4flash_exl3/hyv4flash.cpp
 @@ -1100,10 +1100,15 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
@@ -54,7 +54,7 @@ index b0f0875..64e25a0 100644
      s.kv_i8 = ctx->kv_dtype == RAD_I8;
      if (s.kv_i8) {
          bool has_sparse = false;
-@@ -1114,9 +1119,13 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+@@ -1114,9 +1119,15 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
      }
      RAD_ARCH_TRY(split_ranks(s, ctx->world_size ? ctx->world_size : 1, ctx->rank));
      RAD_ARCH_TRY(geom_from(g, meta, ctx, "bf16", RAD_BF16));
@@ -65,13 +65,15 @@ index b0f0875..64e25a0 100644
 +    // hy4-loop: DFly2 reads its target layers' latent rows and selections once a step. A target
 +    // inside the core would be revisited by every pass, so the drafter is declined (prompt lookup).
 +    for (const std::vector<int>* targets : { &m.df.kv, &m.df.idx })
-+        for (int l : *targets)
-+            if (m.df.want && m.loop.contains(l))
-+                m.df.refuse("a DFly2 target layer lies inside the Hy4 loop core");
++        if (m.df.want && std::any_of(targets->begin(), targets->end(),
++                                     [&](int l) { return m.loop.contains(l); })) {
++            m.df.refuse("a DFly2 target layer lies inside the Hy4 loop core");
++            break;
++        }
      /* The producers write bf16 planes only: a bf16 trunk linear reads them, an int8 one quantises
       * its input itself into the rank's code pair (Lin), declared at the first one. */
      g.w_bf16 = true;
-@@ -1356,7 +1365,7 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+@@ -1356,7 +1367,7 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
      /* A container carries what the model can serve, so the drafter and the tower are declared
       * wherever the checkpoint has them and the caller left room (rad-convert's --max-spec 0
       * leaves the drafter out). */
@@ -80,7 +82,7 @@ index b0f0875..64e25a0 100644
      if (dfly) RAD_ARCH_TRY(drafter(b, m, dfly_sentinel_mapped));
      if (dfly && m.df.served)
          RAD_ARCH_TRY(m.df.declare(b, nm, s, g, m.token, m.head, m.final_hidden, m.kv_sparse, m.iw));
-@@ -1785,7 +1794,7 @@ static int probe(const RadModelMeta* meta, RadArchProbe* out) {
+@@ -1785,7 +1796,7 @@ static int probe(const RadModelMeta* meta, RadArchProbe* out) {
      *out = RadArchProbe{};
      LoopConfig loop;  // hy4-loop
      if (const char* error = loop.read(meta->n_layers, {})) return refuse(error);
@@ -104,9 +106,12 @@ index 614c8ed..969d25c 100644
          ok = expect(resident.rc != RAD_OK, "loop graph refuses KV streaming", 1, 0) && ok;
          RadArchProbe probe{};
          ok = expect(hyv4flash::probe(spec.kv.meta(), &probe) == RAD_OK && probe.kv_stream_ok == 0 &&
+diff --git a/plugins/hyv4flash_exl3/tests/loop_spec_test.cpp b/plugins/hyv4flash_exl3/tests/loop_spec_test.cpp
+new file mode 100644
+index 0000000..64ee81e
 --- /dev/null
 +++ b/plugins/hyv4flash_exl3/tests/loop_spec_test.cpp
-@@ -0,0 +1,464 @@
+@@ -0,0 +1,489 @@
 +// hy4-loop: Speculation with the loop on, on the SDK recording fakes (TP1/2/4, every rank).
 +//
 +// The fixture is keptn's DFly2 unit model (hyv4flash_test.cpp): four layers, sliding 0 and 2,
@@ -381,6 +386,22 @@ index 614c8ed..969d25c 100644
 +    return ok;
 +}
 +
++// The Engram history (RAD_KV_CONV) issues of a step, as op name + the layers they touch, sorted:
++// under speculation the loop must advance it exactly as the controls do (once a step, on the real
++// layers), or a verify's rejected rows would leave the history a pass ahead.
++std::vector<std::string> conv_issues(const RadBuilder& b, const RadCtx& c) {
++    std::vector<std::string> out;
++    for (const auto& issue : c.issues) {
++        std::string sig;
++        for (const RadOperand& o : issue.opd)
++            if (o.kind == RAD_OPK_KV && b.kv_groups[o.handle - 1].d.kind == RAD_KV_CONV)
++                sig += "|L" + std::to_string((long long)o.offset);
++        if (!sig.empty()) out.push_back((b.op_of(issue.op) ? b.op_of(issue.op)->op : "?") + sig);
++    }
++    std::sort(out.begin(), out.end());
++    return out;
++}
++
 +bool no_virtual_kv(const RadCtx& c) {
 +    for (const auto& issue : c.issues)
 +        for (const RadOperand& o : issue.opd)
@@ -410,9 +431,13 @@ index 614c8ed..969d25c 100644
 +    Declared controls(world, rank);
 +    Steps ct = run_steps(controls, world, rank, true);
 +    std::vector<Snapshot> ct_snaps;
++    std::vector<std::vector<std::string>> ct_conv;
 +    {
 +        const auto& m = *hyv4flash::models[rad_build_slot(&controls.config)];
 +        for (const auto& c : ct.trunk) ct_snaps.push_back(snapshots(m, *c));
++        for (const auto& c : ct.trunk) ct_conv.push_back(conv_issues(controls.b, *c));  // hy4-loop
++        for (const auto& v : ct_conv)
++            ok = expect(!v.empty(), "the fixture's Engram history is touched every step", world, rank) && ok;
 +    }
 +    ok = expect(stock.rc == RAD_OK && controls.rc == RAD_OK && st.ok && ct.ok,
 +                "stock / controls with DFly2 declare and step", world, rank) && ok;
@@ -471,6 +496,11 @@ index 614c8ed..969d25c 100644
 +            const Snapshot a = snapshots(m, c), e = ct_snaps[i];
 +            c_ok = expect(a.sel == e.sel && a.nsel == e.nsel && a.zero == e.zero,
 +                          "one selection snapshot a step, as with controls", world, rank) && c_ok;
++            const auto conv = conv_issues(loop.b, c);  // hy4-loop: Engram history once a step
++            if (conv != ct_conv[i])
++                for (const auto& s : conv) std::fprintf(stderr, "  loop conv issue %s\n", s.c_str());
++            c_ok = expect(conv == ct_conv[i], "Engram history advanced as with controls (once a step)",
++                          world, rank) && c_ok;
 +        }
 +        // The verify step really has spec rows and selects (positions past the dense limit).
 +        c_ok = expect(lt.verify->b.n_spec == kDepth && lt.verify->b.n_tok == 2 * kBlock,

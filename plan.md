@@ -1,6 +1,6 @@
 # Hy4-flash loop adapter: critical path (M0-M10)
 
-Regenerated 2026-12-03, 10:30 AM CT; status updated 11:10 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
+Regenerated 2026-12-03, 10:30 AM CT; status updated 11:40 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
 How we got here is in "History" at the end. Times and costs are estimates until measured.
 
 **Goal (owner, 2026-12-02):** learn the training stack; a quality gain on Hy4 is the bonus.
@@ -27,13 +27,13 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 
 ## Status at a glance
 
-| M | Milestone | Gate | Status (2026-12-03, 11:10 AM CT) |
+| M | Milestone | Gate | Status (2026-12-03, 11:40 AM CT) |
 |---|---|---|---|
 | M0 | Desk prep | — | **Done** (2026-12-02) |
 | M1 | Hy4 serves here with the loop (+ speculation) | Gate 1, Gate S | **Gate 1 passed** on stock + keptn r3.2 (9:38 AM); speculation with the loop being built (Gate S) |
 | M2 | Untrained loop test | — | **Done**; re-checked on the new engine (keep 11-20) |
 | M3 | First real training + m350 trainer base | M3 exit | **Mostly done**; layer-wise parity blocked on an out-of-memory bug (fix running); T=3 train check next |
-| M4 | Pilot data + held-out set | Gate 2 | **Running**: v2 probe calibration on GPU (swapped families); TP4/TP2 speed test next; collection after Baseline 1 |
+| M4 | Pilot data + held-out set | Gate 2 | **Running**: v2 probe 78.2% accepted; collection at TP4 (881 tok/s) after Baseline 1 |
 | M5 | Cloud ready + cleanup | Gate 3 | **Running (owner steps)**: AMD Developer Cloud account made, $100 credit requested 2026-12-03 (answer ~Dec 8); cleanup deferred |
 | M6 | Hy4 pilot (rented) | Gate 4 | — |
 | M7 | Serve the trained adapter | — | Desk can start now (not started) |
@@ -54,17 +54,17 @@ after planning). GPU order, one job at a time under the lock:
 
 | # | Job | Needs | Est. CT |
 |---|---|---|---|
-| 1 | v2 probe calibration (running) | — | ends ~11:15 AM |
-| 2 | TP4/TP2 speed test → pick collection config | — | ~11:15 AM-12:00 PM |
-| 3 | Gate S (speculation on vs off) | loop-spec-fix lands | ~12:00-12:45 PM |
-| 4 | M3 layer-wise parity + T=3 train check | parity-fix lands | ~12:45-2:00 PM |
-| 5 | Merges to `main`, keptn spec commit, Baseline 1 report | — | ~2:00-3:00 PM |
-| — | Collection (M4 step 2), after Baseline 1 | — | ~3:00-6:00 PM |
+| 1 | v2 probe calibration | — | **done 11:18**: 78.2% reweighted, **accepted by Adam** |
+| 2 | TP4/TP2 speed test | — | **done 11:21**: TP4 16 clients 881 tok/s vs TP2 8 clients 374 → collect at TP4 |
+| 3 | Gate S (speculation on vs off, 16 server starts) | — | **running** since 11:27, ends ~12:30 PM |
+| 4 | M3 parity + T=3 train check | — | **ran in parity-fix**: OOM fixed; (d) long, (e) T=3 (19.5 GB on one card) pass; (d) short fails at layers 0-1 → parity-review diagnosing (desk) |
+| 5 | Merges to `main`, Baseline 1 report | parity-review | ~12:30-3:00 PM |
+| — | Collection at TP4, after Baseline 1 (Adam) | — | ~3:00-4:30 PM |
 
 If a fix lands late, its GPU job slides after the one that is ready; if neither fix is ready by noon, collection
 starts at noon instead and Baseline 1 stays ~3:00 PM with Gate S/parity reported as open.
-Deferred to the planning session: local m350 training steps, M7 desk work, M5 cleanup, M8 data options, drafter
-retuning, any new research. Deliverable: a one-page Baseline 1 report (what passed, numbers, what's open).
+Planning session first covers (Adam, 11:35 AM): Gate 2 + collection review, M5 cleanup, local m350 training steps.
+Still deferred: M7 desk work, M8 data options, drafter retuning, new research. Deliverable: a one-page Baseline 1 report (what passed, numbers, what's open).
 
 ## Where plan state lives
 

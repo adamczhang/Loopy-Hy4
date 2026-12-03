@@ -17,3 +17,12 @@ TP4 rank 0 spec graph=6e5087b19271d7cc trunk=c2a918d8efe0f04b draft=afef9bca4c22
 TP4 rank 1 spec graph=6c676a43840e3de8 trunk=3f0b60342e92d215 draft=0441c23b2ebdcd47
 TP4 rank 2 spec graph=5b4570bf79d10b8c trunk=2ba1fd47bc9359bf draft=8688230abddd8c87
 TP4 rank 3 spec graph=53ec165f5e082230 trunk=59c4034e524c4b19 draft=524506cdeca637c7
+
+# loop-spec-fix re-run 2026-12-03 11:21 AM CT (N1 + S3 Engram check): build3.log
+4/8 Test #38: hy4_loop_adapter_parse ............   Passed    0.03 sec
+5/8 Test #37: hy4_loop_math .....................   Passed    0.03 sec
+6/8 Test #30: hyv4flash_test ....................   Passed    0.05 sec
+7/8 Test #33: hy4_loop_graph_test ...............   Passed    0.09 sec
+8/8 Test #35: hy4_loop_spec_test ................   Passed    0.10 sec
+100% tests passed, 0 tests failed out of 8
+hy4_loop_spec_test --fingerprint == hy4_loop_spec_stock --fingerprint: identical (7 rank lines)

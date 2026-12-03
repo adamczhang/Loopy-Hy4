@@ -1,0 +1,4 @@
+card 03 busy=3% vram=57MiB
+card 09 busy=3% vram=57MiB
+card 03 busy=4% vram=57MiB
+card 09 busy=4% vram=57MiB
