@@ -194,7 +194,9 @@ Only if M8 shows promise and the budget allows.
 | ROCm PyTorch trouble on our cards | M3 | Skip the local smoke; rely on the pilot's pre-flight |
 | Data skews toward easy problems | M4 | Change the mix or limits before renting |
 | m350 decode slow on MI300X | M6 pre-flight | Compiled or Triton decode; fallback: the FP8 path (`fp8.py`) kept as-is |
-| keptn changes or purges the m-series | Any time | Pin revision `39c05295`; our SERVE copy matches its hashes |
+| keptn changes or purges the m-series | Any time | keptn (to the owner, 2026-12-03): EXL3-V3 m-series is stable, no re-quant planned; only runtime kernels change. Pin `39c05295` (SERVE copy sha256-verified 2026-12-03) |
+| keptn's runtime kernels change numerics | Any engine update | Weights unchanged, so the adapter stays valid; re-run the exactness checks after any engine/plugin update |
+| A QAT-tuned or EXL3-V4 m-series appears | Later | New weights = retrain the adapter (or stay on V3, which keptn says keeps working) |
 | m350 ~20% slower than u3 (56 vs 70 tok/s at T=1) | M4, M7-M10 | Accepted for quality and durability; m410 if quality matters more |
 | m350 stores core layers 11-15 at 2.5 bits | M2, M8 | M2's untrained test shows whether the block suffers; widen or move the core |
 | Radiance int8 activations vs trainer bf16 | M3 parity | Measured in M3; parity conditioned on Radiance's choices |
