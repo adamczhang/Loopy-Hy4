@@ -1,1 +1,1 @@
-case stock-off (parity gshort glong)
+case stock-sabotage (gshort glong rlong)

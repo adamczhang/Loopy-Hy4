@@ -137,6 +137,13 @@ Remaining:
    difficulty. **Without speculation** (decided 2026-12-03): collection runs 8-16 requests at once, where speculation
    adds little, and Gate S is not yet run; rows are greedy T=1 text, so the teacher output does not depend on it.
 3. Merge `23c4cb0` to `main`.
+4. **Difficulty-screened held-out set (owner requirement, 2026-12-03: required before any cloud use).** Every
+   held-out question must sit in the useful range: the base model solves it sometimes, not always or never. Sample the
+   base m350 at T=1 k times per candidate (k=4 first pass; 4 more on the survivors), keep those solved 1-7 of 8.
+   Candidates: the 4,708 v3 held-out questions plus fresh ones from sources **disjoint from the pilot pool** (so the
+   collected training rows stay clean). Cost at TP4 (881 tok/s, 828 tokens mean answer): ~1 GPU h per 1,000
+   candidates at k=4 → about 5-10 h, overnight, local (no cloud spend). Evaluation on it moves to pass rate over k
+   samples, paired by question. Design (Opus) in the planning session; the run fits before the AMD credit (~Dec 8).
 
 **Gate 2 (owner):** counts, drop rates, samples, probe baseline; the owner says it looks right.
 
@@ -165,7 +172,8 @@ Remaining:
    keptn's own code stays off GitHub; (d) keep `trainer/`, `loop_data/`, `cloud/`, `context/`, `plan.md` and plan
    records. History stays; no rewrite or force-push.
 
-**Gate 3 (owner, go/no-go):** one page — Gate 1, Gate S, M3 exit, Gate 2, rehearsal clean, cleanup done, ledger at $0.
+**Gate 3 (owner, go/no-go):** one page — Gate 1, Gate S, M3 exit, Gate 2, difficulty-screened held-out set (M4 step 4),
+rehearsal clean, cleanup done, ledger at $0.
 The owner approves the pilot rental.
 
 ## M6. Hy4 pilot (rented, $26-40, cap $50) → Gate 4
