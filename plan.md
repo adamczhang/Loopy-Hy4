@@ -9,7 +9,10 @@ has passed its gate, except where "runs alongside" says otherwise. All times and
 regression.
 **Budget:** up to $350 of rented GPU, staged; $50 per run, $100 for the pilot stage. Each rental needs the owner's OK.
 **Fixed choices:** loop layers 11-20 of 42 (coda corrections on 21-28), one MI300X 192 GB on DigitalOcean ($2.59/h),
-pilot = the first 150 steps of the 1,200-step run. **Base model: keptn's EXL3-V3 m350** (owner, 2026-12-03), trained and
+pilot = the first 150 steps of the 1,200-step run. **Engine (owner, 2026-12-03, later the same day):** unmodified stock Radiance v2.4.1 + keptn's plugin repo
+`codeberg.org/keptn42/radiance-exl3-oot` pinned at `exl3-2.4.1-r3.2` (cloned to `keptn/`, our loop on a local branch
+`hy4-loop/port-r3.2`). Code000's fork (`engine/`, loop at `de153052`) is retired to a read-only reference.
+**Base model: keptn's EXL3-V3 m350** (owner, 2026-12-03), trained and
 served natively: the frozen base and the T=1 teacher are the m350 file we serve (`keptn/hy4-flash-exl3`, pin revision
 `39c05295`), not Tencent's FP8 weights and no longer IQR-V4 u3 (`plan/hy4-serve-g0/out/mseries-*/REPORT.md`). Coding on Codex gpt-6.2-sol; research and reviews on Opus.
 **Machine rule:** one heavy or GPU job at a time, under the shared lane lock
@@ -60,6 +63,10 @@ served by it.
 **Gate 1 (owner):** u3 serves on the fork with the loop built in, and the λ=0 check is exact. **Passed 2026-12-03**
 (`de153052` on `hy4-loop/port-c9e93c74`): T=1 = stock and controls-T=1 = T=2 λ=0, bit for bit; 70 / 56 / 48 tok/s at
 T=1/2/3.
+
+**Then the engine moved to stock Radiance + keptn's plugin r3.2 (owner, 2026-12-03).** The loop is re-ported there
+(path A updated with the fork port's reviewed fixes) and Gate 1 is re-run on it, m350, TP2 on HIP 0+2. The fork
+results below remain the reference.
 
 **Then the base moved to m350 (owner, 2026-12-03).** The same build serves m350 with `exl3i` added to the YAML's
 kernels line; Gate 1 (b) passed on m350 (55.9 / 43.9 tok/s at T=1/2). Left: (a) loop-off vs stock on m350 (~15 min GPU).
