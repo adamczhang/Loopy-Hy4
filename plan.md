@@ -1,6 +1,6 @@
 # Hy4-flash loop adapter: critical path (M0-M10)
 
-Regenerated 2026-12-03, 10:30 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
+Regenerated 2026-12-03, 10:30 AM CT; status updated 11:10 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
 How we got here is in "History" at the end. Times and costs are estimates until measured.
 
 **Goal (owner, 2026-12-02):** learn the training stack; a quality gain on Hy4 is the bonus.
@@ -27,14 +27,14 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 
 ## Status at a glance
 
-| M | Milestone | Gate | Status (2026-12-03, 10:30 AM CT) |
+| M | Milestone | Gate | Status (2026-12-03, 11:10 AM CT) |
 |---|---|---|---|
 | M0 | Desk prep | — | **Done** (2026-12-02) |
 | M1 | Hy4 serves here with the loop (+ speculation) | Gate 1, Gate S | **Gate 1 passed** on stock + keptn r3.2 (9:38 AM); speculation with the loop being built (Gate S) |
 | M2 | Untrained loop test | — | **Done**; re-checked on the new engine (keep 11-20) |
 | M3 | First real training + m350 trainer base | M3 exit | **Mostly done**; layer-wise parity blocked on an out-of-memory bug (fix running); T=3 train check next |
-| M4 | Pilot data + held-out set | Gate 2 | **Running**: probe calibration on GPU now; collection (~2.5-3 h) next |
-| M5 | Cloud ready + cleanup | Gate 3 | Not started (owner steps any time) |
+| M4 | Pilot data + held-out set | Gate 2 | **Running**: v2 probe calibration on GPU (swapped families); TP4/TP2 speed test next; collection after Baseline 1 |
+| M5 | Cloud ready + cleanup | Gate 3 | **Running (owner steps)**: AMD Developer Cloud account made, $100 credit requested 2026-12-03 (answer ~Dec 8); cleanup deferred |
 | M6 | Hy4 pilot (rented) | Gate 4 | — |
 | M7 | Serve the trained adapter | — | Desk can start now (not started) |
 | M8 | Full training run (rented) | — | — |
@@ -46,14 +46,32 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 runs alongside. Calendar if nothing goes wrong: Gate 2 and Gate S in 1-2 days; M5 when the owner does the account
 steps; M6 one day; M7-M8 one to two weeks; M10 a week.
 
-## Baseline 1 (target ~3:30 PM CT, 2026-12-03): finish what is in flight, start nothing new, then stop and plan
+## Baseline 1 (target ~3:00 PM CT, 2026-12-03): finish what is in flight, start nothing new, then stop and plan
 
-In scope (already running or queued): Gate S (M1b driver fix → GPU run); M3 exit (parity fix → layer-wise parity →
-T=3 train check); M4 v2 probe calibration → TP4/TP2 speed test → collection of ~2,600 rows (Gate 2 material); merge
-the Triton/parity and M4 branches to `main`; commit the speculation branch locally in `keptn/`.
+Moved from 3:30 PM after the Hypervisor audit: the full serial GPU queue (with collection) ends ~4:30-5:30 PM, so
+**collection is cut from Baseline 1** and runs unattended after it (GPU-only, ~2.5-3 h; Gate 2 is the first item
+after planning). GPU order, one job at a time under the lock:
+
+| # | Job | Needs | Est. CT |
+|---|---|---|---|
+| 1 | v2 probe calibration (running) | — | ends ~11:15 AM |
+| 2 | TP4/TP2 speed test → pick collection config | — | ~11:15 AM-12:00 PM |
+| 3 | Gate S (speculation on vs off) | loop-spec-fix lands | ~12:00-12:45 PM |
+| 4 | M3 layer-wise parity + T=3 train check | parity-fix lands | ~12:45-2:00 PM |
+| 5 | Merges to `main`, keptn spec commit, Baseline 1 report | — | ~2:00-3:00 PM |
+| — | Collection (M4 step 2), after Baseline 1 | — | ~3:00-6:00 PM |
+
+If a fix lands late, its GPU job slides after the one that is ready; if neither fix is ready by noon, collection
+starts at noon instead and Baseline 1 stays ~3:00 PM with Gate S/parity reported as open.
 Deferred to the planning session: local m350 training steps, M7 desk work, M5 cleanup, M8 data options, drafter
-retuning, any new research. Deliverable: a one-page Baseline 1 report (what passed, numbers, what's open) and nothing
-left running on the GPUs.
+retuning, any new research. Deliverable: a one-page Baseline 1 report (what passed, numbers, what's open).
+
+## Where plan state lives
+
+`plan.md` (this file, git) is the source of truth. `plan/` holds briefs, `plan.json`/`plan.html`, reports and
+verdicts, committed as small text only (`plan/.gitignore`; logs, captures and data stay out). Backup: bare repos on
+BIG1, `/run/media/adam-zhang/BIG1/git/hy4-loop-adapter.git` (remote `big1`, all branches) and `keptn-hy4.git`
+(keptn's local `hy4-loop/*` branches; keptn upstream is never pushed). Push to `big1` after each plan commit.
 
 ## M0. Desk prep — done
 
@@ -112,8 +130,9 @@ M2's probes and BetterBench; driver `out/m4-prep/scripts/m4-gpu.sh` on stock + k
 Remaining:
 1. **Probe calibration** on m350 at T=1 (running): if the baseline is above 75%, swap saturated families, re-freeze.
    Measured: 60.9 tok/s at 1 client, 366.5 tok/s at 8 clients.
-2. **Collect ~2,600 kept rows** (~2.5-3 h, HIP 0+2); drop-rate stop rule by source and difficulty. With speculation
-   once Gate S shows spec-on = spec-off at T=1.
+2. **Collect ~2,600 kept rows** (~2.5-3 h at TP2, less if the TP4 test wins); drop-rate stop rule by source and
+   difficulty. **Without speculation** (decided 2026-12-03): collection runs 8-16 requests at once, where speculation
+   adds little, and Gate S is not yet run; rows are greedy T=1 text, so the teacher output does not depend on it.
 3. Merge `23c4cb0` to `main`.
 
 **Gate 2 (owner):** counts, drop rates, samples, probe baseline; the owner says it looks right.

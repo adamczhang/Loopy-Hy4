@@ -1,11 +1,11 @@
 {
  "title": "Hy4 loop adapter: M0-M10",
- "objective": "Baseline 1 by ~3:30 PM CT: finish what is in flight (Gate S, M3 exit, M4 calibration + collection, merges), start nothing new, then stop and plan. Full critical path: plan.md.",
+ "objective": "Baseline 1 by ~3:00 PM CT: finish what is in flight (M4 v2 calibration, TP speed test, Gate S, M3 exit, merges), start nothing new, then stop and plan. Collection runs after it, without speculation. Full critical path: plan.md.",
  "updated": "2026-12-03 10:50 AM",
  "criteria": [
   [
    "Baseline 1",
-   "Gate S run; M3 exit (parity + T=3 check); M4 v2 calibrated + ~2,600 rows; branches merged; GPUs idle; one-page report"
+   "M4 v2 calibrated + collection config picked; Gate S run; M3 exit (parity + T=3 check); branches merged; plan/ committed + BIG1 backup; one-page report. Collection (~2,600 rows) after, ~3-6 PM"
   ],
   [
    "Gate 1 (M1)",
@@ -406,6 +406,7 @@
   "10:35 AM: calibration 124/158 (math 45/48, reasoning 66/80, code 13/30); reweighted 84% > 75% → swap 6 saturated BBH families; refreeze + v2 calibration running. 1 vs 8 clients: 118/158 texts differ, only 4 correctness flips",
   "10:39 AM: loop-spec done (speculation with the loop, 8/8 CPU tests, i8 KV now refused); loop-spec-review (Opus) started",
   "10:47 AM: loop-spec-review: plugin diff sound, loop-off unchanged; 2 blockers in the Gate S driver → loop-spec-fix (Opus)",
-  "10:55 AM: owner asked for an interim Baseline 1 to stop and plan; scope = in-flight work only (plan.md)"
+  "10:55 AM: owner asked for an interim Baseline 1 to stop and plan; scope = in-flight work only (plan.md)",
+  "11:10 AM: Hypervisor audit (Adam-approved) acted on: plan/ small text committed (0eabb67, 1,109 files, 8 MB); BIG1 bare backups (hy4-loop-adapter.git all branches, keptn-hy4.git); plan.md drift fixed; Baseline 1 moved to ~3:00 PM, collection cut to after it, runs without speculation; hy4-serve-g0 marked archived (move at Baseline 1, scripts still sourced)"
  ]
 }
