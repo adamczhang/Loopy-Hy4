@@ -1,0 +1,130 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 5.482391595840454,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.181
+   ],
+   "agg_tps": 46.694949735847,
+   "sum_req_dec_tps": 48.103349198112994,
+   "decode_steps": 255.0,
+   "ms_step": 20.78857328377518,
+   "tok_per_step": 1.003921568627451,
+   "mono_ns": [
+    28915094901187,
+    28920577318387
+   ],
+   "all_decoding_s": [
+    0.1812136173248291,
+    5.4822998046875
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 1970,
+    "demotions": 1975,
+    "distinct_promoted": 1698,
+    "readmits": 1096,
+    "routed": 263631,
+    "routed_res": 255143,
+    "dispatches": 10496,
+    "refused": 256,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -528457728.0,
+    "flex_capacity": -8282112.0,
+    "starved_pool": 0,
+    "quarantined": 3948,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 0,
+    "link_ar_bytes": 0,
+    "link_h2d_bytes": 5898958848,
+    "link_d2h_bytes": 4889567232,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 25526919168,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -36.95953172445297,
+    "decode_tokens_per_second": 7.191963195800781,
+    "decode_step_seconds_best": -0.0008269669999999979,
+    "decode_step_seconds_recent": -7.457500000000034e-05,
+    "engine_steps_total": 256.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 255.0,
+    "engine_steps_ahead_total": 255.0,
+    "decode_rows_unspeculated_total": 255.0,
+    "engine_step_seconds_total": 5.477737084999999,
+    "engine_step_seconds_decode_total": 5.297701681,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.9678034828984452,
+   "routed_per_step": 1033.8470588235293,
+   "miss_units_per_step": 33.286274509803924
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1012,
+     "sha256": "190fa254caf2dd1360af90f1445fd93e50c4c6e9d7364c7eb52b6b67fb50109c",
+     "text": "Below is a **complete Python module** implementing a thread-safe **LRU cache with per-entry TTL expiry**, including type hints and docstrings, followed by a **pytest** test suite covering:\n\n- LRU eviction order\n- TTL expiry\n- Concurrent access\n\nYou can save the implementation as `lru_ttl_cache.py` and the tests as `test_lru_ttl_cache.py`.\n\n---\n\n## `lru_ttl_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n      - O(1) get / put / delete using OrderedDict\n      - Per-entry TTL (time-to-live) in seconds\n      - Expired entries are treated as missing and removed lazily\n      - Thread-safe via threading.RLock\n\n    Args:\n        capacity: Maximum number of entries. Must be > 0.\n        default_"
+    },
+    {
+     "gen": 256,
+     "chars": 1089,
+     "sha256": "2d4728402b9786230f69c7b19b9cfe440bc29009289d920415aaef486d754233",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s output semantics exactly, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- `i != j` (indices must differ, values may be equal)\n- duplicate pairs removed by value, not by index\n- first-seen output order preserved\n- pairs are emitted in the order their first occurrence is discovered by the original nested loops\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    out: List[Tuple[int, int]] = []\n    seen_pairs = set()\n\n    # value -> list of indices where that value occurs\n    positions = {}\n    for idx, value in enumerate(nums):\n        positions.setdefault(value, []).append(idx)\n\n    for i, a in enumerate(nums):\n        b = target - a\n        if b not in positions:\n            continue\n\n        for j in positions[b]:\n            if i == j:\n                continue\n\n            pair = (a, b)\n            if pair in seen_pairs:\n                continue\n\n            seen_pairs.add(pair)\n            out.append(pair)\n\n    return out\n```\n\n##"
+    },
+    {
+     "gen": 152,
+     "chars": 488,
+     "sha256": "91b4f76ef29a9609a8abba6bce967f5998be2e54b6b0d95938ec3f4478a5bb0f",
+     "text": "The bug is that `s` is not initialized before being used in the accumulation, and the loop runs one iteration too many (`i <= n` should be `i < n`), causing an out-of-bounds access of `a[n]`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) s += a[i];\n  return s;\n}\n```\n\nChanges made:\n1. Initialize `s` to `0` so accumulation starts from a known value.\n2. Change loop condition from `i <= n` to `i < n` to avoid reading past the end of the array."
+    },
+    {
+     "gen": 64,
+     "chars": 294,
+     "sha256": "30e721c4233dd5c0e2e58c17861c965e3aadcef09a73611f62aed44bb59fc983",
+     "text": "The provided code snippet is incomplete and cannot be compiled as-is. Below is a review of the visible code and a summary of its design.\n\n## Design summary\n\nThis code implements AVX/AVX-512 optimized kernels for a runtime-dispatched inference library. It is compiled once per ISA level via `AVX",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

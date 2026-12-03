@@ -1,0 +1,135 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 3.160468578338623,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.174
+   ],
+   "agg_tps": 81.0006471048583,
+   "sum_req_dec_tps": 85.39127024629278,
+   "decode_steps": 81.0,
+   "ms_step": 36.86733010374469,
+   "tok_per_step": 3.1604938271604937,
+   "mono_ns": [
+    29018313700170,
+    29021474171109
+   ],
+   "all_decoding_s": [
+    0.17411255836486816,
+    3.1603662967681885
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 2893,
+    "demotions": 2897,
+    "distinct_promoted": 2391,
+    "readmits": 1930,
+    "routed": 294217,
+    "routed_res": 284946,
+    "dispatches": 3362,
+    "refused": 82,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -393773056.0,
+    "flex_capacity": -14893056.0,
+    "starved_pool": 0,
+    "quarantined": 5794,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 1230,
+    "link_ar_bytes": 32747520,
+    "link_h2d_bytes": 8350663680,
+    "link_d2h_bytes": 7856667648,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 27398403072,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -55.71660327911377,
+    "decode_tokens_per_second": 22.51082992553711,
+    "decode_step_seconds_best": 0.035715028,
+    "decode_step_seconds_recent": 0.035715028,
+    "engine_steps_total": 82.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 81.0,
+    "engine_steps_ahead_total": 81.0,
+    "engine_step_seconds_total": 3.158575682,
+    "engine_step_seconds_decode_total": 2.9857167700000007,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 260.0,
+    "draft_tokens_total": 405.0,
+    "draft_accepted_total": 179.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_acceptance_ratio": -0.0034234225749969482,
+    "draft_position_acceptance_ratio": 0.15990642435496305,
+    "draft_position_reached_total": 241.0,
+    "draft_position_accepted_total": 179.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.9684892443332642,
+   "routed_per_step": 3632.3086419753085,
+   "miss_units_per_step": 114.45679012345678
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1001,
+     "sha256": "f8317c1dc51096821048beb3bf2d2cfc0a3c826e790b359601fd49074e53f594",
+     "text": "Below is a **complete Python module** implementing a thread-safe **LRU cache with per-entry TTL expiry**, including type hints and docstrings, followed by a **pytest** test suite covering:\n\n- LRU eviction order\n- TTL expiry\n- Concurrent access\n\nYou can save this as a single file (e.g. `lru_ttl_cache.py`) and run tests with:\n\n```bash\npytest lru_ttl_cache.py\n```\n\n---\n\n```python\n\"\"\"\nThread-safe LRU cache with per-entry TTL expiry.\n\nProvides:\n    - LRUCache: OrderedDict-backed LRU cache with TTL support\n    - pytest test suite (at bottom)\n\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with per-entry TTL expiry.\n\n    - ``get`` and ``put`` refresh an entry's recency.\n    - Expired entries are treated as missing and removed lazily on access."
+    },
+    {
+     "gen": 256,
+     "chars": 1000,
+     "sha256": "ddb4fe39c2fcfde2214c5cd18099aaa1c825a59e9998f7e90a683654c3bb2763",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s output semantics, including:\n\n- returning **ordered pairs** `(nums[i], nums[j])`\n- excluding `i == j` (indices, not values)\n- de-duplicating by **value pair**, keeping only one orientation: `(a, b)` where `(b, a)` is not already present\n- preserving the **order of first appearance** in the output\n\n```python\nfrom collections import defaultdict\n\n\ndef pairs_fast(nums, target):\n    out = []\n    seen_pairs = set()\n\n    # value -> list of indices where that value appears\n    positions = defaultdict(list)\n    for i, x in enumerate(nums):\n        positions[x].append(i)\n\n    for i, x in enumerate(nums):\n        y = target - x\n\n        if y not in positions:\n            continue\n\n        for j in positions[y]:\n            if i == j:\n                continue\n\n            a, b = x, y\n            key = (a, b) if (a, b) not in seen_pairs and (b, a) not in seen_pairs else (b, a)\n\n            if key in seen_pairs:\n                continue"
+    },
+    {
+     "gen": 152,
+     "chars": 490,
+     "sha256": "b635bd59224b9ea8bda3b846878beb55d1ff207f0b6b7eee03a64dcd08051eb5",
+     "text": "The bug is that `s` is not initialized before being used in the accumulation, and the loop runs one iteration too many (`i <= n` should be `i < n`), causing an out-of-bounds access of `a[n]`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) s += a[i];\n  return s;\n}\n```\n\nChanges made:\n1. Initialize `s` to `0` so accumulation starts from a defined value.\n2. Change loop condition from `i <= n` to `i < n` to avoid reading past the end of the array."
+    },
+    {
+     "gen": 64,
+     "chars": 252,
+     "sha256": "84984b9dc8181945700a60dc2b37cdeead241f57fa3e0ccd7258d10da8bab5f8",
+     "text": "The provided code snippet is incomplete and cannot be compiled as-is. Below is a review of the visible code and a summary of the design it implements.\n\n## Review / possible bugs and issues\n\n### 1. `decode_scaled` E4M3 fast path may not match `avx_fp8e4",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

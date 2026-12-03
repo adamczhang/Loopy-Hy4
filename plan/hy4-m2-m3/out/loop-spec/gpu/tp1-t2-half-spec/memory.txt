@@ -1,0 +1,4 @@
+-- before 11:49:37
+| ram used 7 avail 114
+bus 03 VRAM used 57 MiB of 32624
+bus 09 VRAM used 57 MiB of 32624

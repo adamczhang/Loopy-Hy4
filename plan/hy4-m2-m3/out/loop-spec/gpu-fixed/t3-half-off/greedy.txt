@@ -1,0 +1,20 @@
+--- 1 [stop, 24 tok]
+391 — Multiplying 17 by 23 means adding 17 to itself 23 times, which equals 391.
+--- 2 [stop, 9 tok]
+Lucy has 9 beads left.
+--- 3 [stop, 8 tok]
+Le train arrive à midi.
+--- 4 [length, 128 tok]
+The user wants a Python function named `reverse_words` that reverses the word order of a string using whitespace splitting.
+Requirements:
+- Function name: `reverse_words`
+- Reverses word order of a string
+- Uses whitespace splitting (so `str.split()` with no arguments, which splits on any whitespace)
+- Include no dependencies (just standard Python, no imports)
+- Return the reversed string (presumably, or print? Usually return).
+
+Let's think about the implementation:
+1. Take a string `s` as input.
+2. Split the string into words using `s.split()`. This splits on any
+--- 5 [stop, 19 tok]
+They weigh the same—both are one kilogram—though feathers take up far more space.

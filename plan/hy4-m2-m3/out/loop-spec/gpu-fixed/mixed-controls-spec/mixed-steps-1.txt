@@ -1,0 +1,4 @@
+I step 2 MIXED n_seq=4 n_tok=2038  [0] slot=0 q=6 ctx=42  [1] slot=1 q=1776 ctx=0  [2] slot=2 q=16 ctx=0  [3] slot=3 q=240 ctx=0
+I step 7 MIXED n_seq=4 n_tok=2040  [0] slot=0 q=6 ctx=72  [1] slot=1 q=178 ctx=1776  [2] slot=2 q=1600 ctx=16  [3] slot=3 q=256 ctx=240
+I step 14 MIXED n_seq=3 n_tok=1990  [0] slot=0 q=6 ctx=114  [1] slot=2 q=432 ctx=1616  [2] slot=3 q=1552 ctx=496
+I step 22 MIXED n_seq=3 n_tok=1859  [0] slot=0 q=6 ctx=162  [1] slot=2 q=1346 ctx=2048  [2] slot=3 q=507 ctx=2048

@@ -1,0 +1,135 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 2.3064498901367188,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.122
+   ],
+   "agg_tps": 110.99308989748967,
+   "sum_req_dec_tps": 116.7480450074008,
+   "decode_steps": 81.0,
+   "ms_step": 26.96531790274161,
+   "tok_per_step": 3.1604938271604937,
+   "mono_ns": [
+    27946839449657,
+    27949145902136
+   ],
+   "all_decoding_s": [
+    0.1221613883972168,
+    2.306352138519287
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 2977,
+    "demotions": 2966,
+    "distinct_promoted": 2507,
+    "readmits": 2085,
+    "routed": 199223,
+    "routed_res": 190021,
+    "dispatches": 3362,
+    "refused": 82,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -264503296.0,
+    "flex_capacity": -4325376.0,
+    "starved_pool": 0,
+    "quarantined": 5944,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 1230,
+    "link_ar_bytes": 32747520,
+    "link_h2d_bytes": 8650137600,
+    "link_d2h_bytes": 8475982848,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 26950040064,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -58.37644290924072,
+    "decode_tokens_per_second": 41.91431427001953,
+    "decode_step_seconds_best": 0.02688586,
+    "decode_step_seconds_recent": 0.028197357,
+    "engine_steps_total": 82.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 81.0,
+    "engine_steps_ahead_total": 79.0,
+    "engine_step_seconds_total": 2.3088450540000007,
+    "engine_step_seconds_decode_total": 2.1845213250000004,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 256.0,
+    "draft_tokens_total": 405.0,
+    "draft_accepted_total": 175.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_acceptance_ratio": 0.08376067876815796,
+    "draft_position_acceptance_ratio": 0.13044585358144722,
+    "draft_position_reached_total": 243.0,
+    "draft_position_accepted_total": 175.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.953810554002299,
+   "routed_per_step": 2459.543209876543,
+   "miss_units_per_step": 113.60493827160494
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1055,
+     "sha256": "71ee8ccf7a7d349c56fd3fc3edfe13920cb45f22223ab65283ce9ca0b4c2068a",
+     "text": "Below is a complete Python module implementing an LRU cache with:\n\n- `get` / `put`\n- per-entry TTL expiry\n- thread safety via `threading.RLock`\n- type hints and docstrings\n- pytest tests covering eviction order, expiry, and concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\n\"\"\"\nThread-safe LRU cache with per-entry TTL expiration.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe least-recently-used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get/put using OrderedDict\n        - Per-entry TTL expiration checked on access\n        - Thread-safe operations using an RLock\n        - Explicit capacity bound with LRU eviction\n\n    Notes:\n        - Expired entries are removed lazily on access.\n        - A TTL of ``None`` means the entry never expires.\n        - TTL is measured from the time"
+    },
+    {
+     "gen": 256,
+     "chars": 1027,
+     "sha256": "d5a499630466d1cc0d0e04cb50645b539a8a124cf4cdb7f054df0c8a1a9d1621",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including ordering and duplicate handling.\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    out: List[Tuple[int, int]] = []\n    seen_values = set()\n    emitted_pairs = set()\n\n    for x in nums:\n        y = target - x\n\n        if y in seen_values:\n            pair = (y, x)\n            if pair not in emitted_pairs:\n                emitted_pairs.add(pair)\n                out.append(pair)\n\n        seen_values.add(x)\n\n    return out\n```\n\n## Why this preserves the original semantics\n\nThe original function:\n\n```python\ndef pairs(nums, target):\n    out = []\n    for i in range(len(nums)):\n        for j in range(len(nums)):\n            if i != j and nums[i] + nums[j] == target and (nums[j], nums[i]) not in out:\n                out.append((nums[i], nums[j]))\n    return out\n```\n\nhas these important behaviors:\n\n1. It iterates `i` from left to right.\n2. For each"
+    },
+    {
+     "gen": 109,
+     "chars": 300,
+     "sha256": "eb420f92a3fd32bdb74e4206a27b8b17cbf2f6b37884bdbb2a2dcea3c2ed33f6",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used.\n2. The loop goes up to `i <= n`, but valid indices are `0` to `n - 1`, so it reads out of bounds.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 223,
+     "sha256": "e339b3463ddad67f5d56097815ffce2fe21594376605414cdb47c5ed30eee355",
+     "text": "The provided code snippet is incomplete: `avx_attn.cpp` is cut off mid-function (`const int64_t i0 = qb * QB, i1 = (i0 + QB <`). Because of that, I can only review the visible code and summarize the visible design. I cannot",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

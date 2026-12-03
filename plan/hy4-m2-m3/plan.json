@@ -154,18 +154,18 @@
     },
     {
      "name": "Gate 1 · TP4",
-     "state": "pending",
-     "note": "~12:30 PM"
+     "state": "running",
+     "note": "since 11:50"
     },
     {
      "name": "Gate S · TP2",
-     "state": "running",
-     "note": "11/16, 0 fails"
+     "state": "failed",
+     "note": "(A) pass, (B) fail: 2 clear flips; TP1 no-fit"
     },
     {
      "name": "Gate S · TP4",
-     "state": "pending",
-     "note": "~12:30 PM"
+     "state": "running",
+     "note": "since 11:50"
     }
    ]
   },
@@ -497,6 +497,8 @@
   "11:31 AM: Adam: every held-out question in the useful range (solved sometimes) is required before cloud use → M4 step 4 + Gate 3 criterion; design in planning session, overnight local run",
   "11:32 AM: parity-review: commit (0 blockers, S1 ~3-line fix); layers 0-1 = gate limit too tight (dense MLP / first MoE+Engram layer, engine floor 0), not a mismatch. Committed f6ee293, pushed; parity-iso (Opus) started",
   "11:38 AM: Adam: real-world use is TP2 and TP4; favor TP4 for dev/testing. tp4-gates (Opus) building TP4 Gate 1 + Gate S drivers; memory and brief-common updated",
-  "11:44 AM: tp4-gates done: one TP4 driver for Gate 1 + Gate S (~25 min, 19 starts), dry checks pass. Found spec-metrics delta bug (labelled counters read as 0) → TP2 Gate S (B) would fail falsely; PM re-derives TP2 offline into gpu-fixed/ (raw counters saved). TP4 run queued after TP2"
+  "11:44 AM: tp4-gates done: one TP4 driver for Gate 1 + Gate S (~25 min, 19 starts), dry checks pass. Found spec-metrics delta bug (labelled counters read as 0) → TP2 Gate S (B) would fail falsely; PM re-derives TP2 offline into gpu-fixed/ (raw counters saved). TP4 run queued after TP2",
+  "11:50 AM: Gate S TP2 done (rescored): (A) PASS, (B) FAIL — T=2 g0-1 clear flip @token 1 (0.90, stock same), T=3 greedy-1 @57 (0.90), ngram fail, 1/41 refeed miss; loop acceptance ~0.20 vs stock 0.44; TP1 no-fit on 32 GB",
+  "11:50 AM: host RAM: m350 = experts 61 GiB + Engram tables 60 GiB (4×15 GiB); TP2 server 93 GB locked anon RAM, nothing file-mapped. TP4 gates running (mem logged); gates-diag + hostram (Opus, desk) started"
  ]
 }

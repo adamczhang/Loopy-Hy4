@@ -1,1 +1,1 @@
-case t3-half-off (parity gshort glong)
+done
