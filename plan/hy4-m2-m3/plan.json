@@ -170,7 +170,7 @@
     {
      "name": "Gate S · TP4",
      "state": "partial",
-     "note": "(A) pass; v2 follow-up running"
+     "note": "rollback exact T=2+T=3; drift/refeed over tolerance (small samples)"
     }
    ]
   },
@@ -509,6 +509,7 @@
   "11:55 AM: gates-diag: Gate S (B) fails on the rule, not a defect — flips come from batch shape (1-row decode vs 6-row verify); stock fails its own rule (shift p99 1.07 nats, loop 0.91/0.82); T=2 spec vs sabotage bit-identical everywhere; like-for-like acceptance 0.44 stock vs 0.42/0.40 loop. Gap: no T=3 sabotage case. gates-v2 (Opus) building follow-up (~10 min TP4) + revised verdict for owner OK",
   "12:10 PM: Adam adopted Gate S rule v2. TP2 today: rollback T=2 PASS (1,362 positions bit-identical over 19,790 rejected drafts), drift PASS (loop 0.57-0.88 of stock) → INCOMPLETE until follow-ups. Queued after TP4 gates: followup TP4 (~10 min) → followup TP2 (~10) → engram-disk check (~15-20)",
   "12:13 PM: TP4 gates done 12:13 (0 failed steps): GATE 1 TP4 (a) PASS (b) PASS, determinism identical, R3 yes; Gate S TP4 (A) PASS, (B) v1 fail as at TP2 → v2 follow-ups now. Peak server RSS 103 GiB, min free RAM 10.4 GiB",
-  "12:20 PM: parity-iso done, committed f555f0c (pushed): S1 fixed + test; isolation harness; 111 CPU tests pass. Layer 0 cause: keptn's dense MLP quantises its input to int8 (trainer bf16); emulating it cuts error 0.0135→0.0048. Open: emulate int8 in the trainer vs per-layer int8 floor (decide at Baseline 1). GPU check (~10 min, HIP 0) queued after engram-disk"
+  "12:20 PM: parity-iso done, committed f555f0c (pushed): S1 fixed + test; isolation harness; 111 CPU tests pass. Layer 0 cause: keptn's dense MLP quantises its input to int8 (trainer bf16); emulating it cuts error 0.0135→0.0048. Open: emulate int8 in the trainer vs per-layer int8 floor (decide at Baseline 1). GPU check (~10 min, HIP 0) queued after engram-disk",
+  "12:20 PM: Gate S v2 TP4: ROLLBACK PASS at T=2 (1,353 positions) and T=3 (1,307; 12,970 rejected drafts) — rollback exact. DRIFT FAIL: loop/stock T=2 p99 x1.22, T=3 p90 x1.13 max x1.20 (n=298-611; at TP2 it was x0.57-0.88). REFEED FAIL: 2 misses (0.668 short, 0.065 long at token 1). LONG/DET/DRIVER pass. TP2 follow-up running"
  ]
 }
