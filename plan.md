@@ -118,6 +118,10 @@ Remaining:
 2. Agents: read-only token test, delete-permission check, persistent watchdog, budget ledger in `state/`. The pilot
    downloads m350 from Hugging Face at the pinned revision (no upload).
 3. Rehearsal on the cheapest droplet (~$0.05): launch, watchdog, kill switch, teardown, nothing left billing.
+   AMD credit facts (credits research, 2026-12-03, `plan/hy4-m2-m3/out/cloud-credits/REPORT.md`): $100, MI300X only
+   (not storage); a powered-off droplet still bills, so teardown always **destroys**; the card on file is charged
+   automatically once the credit is used up, so the ledger and watchdog stop rules still apply; approval 2-3 business
+   days; after the pilot, request AMD's "additional credits" for M8.
 4. **Cleanup after the engine move** (Opus, desk; starts once M3 and M4 are merged): archive `plan/hy4-serve-g0` and
    finished parts of `plan/hy4-m2-m3`; drop superseded briefs; sweep docs, configs and scripts for the fork, `de153052`,
    u3 and Codex; remove dead worktrees and branches; update vault notes and memory. **Deletes need the owner's OK on a
