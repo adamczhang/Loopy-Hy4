@@ -46,7 +46,7 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 
 1. **Engine move (M1 redo).** Port the loop onto keptn's r3.2 (running, Opus) → Opus review → build → **Gate 1 on stock
    + r3.2**, m350, TP2 on HIP 0+2: loop off = stock plugin, controls-T=1 = T=2 λ=0 bit for bit, determinism at λ>0
-   and T=3. ~1 h GPU. Also a quick check that stock + keptn agrees with the fork on m350 outputs (reference only).
+   and T=3. ~1 h GPU. Speed is reported next to the fork's recorded m350 numbers (55.9 / 43.9 tok/s); no fork re-run.
 2. **M2 re-check** on the new engine: baseline + 11-20 at λ 0.5 and 1.0 on the M2 probe set. ~40 min GPU.
 3. **Resume M3** (Opus): finish the Qwen smoke train (HIP 0 or 2); re-point the Triton/parity work to the new engine
    (Radiance taps and the decode-dump tool from stock Radiance + keptn's `exl3i`), review-fix leftovers, commit; then
