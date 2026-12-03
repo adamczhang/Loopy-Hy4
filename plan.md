@@ -33,7 +33,7 @@ gates are Adam reading a one-page summary and saying go. Baseline 1 is a stoppin
 | Gate | Plain question | Checked by | Unlocks | Status |
 |---|---|---|---|---|
 | **Gate 1** | Does our loop code leave the model unchanged when it is off, and behave exactly as designed when on? (bit-for-bit) | machine, GPU | all GPU work with the loop | **Passed at TP2** 9:38 AM; TP4 run due ~12:30 PM |
-| **Gate S** | With speculative decoding on, does the loop give the same answers as with it off? | machine, GPU | cloud work (required before Gate 3) | TP2 **running** (9/16 cases, no failures); TP4 run due ~12:30 PM |
+| **Gate S** | With speculative decoding on, is the loop exact? Rule v2 (Adam, 2026-12-03): good guesses vs all-wrong guesses bit-identical at T=2 and T=3 (rollback exact), and spec on/off drift no worse than stock's +10% | machine, GPU | cloud work (required before Gate 3) | TP2: rollback T=2 + drift pass; T=3 rollback + refeed follow-ups queued; TP4 running |
 | **M3 exit** | Does the trainer's copy of the model compute what the serving engine computes, layer by layer, and does a T=3 training step fit one card? | machine, GPU | training on the cloud | T=3 step **passed**; layer parity: layers 0-1 under check (limit looks too strict) |
 | **Gate 2** | Is the pilot training data right? (row counts, drop rates, samples, held-out baseline) | **Adam** | renting for the pilot | after collection (~4:30 PM) and the planning session |
 | **Gate 3** | Is everything ready to rent? (Gates 1, S, M3 exit, 2, the difficulty-screened held-out set, a $0.05 cloud rehearsal, cleanup, $0 spent) | **Adam**, go/no-go | the pilot rental (M6, $50 cap) | not yet; AMD credit ~Dec 8 |

@@ -1,0 +1,135 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 1.281402349472046,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.053
+   ],
+   "agg_tps": 199.78112269380125,
+   "sum_req_dec_tps": 207.59077301467025,
+   "decode_steps": 77.0,
+   "ms_step": 15.95296488179789,
+   "tok_per_step": 3.324675324675325,
+   "mono_ns": [
+    29874455908981,
+    29875737315171
+   ],
+   "all_decoding_s": [
+    0.052956581115722656,
+    1.2813348770141602
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 0,
+    "demotions": 0,
+    "distinct_promoted": 0,
+    "readmits": 0,
+    "routed": 0,
+    "routed_res": 0,
+    "dispatches": 0,
+    "refused": 0,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": 0.0,
+    "flex_capacity": 0.0,
+    "starved_pool": 0,
+    "quarantined": 0,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 1269,
+    "link_ar_bytes": 69224448,
+    "link_h2d_bytes": 0,
+    "link_d2h_bytes": 0,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 0,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -119.25030517578125,
+    "decode_tokens_per_second": 51.44657897949219,
+    "decode_step_seconds_best": 0.01562248,
+    "decode_step_seconds_recent": 0.015811715,
+    "engine_steps_total": 78.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 77.0,
+    "engine_steps_ahead_total": 77.0,
+    "engine_step_seconds_total": 1.2660900069999999,
+    "engine_step_seconds_decode_total": 1.2120183450000002,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 252.0,
+    "draft_tokens_total": 385.0,
+    "draft_accepted_total": 175.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_acceptance_ratio": 0.09160739183425903,
+    "draft_position_acceptance_ratio": 0.12354013932961294,
+    "draft_position_reached_total": 240.0,
+    "draft_position_accepted_total": 175.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.0,
+   "routed_per_step": 0.0,
+   "miss_units_per_step": 0.0
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1061,
+     "sha256": "808b529e7d4b6a0fd81e9d5cd264c0cce351d020b73029ca6a71dc54359e6569",
+     "text": "Below is a complete Python module implementing an LRU cache with:\n\n- `get` / `put`\n- per-entry TTL expiry\n- thread safety via `threading.RLock`\n- type hints and docstrings\n- pytest tests covering eviction order, expiry, and concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\n\"\"\"\nThread-safe LRU cache with per-entry TTL expiration.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe least-recently-used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get and put operations.\n        - Entries expire individually based on their TTL.\n        - Expired entries are removed lazily on access and during capacity eviction.\n        - All public methods are protected by a re-entrant lock.\n\n    Args:\n        capacity: Maximum number of entries the cache can hold. Must be > 0.\n\n    Raises:\n        ValueError"
+    },
+    {
+     "gen": 256,
+     "chars": 1069,
+     "sha256": "c6a1c8f8057feb8101fb4b232c72c7b6ce010af54b3bb38aa6f72f7ece12fdb1",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- requiring `i != j`, so two distinct indices\n- excluding duplicate reversed pairs like `(b, a)` when `(a, b)` is already present\n- preserving the original insertion order of first occurrence\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    out: List[Tuple[int, int]] = []\n    seen: set[Tuple[int, int]] = set()\n\n    # value -> one previously seen index\n    # We only need one index per value to prove i != j.\n    index_by_value: dict[int, int] = {}\n\n    for j, y in enumerate(nums):\n        x = target - y\n\n        if x in index_by_value:\n            i = index_by_value[x]\n\n            # Original requires i != j.\n            if i != j:\n                pair = (x, y)\n                reverse = (y, x)\n\n                # Original suppresses reversed duplicates.\n                if pair not in seen and reverse not in seen:\n                    out.append"
+    },
+    {
+     "gen": 108,
+     "chars": 300,
+     "sha256": "eb420f92a3fd32bdb74e4206a27b8b17cbf2f6b37884bdbb2a2dcea3c2ed33f6",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used.\n2. The loop goes up to `i <= n`, but valid indices are `0` to `n - 1`, so it reads out of bounds.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 205,
+     "sha256": "bc42f1057d9b2d6f9d5f4bf07aa56347006b417d064b2e2d528e4e20a209fca5",
+     "text": "The provided code snippet is incomplete: `avx_attn.cpp` cuts off mid-expression at:\n\n```cpp\nconst int64_t i0 = qb * QB, i1 = (i0 + QB <\n```\n\nSo I can only review the visible portion. I\u2019ll separate concrete",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+--- 1 [stop, 24 tok]
+391 — Multiplying 17 by 23 means adding 17 to itself 23 times, which equals 391.
+--- 2 [stop, 9 tok]
+Lucy has 9 beads left.
+--- 3 [stop, 8 tok]
+Le train arrive à midi.
+--- 4 [stop, 75 tok]
+```python
+def reverse_words(text):
+    """
+    Reverse the word order of a string using whitespace splitting.
+    
+    Args:
+        text (str): The input string.
+    
+    Returns:
+        str: A string with words in reverse order, separated by single spaces.
+    """
+    return ' '.join(text.split()[::-1])
+```
+--- 5 [stop, 19 tok]
+They weigh the same—both are one kilogram—though feathers take up far more space.

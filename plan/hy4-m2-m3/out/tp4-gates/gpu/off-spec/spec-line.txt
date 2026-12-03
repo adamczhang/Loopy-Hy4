@@ -1,0 +1,1 @@
+I speculation: 'dfly2' proposes 5 token(s) in ONE block pass over 6 row(s) (mask id 120009, window 1); prompt lookup fills in for any sequence it declines

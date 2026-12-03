@@ -1,0 +1,25 @@
+# engram-disk (2026-12-03): copy of keptn-port/scripts/tp2-m350-nospec.yaml, with ngram-placement disk=DIR only (the TP2 host pool holds 24.5 GiB of experts; kept at 26000)
+# The only differences from the copied file are the lines this header names; check.sh verifies that with diff.
+# hy4-loop: stock Radiance v2.4.1 + keptn r3.2 port, m350 at TP2 (HIP 0+2), no speculation.
+# Base: radiance-exl3-oot/runs/m350-tune/base.yaml (stock + r1, READY and served on 2026-12-01) with
+# speculation off (the loop graph refuses it), port 18381 and no tp-wire (a wht6 start stopped once).
+# Kernels: libr4d_hy4flash,libavx,exl3i
+# Run with RADIANCE_HY4_ENGRAM_EPS=f32 and RADIANCE_HOME=<keptn>/.home (port) or .home-stock (pristine r3.2).
+server:
+  host: 127.0.0.1
+  port: 18381
+  kernels: "libr4d_hy4flash,libavx,exl3i"
+models:
+  hy4-flash:
+    model: /run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad
+    tp: 2
+    num-speculative-tokens: 0
+    max-model-len: 32768
+    ngram-placement: disk=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram
+    max-num-batched-tokens: 2048
+    max-num-seqs: 8
+    kv-cache-dtype: bf16
+    expert-pin-top: 0.62
+    host-pool-mib: 26000
+    override-chat-template: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/examples/hy4-chat-template.jinja
+    mm-max-patches: 0

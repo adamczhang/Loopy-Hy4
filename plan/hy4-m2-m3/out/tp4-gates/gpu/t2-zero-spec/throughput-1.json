@@ -1,0 +1,9 @@
+{
+ "clients": 1,
+ "secs": 1.44,
+ "completion_tokens": 128,
+ "aggregate_tok_s": 88.83,
+ "per_request_decode_tok_s": [
+  91.24630105277785
+ ]
+}

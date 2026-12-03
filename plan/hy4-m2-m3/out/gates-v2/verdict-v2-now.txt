@@ -1,0 +1,35 @@
+# verdict-v2.py on the artifacts present at 2026-12-03 11:59 (TP4 Gate S still running; no follow-up run yet)
+== Gate S v2 TP2: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/loop-spec/gpu-fixed
+(A)       TP2: PASS    off-spec 4/4,5/5; t1-spec 4/4,5/5; t1-controls-spec 4/4,5/5; t2-zero-spec 4/4,5/5; loop line present
+ROLLBACK  TP2: NOT RUN T=2: PASS (10/10 prompts, 1362 positions identical; storm 19790 drafts acc 0.0)
+                        T=3: NOT RUN (t3-half-sabotage greedy NOT RUN; storm NOT RUN)
+                        stock control (informational): PASS 10/10 prompts, 1343 positions identical
+DRIFT     TP2: PASS    stock n=574 p90 0.505 p99 1.071 max 2.284; tolerance 10% | T=2 n=406 p90 0.443 p99 0.907 max 1.610 (x0.88/x0.85/x0.71) | T=3 n=347 p90 0.417 p99 0.820 max 1.299 (x0.83/x0.77/x0.57)
+REFEED    TP2: NOT RUN stock-spec short refeed NOT RUN (the follow-up's stock-spec-fu runs it)
+                        t2-half-spec short NOT RUN (stock-spec)
+                        t2-half-spec long NOT RUN (tie)
+                        t3-half-spec short NOT RUN (stock-spec)
+                        t3-half-spec long NOT RUN (tie)
+                        (info) t2-half-ngram short NOT RUN (stock-spec)
+                        (info) t2-half-ngram long NOT RUN (tie)
+LONG      TP2: NOT RUN stock-spec 830 drafts; stock-sabotage 2550 drafts; t2-half-spec 815 drafts; t3-half-spec 860 drafts; t2-half-sabotage 2550 drafts; t3-half-sabotage NOT RUN; acc tput t2-half-spec 0.197 vs stock 0.191; acc tput t3-half-spec 0.223 vs stock 0.191; acc long t2-half-spec 0.428 vs stock 0.419; acc long t3-half-spec 0.397 vs stock 0.419
+DET       TP2: PASS    stock-spec identical; t2-half-spec identical; t3-half-spec identical
+DRIVER    TP2: PASS    required-case failures none; other (not gating) ['mixed-controls-spec:mixed', 'mixed-t2-half-spec:mixed', 'tp1-t2-half-spec:start']
+(info)    TP2: t2-half-ngram has no greedy-long (no glong)
+SPEC GATE v2 TP2: (A) PASS  ROLLBACK NOT RUN  DRIFT PASS  REFEED NOT RUN  LONG NOT RUN  DET PASS  DRIVER PASS  => INCOMPLETE
+== Gate S v2 TP4: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/tp4-gates/gpu
+(A)       TP4: NOT RUN off-spec 4/4,5/5; t1-spec NOT RUN; t1-controls-spec NOT RUN; t2-zero-spec NOT RUN; loop line NOT RUN
+ROLLBACK  TP4: NOT RUN T=2: NOT RUN (t2-half-spec greedy NOT RUN; storm NOT RUN)
+                        T=3: NOT RUN (t3-half-spec greedy NOT RUN; storm NOT RUN)
+                        stock control (informational): NOT RUN stock-sabotage greedy NOT RUN
+DRIFT     TP4: NOT RUN stock n=611 p90 0.461 p99 0.990 max 1.627; tolerance 10% | T=2 NOT RUN | T=3 NOT RUN
+REFEED    TP4: NOT RUN stock-spec short refeed NOT RUN (the follow-up's stock-spec-fu runs it)
+                        t2-half-spec short NOT RUN (t2-half-spec, stock-spec, t1-controls-spec)
+                        t2-half-spec long NOT RUN (t2-half-spec, t1-controls-spec)
+                        t3-half-spec short NOT RUN (t3-half-spec, stock-spec, t1-controls-spec)
+                        t3-half-spec long NOT RUN (t3-half-spec, t1-controls-spec)
+LONG      TP4: NOT RUN stock-spec 915 drafts; stock-sabotage NOT RUN; t2-half-spec NOT RUN; t3-half-spec NOT RUN; t2-half-sabotage NOT RUN; t3-half-sabotage NOT RUN; acc tput t2-half-spec NOT RUN; acc tput t3-half-spec NOT RUN; acc long t2-half-spec NOT RUN; acc long t3-half-spec NOT RUN
+DET       TP4: NOT RUN stock-spec identical; t2-half-spec NOT RUN; t3-half-spec NOT RUN
+DRIVER    TP4: PASS    required-case failures none; other (not gating) none
+(info)    TP4: t2-half-ngram not run
+SPEC GATE v2 TP4: (A) NOT RUN  ROLLBACK NOT RUN  DRIFT NOT RUN  REFEED NOT RUN  LONG NOT RUN  DET NOT RUN  DRIVER PASS  => INCOMPLETE

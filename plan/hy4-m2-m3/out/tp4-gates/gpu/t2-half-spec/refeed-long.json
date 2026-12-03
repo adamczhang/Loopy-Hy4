@@ -1,0 +1,116 @@
+{
+ "summary": {
+  "set": "long",
+  "checks": 10,
+  "agree": 9,
+  "misses": [
+   {
+    "case": "arrival5.7K",
+    "prompt_tokens": 7737,
+    "gen": 256,
+    "k": 1,
+    "want": 30461,
+    "got": 4308,
+    "agree": false,
+    "margin_clean": 0.05097198486328125,
+    "margin_gen": 0.06466299295425415,
+    "lower_bound": false
+   }
+  ]
+ },
+ "rows": [
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 1,
+   "want": 30461,
+   "got": 4308,
+   "agree": false,
+   "margin_clean": 0.05097198486328125,
+   "margin_gen": 0.06466299295425415,
+   "lower_bound": false
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 64,
+   "want": 16123,
+   "got": 16123,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 128,
+   "want": 23,
+   "got": 23,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 200,
+   "want": 4612,
+   "got": 4612,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 255,
+   "want": 13,
+   "got": 13,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 1,
+   "want": 341,
+   "got": 341,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 64,
+   "want": 766,
+   "got": 766,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 128,
+   "want": 81,
+   "got": 81,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 200,
+   "want": 9762,
+   "got": 9762,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 255,
+   "want": 9762,
+   "got": 9762,
+   "agree": true
+  }
+ ]
+}

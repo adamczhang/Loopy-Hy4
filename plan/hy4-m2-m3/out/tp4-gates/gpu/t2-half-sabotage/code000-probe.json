@@ -1,0 +1,130 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 4.937597751617432,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.069
+   ],
+   "agg_tps": 51.84707480801588,
+   "sum_req_dec_tps": 52.38236457446252,
+   "decode_steps": 256.0,
+   "ms_step": 19.015822559595108,
+   "tok_per_step": 1.0,
+   "mono_ns": [
+    30294819375635,
+    30299756976808
+   ],
+   "all_decoding_s": [
+    0.06944608688354492,
+    4.937496662139893
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 0,
+    "demotions": 0,
+    "distinct_promoted": 0,
+    "readmits": 0,
+    "routed": 0,
+    "routed_res": 0,
+    "dispatches": 0,
+    "refused": 0,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": 0.0,
+    "flex_capacity": 0.0,
+    "starved_pool": 0,
+    "quarantined": 0,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 3944,
+    "link_ar_bytes": 148881408,
+    "link_h2d_bytes": 0,
+    "link_d2h_bytes": 0,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 0,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -49.32763189077377,
+    "decode_tokens_per_second": 2.983165740966797,
+    "decode_step_seconds_recent": 0.0003130149999999998,
+    "engine_steps_total": 257.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 256.0,
+    "engine_steps_ahead_total": 250.0,
+    "engine_step_seconds_total": 4.955806403,
+    "engine_step_seconds_decode_total": 4.885079438,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 256.0,
+    "draft_tokens_total": 1280.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_position_reached_total": 256.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.0,
+   "routed_per_step": 0.0,
+   "miss_units_per_step": 0.0
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1001,
+     "sha256": "de66cc3a6b3019cbe6f677a54254911d6193884fe8a96db0b8a6bf6635eba92a",
+     "text": "Below is a **complete Python module** implementing a thread-safe `LRUCache` with:\n\n- `get` / `put`\n- per-entry TTL expiry\n- LRU eviction\n- `threading.RLock` based thread safety\n- type hints and docstrings\n\nFollowed by a **pytest test suite** covering:\n\n- eviction order\n- TTL expiry\n- concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get / put / eviction using OrderedDict.\n        - Per-entry TTL (time-to-live) in seconds.\n        - Expired entries are treated as missing and removed lazily on access.\n        - Thread-safe via an RLock.\n\n    Notes:\n        - ``ttl`` is evaluated at insertion time and applies to that entry"
+    },
+    {
+     "gen": 256,
+     "chars": 1013,
+     "sha256": "f29ebf61999551e5bc9f8843ec6504f41150086ff07df86764b2afafa9b6488f",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- `i != j` (indices must differ, values may be equal)\n- duplicate pairs removed by value, not by index\n- first-seen output order preserved\n- no sorting of the output\n\n```python\ndef pairs_fast(nums, target):\n    out = []\n    seen_pairs = set()\n    counts = {}\n\n    for i, x in enumerate(nums):\n        y = target - x\n\n        if y in counts:\n            pair = (x, y)\n            if pair not in seen_pairs:\n                seen_pairs.add(pair)\n                out.append(pair)\n\n        counts[x] = counts.get(x, 0) + 1\n\n    return out\n```\n\n## Why this is O(n)\n\nThe original checks every ordered pair of indices, so it is `O(n^2)`.\n\nThe optimized version makes one pass over `nums`. For each value `x`, it computes the needed complement `y = target - x` and checks whether such a value has appeared earlier using a hash map.\n\nUsing only earlier values is enough because:\n\n- If `"
+    },
+    {
+     "gen": 132,
+     "chars": 389,
+     "sha256": "093c2cd2c1c34dc2c116ee09b6a7080a17951a297b55afaffabb701dbd925643",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used in `s += a[i]`, so it starts with an indeterminate value.\n2. The loop uses `i <= n`, which reads `a[n]` out of bounds. For an array of `n` elements, valid indices are `0` through `n - 1`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 256,
+     "sha256": "59ecdfff1b8662a6e4a6d1946c8e1d6753acd1e7ddc18e4a2ab0e72b9488342c",
+     "text": "The snippet is truncated in the middle of `attn_paged_prefill`, so the review is necessarily partial. I\u2019ll separate concrete bugs/risks visible in the shown code from design summary.\n\n## Review / bugs and issues\n\n### 1. `decode_scaled`: E4M3 decode appears",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}
