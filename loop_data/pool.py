@@ -4,15 +4,24 @@ import json
 import re
 import shutil
 import unicodedata
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 from urllib.request import urlopen
 
-from .jsonl import atomic_file, read_rows, write_rows
+from .jsonl import atomic_file, read_rows, sha256_file, write_rows
 
 SPLITS = ("train", "heldout", "probe")
 DIRECT_PERCENT = 50
+ORDER_SALT = "hy4-m4-pool-order-v2:"
+# Quota selection uses its own salt: selecting and ordering by the same hash puts the scarce bucket at the tail.
+SELECT_SALT = "hy4-m4-pool-select-v3:"
+PILOT_MIX = {"math": 40, "code": 25, "science": 15, "chat": 20}
+IO_HEADING = re.compile(
+    r"(?im)^\s*(?:#{1,6}\s*|[-=]{2,}\s*)?(?:\*\*|__)?(?:input(?: format| specification)?|"
+    r"output(?: format| specification)?|constraints|(?:sample )?examples?(?: \d+)?)[.:]?(?:\*\*|__)?[.:]?(?:\s*[-=]{2,})?[ \t]*(?:\n|$)"
+)
 CHOICE_START = re.compile(r"\s+(?:\(?[A-H]\)|[A-H][.:])\s+")
 
 
@@ -59,7 +68,7 @@ SOURCES = {
     ),),
 }
 QUOTAS = {
-    "pilot": dict(math=8_000, code=1_000, science=5_000, chat=2_000),
+    "pilot": dict(math=10_000, code=6_000, science=4_000, chat=5_000),
     "full": dict(math=35_000, code=1_025, science=7_500, chat=9_500),
 }
 
@@ -106,8 +115,27 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def problem_url(url):
+    if not url:
+        return None
+    parsed = urlsplit(url)
+    host = parsed.netloc.casefold().removeprefix("www.")
+    path = parsed.path.rstrip("/")
+    if host == "codeforces.com":
+        path = re.sub(r"^/problemset/problem/(\d+)/", r"/contest/\1/problem/", path)
+    return host + path if host and path else url
+
+
 def word_tokens(text):
     return tuple(re.findall(r"\w+", normalized(text)))
+
+
+def overlap_text(text, bucket):
+    if bucket == "code":
+        stem = IO_HEADING.split(text, maxsplit=1)[0].strip()
+        if len(word_tokens(stem)) >= 5:
+            return stem
+    return text
 
 
 def grams(words, size):
@@ -132,8 +160,9 @@ class Exclusions:
         self.windows = set()
         self.short_windows = set()
 
-    def add(self, text):
+    def add(self, text, bucket=None):
         self.exact.add(digest(normalized(text)))
+        text = overlap_text(text, bucket)
         words = word_tokens(text)
         self.long.update(grams(words, 13))
         self.windows.update(grams(words, 8))
@@ -166,8 +195,8 @@ def difficulty_for(bucket, origin):
     return bucket + "_unrated"
 
 
-def normalize_cases(row):
-    if row.get("starter_code") or row.get("picture_num") not in (None, 0, "0", ""):
+def code_cases(row):
+    if row.get("starter_code") or row.get("picture_num") not in (None, 0, "0", "", "None"):
         return None
     block = row["input_output"]
     try:
@@ -179,15 +208,32 @@ def normalize_cases(row):
     inputs, outputs = tests.get("inputs"), tests.get("outputs")
     if not isinstance(inputs, list) or not isinstance(outputs, list):
         return None
-    if not 0 < len(inputs) == len(outputs) <= 30:
+    if not 0 < len(inputs) == len(outputs):
         return None
     if not all(isinstance(item, str) for item in inputs + outputs):
-        return None
-    if sum(len(item.encode()) for item in inputs + outputs) > 128_000:
         return None
     if len(set(inputs)) < 2:
         return None
     return list(zip(inputs, outputs, strict=True))
+
+
+def sample_cases(cases, minimum, byte_limit):
+    unique = {stdin: stdout for stdin, stdout in cases
+              if 0 < len(stdin.encode()) <= byte_limit and len(stdout.encode()) <= byte_limit}
+    if len(unique) < minimum:
+        return []
+    ordered = sorted(unique.items(), key=lambda case: (len(case[0]), digest(case[0])))
+    count = min(len(ordered), 8)
+    return [ordered[i * (len(ordered) - 1) // (count - 1)] for i in range(count)]
+
+
+def normalize_cases(row):
+    cases = code_cases(row)
+    if not cases:
+        return None
+    if len(cases) <= 30 and sum(len(item.encode()) for case in cases for item in case) <= 128_000:
+        return cases
+    return sample_cases(cases, 4, 8_000)
 
 
 def normalize_source(bucket, row):
@@ -267,20 +313,67 @@ def split_for(prompt_id):
     return "train"
 
 
-def build_pool(cache, profile, blocklists, output):
+def pool_order_key(row):
+    return digest(ORDER_SALT + row["id"])
+
+
+def balance_pilot(rows, blocked_counts):
+    counts = Counter(row["bucket"] for row in rows if row["split"] == "train")
+    if any(counts[bucket] == 0 for bucket in PILOT_MIX):
+        raise ValueError("Balanced pilot requires candidates in every bucket")
+    total = min(counts[bucket] * 100 // share for bucket, share in PILOT_MIX.items())
+    quotas = {bucket: total * share // 100 for bucket, share in PILOT_MIX.items()}
+    emitted = []
+    for row in sorted(rows, key=lambda row: digest(SELECT_SALT + row["id"])):
+        bucket = row["bucket"]
+        if row["split"] == "train":
+            if quotas[bucket] == 0:
+                blocked_counts[bucket, "mix_reserve"] += 1
+                continue
+            quotas[bucket] -= 1
+        emitted.append(row)
+    return emitted
+
+
+def order_pool(rows):
+    """Mix sources by salted hash and alternate mode within each stratum."""
+    rows.sort(key=pool_order_key)
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["split"], row["bucket"], row["source"]["repo"], row["difficulty"]].append(row)
+    split_modes = Counter()
+    for (split, _, _, _), group in sorted(groups.items()):
+        first_think = split_modes[split, "direct"] > split_modes[split, "think"]
+        for index, row in enumerate(group):
+            row["think"] = (index % 2 == 0) == first_think
+            split_modes[split, "think" if row["think"] else "direct"] += 1
+    return split_modes
+
+
+def build_pool(cache, profile, blocklists, output, *, codec=None, max_prefix_tokens=None, balance=False):
     blocked = Exclusions()
+    code_blocked = Exclusions()
+    blocked_urls = set()
     blocked_counts = Counter()
     for path in blocklists:
         has_prompts = False
         for row in read_rows(path):
-            text = row.get("stem") or row.get("prompt")
+            text = row.get("stem") or row.get("prompt") or "\n\n".join(
+                message["content"] for message in row.get("messages", [])
+            )
             if not isinstance(text, str) or not text.strip():
                 raise ValueError(f"{path}: missing evaluation prompt text")
             has_prompts = True
-            blocked.add(text)
+            bucket = row.get("bucket") or row.get("kind") or row.get("category")
+            blocked.add(text, bucket)
+            code_blocked.add(text, "code")
+            url = row.get("source") if isinstance(row.get("source"), dict) else {}
+            if url.get("url"):
+                blocked_urls.add(problem_url(url["url"]))
             full = row.get("prompt")
             if isinstance(full, str) and full.strip() and full != text:
-                blocked.add(full)
+                blocked.add(full, bucket)
+                code_blocked.add(full, "code")
         if not has_prompts:
             raise ValueError(f"{path}: evaluation blocklist is empty")
     if not blocked.exact:
@@ -299,6 +392,7 @@ def build_pool(cache, profile, blocklists, output):
 
     candidates = []
     seen = set()
+    seen_urls = set()
     for bucket in SOURCES:
         remaining = selected[bucket].copy()
         for prompt_id, original, text, check, origin in candidate_rows(cache, bucket):
@@ -306,16 +400,25 @@ def build_pool(cache, profile, blocklists, output):
             if row_locator not in remaining:
                 continue
             remaining.remove(row_locator)
-            words = word_tokens(original)
-            if blocked.overlaps(prompt_id, words):
+            words = word_tokens(overlap_text(original, bucket))
+            exclusions = code_blocked if bucket == "code" else blocked
+            url = problem_url(origin.get("url"))
+            if exclusions.overlaps(prompt_id, words) or url in blocked_urls:
                 blocked_counts[bucket, "evaluation_overlap"] += 1
-            elif prompt_id not in seen:
+            elif prompt_id not in seen and url not in seen_urls:
+                messages = [{"role": "user", "content": text}]
+                if codec and (codec.has_controls(text) or any(
+                        len(codec.encode(codec.render({"messages": messages, "think": think}, True)))
+                        > max_prefix_tokens for think in (True, False))):
+                    blocked_counts[bucket, "tokenizer_ineligible"] += 1
+                    continue
                 seen.add(prompt_id)
+                if url:
+                    seen_urls.add(url)
                 candidates.append((original, {
                     "id": prompt_id, "bucket": bucket, "split": split_for(prompt_id),
-                    "think": int(prompt_id[8:16], 16) % 100 >= DIRECT_PERCENT,
                     "difficulty": difficulty_for(bucket, origin),
-                    "messages": [{"role": "user", "content": text}], "check": check,
+                    "messages": messages, "check": check,
                     "source": origin,
                 }))
             if not remaining:
@@ -329,26 +432,35 @@ def build_pool(cache, profile, blocklists, output):
         for original, row in candidates:
             if row["split"] != split:
                 continue
-            words = word_tokens(original)
+            words = word_tokens(overlap_text(original, row["bucket"]))
             if reserved.overlaps(row["id"], words):
                 blocked_counts[row["bucket"], "cross_split_overlap"] += 1
                 continue
             emitted.append(row)
             short_counts[split] += int(len(words) < 13)
             if split != "train":
-                accepted.append(original)
-        for original in accepted:
-            reserved.add(original)
+                accepted.append((original, row["bucket"]))
+        for original, bucket in accepted:
+            reserved.add(original, bucket)
 
+    if balance:
+        emitted = balance_pilot(emitted, blocked_counts)
+    split_modes = order_pool(emitted)
     counts = Counter((row["split"], row["bucket"]) for row in emitted)
-    modes = Counter((row["split"], "think" if row["think"] else "direct") for row in emitted)
-    write_rows(output, sorted(emitted, key=lambda row: row["id"]))
+    write_rows(output, emitted)
     manifest = {
         "profile": profile,
+        "order_salt": ORDER_SALT,
+        "select_salt": SELECT_SALT,
+        "target_bucket_percent": PILOT_MIX if balance else None,
         "requested_by_bucket": QUOTAS[profile],
         "direct_target_percent": DIRECT_PERCENT,
-        "reasoning_modes_by_split": {split: {mode: modes[split, mode] for mode in ("direct", "think")}
+        "reasoning_modes_by_split": {split: {mode: split_modes[split, mode] for mode in ("direct", "think")}
                                      for split in SPLITS},
+        "tokenizer": codec.fingerprint if codec else None,
+        "max_prefix_tokens": max_prefix_tokens if codec else None,
+        "pool_sha256": sha256_file(output),
+        "exclude_sha256": {str(path): sha256_file(path) for path in blocklists},
         "short_prompts_by_split": dict(short_counts),
         "excluded_selected_by_bucket": {
             bucket: {reason: count for (name, reason), count in blocked_counts.items() if name == bucket}

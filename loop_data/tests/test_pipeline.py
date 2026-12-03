@@ -283,6 +283,26 @@ def test_pool_normalization_and_exclusions(tmp_path, monkeypatch):
     assert b"blocked-stem" not in first
     assert result.with_suffix(".manifest.json").exists()
 
+    class FixtureCodec:
+        fingerprint = {"fixture": "pinned"}
+
+        def has_controls(self, text):
+            return text == "Hello there"
+
+        def render(self, row, generation):
+            return row["messages"][0]["content"] + (" thinking" if row["think"] else "")
+
+        def encode(self, text):
+            return range(101 if text.startswith("Compute a sum.") and text.endswith("thinking") else 5)
+
+    pool.build_pool(tmp_path, "pilot", [exclude], result, codec=FixtureCodec(), max_prefix_tokens=100)
+    output = list(read_rows(result))
+    assert len(output) == 3
+    assert all(row["bucket"] != "chat" and row["source"]["repo"] != apps.repo for row in output)
+    manifest = json.loads(result.with_suffix(".manifest.json").read_text())
+    assert manifest["tokenizer"] == {"fixture": "pinned"}
+    assert manifest["excluded_selected_by_bucket"]["code"]["tokenizer_ineligible"] == 1
+
 
 def test_overlength_and_prompt_controls(mini_tokenizer):
     codec = Codec("qwen", mini_tokenizer)

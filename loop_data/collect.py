@@ -156,6 +156,8 @@ def fake_endpoint(handler=StubHandler):
 def jobs(pool, done, args, codec):
     seen = set()
     for row in read_rows(pool):
+        if bool(row.get("evaluation")) != args.evaluation:
+            raise ValueError("Frozen evaluation rows require --eval, and --eval requires frozen evaluation rows")
         prompt_id = row["id"]
         if prompt_id in seen:
             raise ValueError(f"Duplicate pool ID {prompt_id}")
@@ -174,7 +176,10 @@ def jobs(pool, done, args, codec):
                 yield row, -1
                 continue
             prefix = codec.encode(codec.render(row, generation=True))
-            limit = min(limit, args.sequence_length - len(prefix) - 1)
+            available = args.sequence_length - len(prefix) - 1
+            if args.evaluation and limit > available:
+                raise ValueError(f"Uniform evaluation response cap does not fit {prompt_id}")
+            limit = min(limit, available)
         yield row, limit
 
 
@@ -187,6 +192,7 @@ def collect(args, url, codec=None):
     args.journal.parent.mkdir(parents=True, exist_ok=True)
     request = request_settings(args)
     config = json_line({
+        **({"evaluation": True} if args.evaluation else {}),
         "pool": sha256_file(args.pool), "model": args.model, "profile": args.profile,
         "endpoint": "dry-run" if args.dry_run else url, "teacher": args.teacher,
         "request": request, "sequence_length": args.sequence_length,

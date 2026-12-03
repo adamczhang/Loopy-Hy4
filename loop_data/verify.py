@@ -100,13 +100,13 @@ def output_lines(text):
 
 
 class Sandbox:
-    def __init__(self, timeout=2.0):
+    def __init__(self, timeout=2.0, *, wall_timeout=None):
         bwrap = shutil.which("bwrap")
         prlimit = shutil.which("prlimit")
         python = Path("/usr/bin/python3").resolve()
         if not bwrap or not prlimit or not python.is_file():
             raise RuntimeError("Python code checks require bubblewrap, prlimit and /usr/bin/python3")
-        self.timeout = timeout
+        self.timeout = wall_timeout if wall_timeout is not None else timeout
         self.prefix = [
             prlimit, "--as=268435456", f"--cpu={math.ceil(timeout)}", "--fsize=262144", "--nofile=64", "--",
             bwrap, "--unshare-all", "--unshare-user", "--disable-userns", "--new-session", "--die-with-parent",
@@ -207,6 +207,8 @@ def verify(input_path, output, timeout, allow_dry_run):
     def rows():
         nonlocal sandbox
         for row in read_rows(input_path):
+            if row.get("evaluation"):
+                raise ValueError("Frozen evaluation responses cannot be used for training")
             if row.get("dry_run") and not allow_dry_run:
                 raise ValueError("Dry-run data requires --allow-dry-run")
             if (row["check"]["kind"] == "code" and row["completion"].get("finish_reason") == "stop"

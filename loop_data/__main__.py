@@ -44,6 +44,8 @@ def build_parser():
     pool.add_argument("--exclude", type=Path, required=True, action="append",
                       help="Evaluation or BetterBench JSONL with a prompt field (repeatable)")
     pool.add_argument("--output", type=Path, required=True)
+    pool.add_argument("--tokenizer-dir", type=Path,
+                      help="Filter Hy4 prompt controls and reserve at least 128 response tokens")
     pool.add_argument("--download", action="store_true", help="Download the pinned training files")
 
     gather = commands.add_parser("collect", help="Query the T=1 teacher or exercise the loopback stub")
@@ -65,7 +67,9 @@ def build_parser():
     gather.add_argument("--seed", type=nonnegative_int)
     gather.add_argument("--return-token-ids", action=argparse.BooleanOptionalAction,
                         help="Request the endpoint's return_token_ids extension (Hy4 default)")
-    gather.add_argument("--max-tokens", type=positive_int, default=1800)
+    gather.add_argument("--eval", dest="evaluation", action="store_true",
+                        help="Use frozen evaluation rows with a uniform response cap and a 6144-token context")
+    gather.add_argument("--max-tokens", type=positive_int, help="Default 1800 for training, 3072 for evaluation")
     gather.add_argument("--max-new", type=positive_int, help="Number of additional requests this invocation")
     gather.add_argument("--split", dest="splits", choices=SPLITS, action="append")
     gather.add_argument("--bucket", dest="buckets", choices=SOURCES, action="append")
@@ -103,11 +107,18 @@ def run(args):
     if args.command == "pool":
         if args.download:
             fetch_sources(args.cache)
-        return build_pool(args.cache, args.profile, args.exclude, args.output)
+        codec = Codec("hy4", args.tokenizer_dir) if args.tokenizer_dir else None
+        return build_pool(args.cache, args.profile, args.exclude, args.output,
+                          codec=codec, max_prefix_tokens=SEQUENCE_LENGTH - 129, balance=args.profile == "pilot")
     if args.command == "collect":
-        args.sequence_length = SEQUENCE_LENGTH
-        if args.clients > 128 or args.attempts > 5 or args.max_tokens > SEQUENCE_LENGTH:
-            raise ValueError("Limits are 128 clients, 5 attempts and 2048 new tokens")
+        args.sequence_length = 6144 if args.evaluation else SEQUENCE_LENGTH
+        max_output = 3072 if args.evaluation else SEQUENCE_LENGTH
+        if args.max_tokens is None:
+            args.max_tokens = max_output if args.evaluation else 1800
+        if args.clients > 128 or args.attempts > 5 or args.max_tokens > max_output:
+            raise ValueError(f"Limits are 128 clients, 5 attempts and {max_output} new tokens")
+        if args.evaluation and (args.profile != "hy4" or args.dry_run):
+            raise ValueError("--eval requires a real Hy4 endpoint")
         if args.temperature is not None and not 0 <= args.temperature <= 2:
             raise ValueError("Temperature must be between 0 and 2")
         if args.top_p is not None and not 0 < args.top_p <= 1:
