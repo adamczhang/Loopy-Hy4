@@ -33,7 +33,7 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 | M1 | Hy4 serves here with the loop (+ speculation) | Gate 1, Gate S | **Gate 1 passed** on stock + keptn r3.2 (9:38 AM); speculation with the loop being built (Gate S) |
 | M2 | Untrained loop test | — | **Done**; re-checked on the new engine (keep 11-20) |
 | M3 | First real training + m350 trainer base | M3 exit | **Mostly done**; layer-wise parity blocked on an out-of-memory bug (fix running); T=3 train check next |
-| M4 | Pilot data + held-out set | Gate 2 | **Running**: v2 probe 78.2% accepted; collection at TP4 (881 tok/s) after Baseline 1 |
+| M4 | Pilot data + held-out set | Gate 2 | **Running**: held-out v3 (math L3 dropped, ~74%) being built; collection at TP4 (881 tok/s) after Baseline 1 |
 | M5 | Cloud ready + cleanup | Gate 3 | **Running (owner steps)**: AMD Developer Cloud account made, $100 credit requested 2026-12-03 (answer ~Dec 8); cleanup deferred |
 | M6 | Hy4 pilot (rented) | Gate 4 | — |
 | M7 | Serve the trained adapter | — | Desk can start now (not started) |
@@ -54,7 +54,7 @@ after planning). GPU order, one job at a time under the lock:
 
 | # | Job | Needs | Est. CT |
 |---|---|---|---|
-| 1 | v2 probe calibration | — | **done 11:18**: 78.2% reweighted, **accepted by Adam** |
+| 1 | v2 probe calibration | — | **done 11:18**: 78.2% reweighted; Adam (11:50) drops math Level 3 (16/16, weight 0.159) from all held-out sets → v3, projected 74.1%; drop-l3 (Opus) building v3, calibration recomputed offline (GPU re-measure only if needed) |
 | 2 | TP4/TP2 speed test | — | **done 11:21**: TP4 16 clients 881 tok/s vs TP2 8 clients 374 → collect at TP4 |
 | 3 | Gate S (speculation on vs off, 16 server starts) | — | **running** since 11:27, ends ~12:30 PM |
 | 4 | M3 parity + T=3 train check | — | **ran in parity-fix**: OOM fixed; (d) long, (e) T=3 (19.5 GB on one card) pass; (d) short fails at layers 0-1 → parity-review diagnosing (desk) |
