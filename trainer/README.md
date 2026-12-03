@@ -51,6 +51,17 @@ loop-trainer train --config trainer/configs/hy4-flash-fp8-mi300x.json \
   --checkpoint-every 25 --min-tokens-per-second 200
 ```
 
+For the m350 base, use `trainer/configs/hy4-flash-m350-mi300x.json` with the same
+`cache` and `train` commands. Set `rad_path` to the pinned container and
+`tokenizer_path` to the directory with the pinned Tencent tokenizer files.
+The trainer checks those file hashes against the dataset manifest and verifies
+the container SHA-256 on first load. The project stores the verified marker
+under `state/rad-verified/`. Use `--verify-rad-sha256` with
+`cache`, `train`, or `check-hy4-reference` to force the full file check.
+For Radiance parity, serve with `RADIANCE_HY4_ENGRAM_EPS=f32`.
+The m350 CPU reference keeps the trunk resident and decodes routed experts on
+demand. The Triton decode and measured GPU runtime are pending.
+
 Hy4 uses the text-layer components from Transformers PR #50903 with the
 Apache 2.0 notice in `hy4_layers.py` and `LICENSE-APACHE`. The entry, mixers,
 LoRAs and grouped FP8 expert kernel are adapted from loopedqwen-next under MIT.
