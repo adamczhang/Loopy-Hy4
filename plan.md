@@ -90,7 +90,8 @@ on a different AMD chip (MI300X) and its own first hour checks the same things.
 ## M4. Pilot data (`hy4-pilot-data`)
 
 1. Build the prompt pool (math, code, science, chat; decontaminated) and freeze a **held-out test set and probe set**
-   that training never sees (needed for the quality bar in M8 and M10).
+   that training never sees (needed for the quality bar in M8 and M10). Weight both toward reasoning, math and code:
+   knowledge questions don't improve with extra passes (Inkling 2 Mini; `plan/hy4-serve-g0/out/inkling/REPORT.md`).
 2. Collect Hy4's own answers on Radiance u3 (Tencent's recommended sampling, 50% direct / 50% thinking, 2,048-token
    rows) — ~5M tokens for the pilot, ~2-2.5 h GPU. Verify, tokenise, write the manifest.
 3. Check the drop rate by source and difficulty (stop rule on skew).
@@ -139,8 +140,10 @@ job projects under $350. Expected quality at step 150: about neutral (it is a me
 1. Top up data to ~15M unique tokens on Radiance (~10 h GPU, can run overnight).
 2. Resume from the step-150 checkpoint to step 1,200 on DigitalOcean (or the AMD credit if granted), in one or more
    rentals within the budget ledger. Each rental approved by the owner.
-3. Evaluate locally (free): paired held-out test, T=2 against T=1, and BetterBench.
-4. If flat: one retry of the run with changed settings (learning rate, block, ranks), within the $350.
+3. Evaluate locally (free): paired held-out test, T=2 and T=3 against T=1, and BetterBench at T=2 and T=3 (T=1 is
+   bit-identical to stock, so a regression can only show at T>1).
+4. If flat: one retry of the run with changed settings within the $350. First choice: widen the core (more layers
+   looped; +1-2 agent-days for the Engram rule); then learning rate or ranks.
 
 If M6 measured decode overhead over 5%, first do the exact speed-up (fuse the decode into the grouped GEMM; ~1
 agent-day).
