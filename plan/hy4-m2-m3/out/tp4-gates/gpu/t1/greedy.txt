@@ -1,0 +1,30 @@
+--- 1 [stop, 30 tok]
+391. I multiplied 17 by 20 to get 340, then added 17 times 3 (51) to reach 391.
+--- 2 [stop, 32 tok]
+Lucy initially had 12 beads (7 red + 5 green), and after giving away 3 red beads, she has 9 beads left.
+--- 3 [stop, 8 tok]
+Le train arrive à midi.
+--- 4 [length, 128 tok]
+Here's a Python function that reverses the word order of a string using whitespace splitting:
+
+```python
+def reverse_words(text):
+    """
+    Reverse the word order of a string using whitespace splitting.
+    
+    Args:
+        text (str): The input string
+        
+    Returns:
+        str: String with words in reverse order
+    """
+    # Split the string by whitespace and reverse the list of words
+    words = text.split()
+    reversed_words = words[::-1]
+    
+    # Join the reversed words back with single spaces
+    return ' '.join(reversed_words)
+
+# Example usage and tests
+--- 5 [stop, 12 tok]
+They weigh the same—both are exactly one kilogram.

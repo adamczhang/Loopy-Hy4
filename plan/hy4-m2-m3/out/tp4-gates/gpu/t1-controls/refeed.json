@@ -1,0 +1,370 @@
+{
+ "summary": {
+  "checks": 39,
+  "agree": 38,
+  "misses": [
+   {
+    "case": "g0-4",
+    "prompt_tokens": 47,
+    "gen": 128,
+    "k": 127,
+    "want": 7061,
+    "got": 1713,
+    "agree": false
+   }
+  ]
+ },
+ "rows": [
+  {
+   "case": "g0-1",
+   "prompt_tokens": 43,
+   "gen": 30,
+   "k": 1,
+   "want": 13,
+   "got": 13,
+   "agree": true
+  },
+  {
+   "case": "g0-1",
+   "prompt_tokens": 43,
+   "gen": 30,
+   "k": 15,
+   "want": 4777,
+   "got": 4777,
+   "agree": true
+  },
+  {
+   "case": "g0-1",
+   "prompt_tokens": 43,
+   "gen": 30,
+   "k": 16,
+   "want": 220,
+   "got": 220,
+   "agree": true
+  },
+  {
+   "case": "g0-1",
+   "prompt_tokens": 43,
+   "gen": 30,
+   "k": 29,
+   "want": 120025,
+   "got": 120025,
+   "agree": true
+  },
+  {
+   "case": "g0-2",
+   "prompt_tokens": 52,
+   "gen": 32,
+   "k": 1,
+   "want": 88,
+   "got": 88,
+   "agree": true
+  },
+  {
+   "case": "g0-2",
+   "prompt_tokens": 52,
+   "gen": 32,
+   "k": 16,
+   "want": 1961,
+   "got": 1961,
+   "agree": true
+  },
+  {
+   "case": "g0-2",
+   "prompt_tokens": 52,
+   "gen": 32,
+   "k": 31,
+   "want": 120025,
+   "got": 120025,
+   "agree": true
+  },
+  {
+   "case": "g0-3",
+   "prompt_tokens": 40,
+   "gen": 8,
+   "k": 1,
+   "want": 10044,
+   "got": 10044,
+   "agree": true
+  },
+  {
+   "case": "g0-3",
+   "prompt_tokens": 40,
+   "gen": 8,
+   "k": 4,
+   "want": 8658,
+   "got": 8658,
+   "agree": true
+  },
+  {
+   "case": "g0-3",
+   "prompt_tokens": 40,
+   "gen": 8,
+   "k": 7,
+   "want": 120025,
+   "got": 120025,
+   "agree": true
+  },
+  {
+   "case": "g0-4",
+   "prompt_tokens": 47,
+   "gen": 128,
+   "k": 1,
+   "want": 715,
+   "got": 715,
+   "agree": true
+  },
+  {
+   "case": "g0-4",
+   "prompt_tokens": 47,
+   "gen": 128,
+   "k": 16,
+   "want": 1003,
+   "got": 1003,
+   "agree": true
+  },
+  {
+   "case": "g0-4",
+   "prompt_tokens": 47,
+   "gen": 128,
+   "k": 64,
+   "want": 430,
+   "got": 430,
+   "agree": true
+  },
+  {
+   "case": "g0-4",
+   "prompt_tokens": 47,
+   "gen": 128,
+   "k": 120,
+   "want": 102135,
+   "got": 102135,
+   "agree": true
+  },
+  {
+   "case": "g0-4",
+   "prompt_tokens": 47,
+   "gen": 128,
+   "k": 127,
+   "want": 7061,
+   "got": 1713,
+   "agree": false
+  },
+  {
+   "case": "g0-5",
+   "prompt_tokens": 44,
+   "gen": 12,
+   "k": 1,
+   "want": 27004,
+   "got": 27004,
+   "agree": true
+  },
+  {
+   "case": "g0-5",
+   "prompt_tokens": 44,
+   "gen": 12,
+   "k": 6,
+   "want": 488,
+   "got": 488,
+   "agree": true
+  },
+  {
+   "case": "g0-5",
+   "prompt_tokens": 44,
+   "gen": 12,
+   "k": 11,
+   "want": 120025,
+   "got": 120025,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 1,
+   "want": 341,
+   "got": 341,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 16,
+   "want": 63,
+   "got": 63,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 64,
+   "want": 32721,
+   "got": 32721,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 120,
+   "want": 1301,
+   "got": 1301,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 128,
+   "want": 53,
+   "got": 53,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 200,
+   "want": 488,
+   "got": 488,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 250,
+   "want": 326,
+   "got": 326,
+   "agree": true
+  },
+  {
+   "case": "greedy-1",
+   "prompt_tokens": 73,
+   "gen": 256,
+   "k": 255,
+   "want": 61575,
+   "got": 61575,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 1,
+   "want": 341,
+   "got": 341,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 16,
+   "want": 42511,
+   "got": 42511,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 64,
+   "want": 12,
+   "got": 12,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 120,
+   "want": 326,
+   "got": 326,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 128,
+   "want": 1246,
+   "got": 1246,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 200,
+   "want": 15,
+   "got": 15,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 250,
+   "want": 10895,
+   "got": 10895,
+   "agree": true
+  },
+  {
+   "case": "greedy-2",
+   "prompt_tokens": 135,
+   "gen": 256,
+   "k": 255,
+   "want": 5077,
+   "got": 5077,
+   "agree": true
+  },
+  {
+   "case": "greedy-3",
+   "prompt_tokens": 76,
+   "gen": 108,
+   "k": 1,
+   "want": 1477,
+   "got": 1477,
+   "agree": true
+  },
+  {
+   "case": "greedy-3",
+   "prompt_tokens": 76,
+   "gen": 108,
+   "k": 16,
+   "want": 1386,
+   "got": 1386,
+   "agree": true
+  },
+  {
+   "case": "greedy-3",
+   "prompt_tokens": 76,
+   "gen": 108,
+   "k": 54,
+   "want": 2323,
+   "got": 2323,
+   "agree": true
+  },
+  {
+   "case": "greedy-3",
+   "prompt_tokens": 76,
+   "gen": 108,
+   "k": 64,
+   "want": 64,
+   "got": 64,
+   "agree": true
+  },
+  {
+   "case": "greedy-3",
+   "prompt_tokens": 76,
+   "gen": 108,
+   "k": 107,
+   "want": 120025,
+   "got": 120025,
+   "agree": true
+  }
+ ]
+}

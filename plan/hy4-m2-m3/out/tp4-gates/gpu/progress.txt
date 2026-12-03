@@ -1,1 +1,1 @@
-case stock (parity det tput1 gshort glong)
+case t2-zero (parity tput1)

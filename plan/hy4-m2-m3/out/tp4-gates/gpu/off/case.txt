@@ -1,0 +1,1 @@
+home=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home yaml=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/tp4-gates/scripts/tp4-m350-nospec.yaml HIP_VISIBLE_DEVICES=0,1,2,3 spec=off env=
