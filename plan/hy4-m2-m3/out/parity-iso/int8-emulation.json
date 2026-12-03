@@ -1,0 +1,27 @@
+{
+ "f32 clean": {
+  "vs_engine": 0.013515164144337177,
+  "vs_f32_clean": 0.0
+ },
+ "int8 gate_up input": {
+  "vs_engine": 0.00482858857139945,
+  "vs_f32_clean": 0.012619886547327042
+ },
+ "int8 down input": {
+  "vs_engine": 0.013827713206410408,
+  "vs_f32_clean": 0.002949202200397849
+ },
+ "int8 both (engine-like)": {
+  "vs_engine": 0.0051660495810210705,
+  "vs_f32_clean": 0.012958215549588203
+ },
+ "int8 both, bf16 product": {
+  "vs_engine": 0.005302160978317261,
+  "vs_f32_clean": 0.012992625124752522
+ },
+ "clean_per_row": {
+  "max": 0.02006133645772934,
+  "median": 0.013318606652319431,
+  "top5_share_sq": 0.06159548461437225
+ }
+}

@@ -5,10 +5,17 @@ import sys
 TAP = 2.0 ** -7
 
 
+INT8 = 0.0130  # layer 0, CPU: trainer f32 MLP with keptn's int8 Hadamard activation quantiser vs without
+
+
 def verdict(err, floors):
-    """precision: within max(2^-7, 2 x each floor); mismatch: over 5x that; else borderline."""
+    """precision: within max(2^-7, 2 x each floor); int8: within twice the engine's int8-activation effect
+    (measured at layer 0, not in either floor); MISMATCH: over 0.05 (a wrong weight or layout gives order 1)."""
     bound = max([TAP] + [2 * f for f in floors if f is not None])
-    return ("precision" if err <= bound else "MISMATCH" if err > 5 * bound else "borderline"), bound
+    if err <= bound:
+        return "precision", bound
+    return ("int8-activations" if err <= max(bound, 2 * INT8) else
+            "MISMATCH" if err > max(0.05, 2 * bound) else "borderline"), bound
 
 
 def iso(path):

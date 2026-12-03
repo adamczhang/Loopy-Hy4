@@ -1,0 +1,1 @@
+Hy4 loop: layers 11-20, 3 passes, block, damping 0.5, route fresh, Engram anchor

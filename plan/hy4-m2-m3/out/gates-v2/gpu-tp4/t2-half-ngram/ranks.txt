@@ -1,0 +1,4 @@
+card 0000:03:00.0  rank 0
+card 0000:06:00.0  rank 1
+card 0000:09:00.0  rank 2
+card 0000:20:00.0  rank 3

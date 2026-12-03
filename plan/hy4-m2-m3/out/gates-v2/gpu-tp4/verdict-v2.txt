@@ -1,0 +1,19 @@
+== Gate S v2 TP4: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/tp4-gates/gpu, /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/gates-v2/scripts/../gpu-tp4
+(A)       TP4: PASS    off-spec 4/4,5/5; t1-spec 4/4,5/5; t1-controls-spec 4/4,5/5; t2-zero-spec 4/4,5/5; loop line present
+ROLLBACK  TP4: PASS    T=2: PASS (10/10 prompts, 1353 positions identical; storm 19655 drafts acc 0.0)
+                        T=3: PASS (10/10 prompts, 1307 positions identical; storm 12970 drafts acc 0.0; cross-run (gpu vs gpu-tp4): .so same)
+                        cross-start control stock-spec vs stock-spec-fu short: identical
+                        stock control (informational): PASS 10/10 prompts, 1344 positions identical
+DRIFT     TP4: FAIL    stock n=611 p90 0.461 p99 0.990 max 1.627; tolerance 10% | T=2 n=298 p90 0.407 p99 1.205 max 1.296 (x0.88/x1.22/x0.80) FAIL | T=3 n=429 p90 0.520 p99 1.015 max 1.948 (x1.13/x1.03/x1.20) FAIL
+REFEED    TP4: FAIL    tie 0.485 = max(stock near-tie (gap < 1.0) shift p99 0.485 over n=65, 2 reference miss margins [0.202, 0.202])
+                        t2-half-spec short 1 miss (ref max 1) greedy-2@200 0.668 FAIL
+                        t2-half-spec long 1 miss (ref max 0) arrival5.7K@1 0.065 FAIL
+                        t3-half-spec short 1 miss (ref max 1) greedy-2@250 0.463
+                        t3-half-spec long 0 miss (ref max 0)
+                        (info) t2-half-ngram short 0 miss (ref max 1)
+                        (info) t2-half-ngram long 0 miss (ref max 0)
+LONG      TP4: PASS    stock-spec 915 drafts; stock-sabotage 2550 drafts; t2-half-spec 845 drafts; t3-half-spec 915 drafts; t2-half-sabotage 2550 drafts; t3-half-sabotage 2550 drafts; acc tput t2-half-spec 0.203 vs stock 0.139; acc tput t3-half-spec 0.238 vs stock 0.139; acc long t2-half-spec 0.404 vs stock 0.362; acc long t3-half-spec 0.358 vs stock 0.362
+DET       TP4: PASS    stock-spec identical; t2-half-spec identical; t3-half-spec identical
+DRIVER    TP4: PASS    required-case failures none; other (not gating) none
+(info)    TP4: t2-half-off -> t2-half-ngram drift n=751 p90 0.376 p99 0.782 max 1.212; long leg {'from': 'long-start', 'to': 'long-end', 'draft_tokens': 455.0, 'draft_accepted': 98.0, 'acceptance': 0.2154, 'suffix_accepted': 0.0, 'suffix_rows': 0.0}
+SPEC GATE v2 TP4: (A) PASS  ROLLBACK PASS  DRIFT FAIL  REFEED FAIL  LONG PASS  DET PASS  DRIVER PASS  => FAIL

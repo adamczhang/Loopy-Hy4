@@ -1,0 +1,108 @@
+{
+  "pass": false,
+  "failures": [
+    "layer 0 residual/update",
+    "layer 0 FFN tap"
+  ],
+  "layerwise": true,
+  "chained": false,
+  "run_layers": [
+    0
+  ],
+  "prefill_tokens": 161,
+  "proposed_limits_applied": false,
+  "layers": {
+    "0": {
+      "f32": {
+        "residual_rel_l2": 0.012772105634212494,
+        "ffn_in": 0.00902958307415247,
+        "mlp_out": 0.02781364694237709,
+        "isolated_mlp_out": 0.013515164144337177
+      },
+      "isolated_mlp_out": 0.013931259512901306,
+      "isolated_mlp_limit": 0.0078125,
+      "trainer_floor": {
+        "resid": 0.006709720939397812,
+        "ffn_in": 0.005670594982802868,
+        "mlp_out": 0.013722555711865425,
+        "isolated_mlp_out": 0.003434134880080819
+      },
+      "residual_rel_l2": 0.014014503918588161,
+      "residual_limit": 0.0078125,
+      "update_rel_l2": 0.00937647558748722,
+      "update_limit": 0.011560631915926933,
+      "attention_update": 0.01285979337990284,
+      "ffn_update": 0.032054997980594635,
+      "ffn_in": 0.010395295917987823,
+      "mlp_out": 0.03029155731201172,
+      "detail_limits": {
+        "attention_update": 0.013789481483399868,
+        "ffn_update": 0.0385318286716938,
+        "ffn_in": 0.0078125,
+        "mlp_out": 0.0078125
+      },
+      "staged_expert_bytes": 0
+    }
+  },
+  "head": null,
+  "negative_controls_rejected": {},
+  "reference_route_isolation": [],
+  "peak_torch_reserved_bytes": null,
+  "peak_torch_allocated_bytes": null,
+  "peak_staged_expert_bytes": null,
+  "limits": {
+    "provisional_rel_l2": 0.0078125,
+    "mean_kl": 0.001278,
+    "top1": 0.98
+  },
+  "calibrated": true,
+  "engine_floor": {
+    "resid.0": 0.0,
+    "update.0": 0.0,
+    "attention_update.0": 0.0,
+    "ffn_update.0": 0.0,
+    "ffn_in.0": 0.0,
+    "mlp_out.0": 0.0
+  },
+  "warnings": [],
+  "isolated_mlp": {
+    "pass": false,
+    "failures": [
+      "layer 0 isolated MLP"
+    ],
+    "limit": 0.0078125
+  },
+  "isolation_table": [
+    {
+      "layer": 0,
+      "mlp": "dense",
+      "residual": 0.014014503918588161,
+      "residual_limit": 0.0078125,
+      "residual_engine_floor": 0.0,
+      "ffn_in": 0.010395295917987823,
+      "ffn_in_limit": 0.0078125,
+      "ffn_in_engine_floor": 0.0,
+      "mlp_out": 0.03029155731201172,
+      "mlp_out_limit": 0.0078125,
+      "mlp_out_engine_floor": 0.0,
+      "isolated_mlp_out": 0.013931259512901306,
+      "f32": {
+        "residual_rel_l2": 0.012772105634212494,
+        "ffn_in": 0.00902958307415247,
+        "mlp_out": 0.02781364694237709,
+        "isolated_mlp_out": 0.013515164144337177
+      },
+      "trainer_floor": {
+        "resid": 0.006709720939397812,
+        "ffn_in": 0.005670594982802868,
+        "mlp_out": 0.013722555711865425,
+        "isolated_mlp_out": 0.003434134880080819
+      },
+      "proposed": {
+        "residual": 0.013419441878795624,
+        "ffn_in": 0.011341189965605736,
+        "mlp_out": 0.02744511142373085
+      }
+    }
+  ]
+}

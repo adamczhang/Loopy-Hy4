@@ -1,0 +1,18 @@
+-- before 12:16:35
+| ram used 7 avail 113
+bus 03 VRAM used 57 MiB of 32624
+bus 06 VRAM used 57 MiB of 32624
+bus 09 VRAM used 57 MiB of 32624
+bus 20 VRAM used 57 MiB of 32624
+-- loaded 12:17:04
+VmHWM:	105402624 kB VmRSS:	105402624 kB | ram used 109 avail 11
+bus 03 VRAM used 30263 MiB of 32624
+bus 06 VRAM used 30263 MiB of 32624
+bus 09 VRAM used 30263 MiB of 32624
+bus 20 VRAM used 30263 MiB of 32624
+-- end 12:18:44
+VmHWM:	105829884 kB VmRSS:	105829884 kB | ram used 108 avail 12
+bus 03 VRAM used 30354 MiB of 32624
+bus 06 VRAM used 30354 MiB of 32624
+bus 09 VRAM used 30354 MiB of 32624
+bus 20 VRAM used 30354 MiB of 32624

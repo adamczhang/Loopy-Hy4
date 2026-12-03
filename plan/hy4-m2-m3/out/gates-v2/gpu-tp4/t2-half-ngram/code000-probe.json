@@ -1,0 +1,139 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 3.0033340454101562,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.07
+   ],
+   "agg_tps": 85.23860354169788,
+   "sum_req_dec_tps": 86.92951292863611,
+   "decode_steps": 251.0,
+   "ms_step": 11.686896897882104,
+   "tok_per_step": 1.0199203187250996,
+   "mono_ns": [
+    30878578626686,
+    30881581964551
+   ],
+   "all_decoding_s": [
+    0.06983232498168945,
+    3.0032434463500977
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 0,
+    "demotions": 0,
+    "distinct_promoted": 0,
+    "readmits": 0,
+    "routed": 0,
+    "routed_res": 0,
+    "dispatches": 0,
+    "refused": 0,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": 0.0,
+    "flex_capacity": 0.0,
+    "starved_pool": 0,
+    "quarantined": 0,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 104,
+    "link_ar_bytes": 46645248,
+    "link_h2d_bytes": 0,
+    "link_d2h_bytes": 0,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 0,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -83.49900579452515,
+    "decode_tokens_per_second": 9.483474731445312,
+    "decode_step_seconds_best": -0.0008840690000000012,
+    "decode_step_seconds_recent": -0.000584564000000001,
+    "engine_steps_total": 252.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 251.0,
+    "decode_rows_unspeculated_total": 236.0,
+    "engine_step_seconds_total": 3.0001044970000006,
+    "engine_step_seconds_decode_total": 2.9315023940000007,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "draft_tokens_total": 75.0,
+    "draft_accepted_total": 4.0,
+    "lookup_proposals_total": 38.0,
+    "lookup_held_total": 23.0,
+    "lookup_held_drafts_total": 115.0,
+    "lookup_held_hits_total": 10.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_acceptance_ratio": -0.07631579786539078,
+    "draft_position_acceptance_ratio": -0.5175438596491229,
+    "draft_position_reached_total": 19.0,
+    "draft_position_accepted_total": 4.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.0,
+   "routed_per_step": 0.0,
+   "miss_units_per_step": 0.0
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1043,
+     "sha256": "62bb212249c3190fd2c5be59c35640df2e6eec013cfc37cee7ad7b391b8317ec",
+     "text": "Below is a complete Python module implementing an LRU cache with:\n\n- `get` / `put`\n- per-entry TTL expiry\n- thread safety via `threading.RLock`\n- type hints and docstrings\n- a `pytest` test suite covering eviction order, expiry, and concurrent access\n\nSave as `lru_cache.py`.\n\n```python\n\"\"\"\nThread-safe LRU cache with per-entry TTL expiration.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe least-recently-used (LRU) cache with optional per-entry TTL.\n\n    Entries expire based on the TTL provided when they are inserted. Expired\n    entries are treated as missing and are removed lazily on access or when\n    capacity is enforced.\n\n    Args:\n        capacity: Maximum number of entries. Must be >= 1.\n        default_ttl: Default TTL in seconds. If ``None``, entries do not expire\n            unless a TTL is provided"
+    },
+    {
+     "gen": 256,
+     "chars": 1016,
+     "sha256": "7de0667c04dfdcc923a9c68b55dfb99a2c045741b717cb6023dda84607e82905",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- `i != j` (indices must differ, values may be equal)\n- duplicate pairs removed by value, not by index\n- first-seen output order preserved\n- no normalization like `(min, max)`\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    seen_values = set()\n    out = []\n    out_set = set()\n\n    for i, x in enumerate(nums):\n        y = target - x\n\n        # Need y to have appeared at an earlier index, so i != j is guaranteed.\n        if y in seen_values:\n            pair = (x, y)\n            if pair not in out_set:\n                out.append(pair)\n                out_set.add(pair)\n\n        seen_values.add(x)\n\n    return out\n```\n\n## Why this is O(n)\n\nThe original scans every ordered pair of indices:\n\n```python\nfor i in range(len(nums)):\n    for j in range(len(nums)):\n```\n\nThat is `O(n\u00b2)`.\n\nThe optimized"
+    },
+    {
+     "gen": 132,
+     "chars": 389,
+     "sha256": "093c2cd2c1c34dc2c116ee09b6a7080a17951a297b55afaffabb701dbd925643",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used in `s += a[i]`, so it starts with an indeterminate value.\n2. The loop uses `i <= n`, which reads `a[n]` out of bounds. For an array of `n` elements, valid indices are `0` through `n - 1`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 192,
+     "sha256": "5b1994d6d7efb435a28b6f65550acb556b6158f743efd9e6c8f541275252fc35",
+     "text": "The provided code snippet is incomplete. It cuts off mid-function in `avx_attn.cpp` at:\n\n```cpp\nconst int64_t i0 = qb * QB, i1 = (i0 + QB <\n```\n\nBecause of that, I cannot fully review `avx_att",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}
