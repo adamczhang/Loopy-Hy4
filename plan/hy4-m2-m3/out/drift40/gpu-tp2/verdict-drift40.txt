@@ -1,0 +1,17 @@
+== DRIFT drift40 TP2: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/drift40/scripts/../gpu-tp2
+  stock   n=4203 p90 0.497 p99 1.116 max 2.207; tolerance 10%; tail 2.207 g0-1@27, 2.158 p27-reasoning@58, 2.018 p18-code@9
+  T=2     n=3928 p90 0.490 p99 1.077 max 2.672 (x0.99/x0.97/x1.21) FAIL; tail 2.672 p03-math@61, 2.417 p07-math@37, 2.182 p02-math@226
+     p90  x0.99  95% CI by prompt [0.91, 1.07] (holds 1.00: yes, holds 1.10: no)  by position [0.93, 1.04]
+     p99  x0.97  95% CI by prompt [0.88, 1.07] (holds 1.00: yes, holds 1.10: no)  by position [0.87, 1.07]
+     max  x1.21  95% CI by prompt [0.86, 1.43] (holds 1.00: yes, holds 1.10: yes)  by position [0.95, 1.43]
+  T=3     n=3358 p90 0.507 p99 1.155 max 2.427 (x1.02/x1.04/x1.10) PASS; tail 2.427 p01-math@2, 2.099 p17-code@2, 2.060 p02-math@117
+     p90  x1.02  95% CI by prompt [0.91, 1.13] (holds 1.00: yes, holds 1.10: yes)  by position [0.96, 1.08]
+     p99  x1.04  95% CI by prompt [0.90, 1.17] (holds 1.00: yes, holds 1.10: yes)  by position [0.92, 1.15]
+     max  x1.10  95% CI by prompt [0.87, 1.30] (holds 1.00: yes, holds 1.10: yes)  by position [0.87, 1.30]
+  ctl stock-off     vs gpu-fixed/stock-off: identical 8/8
+  ctl stock-spec    vs gpu-fixed/stock-spec: identical 8/8
+  ctl t2-half-off   vs gpu-fixed/t2-half-off: identical 8/8
+  ctl t2-half-spec  vs gpu-fixed/t2-half-spec: identical 8/8
+  ctl t3-half-off   vs gpu-fixed/t3-half-off: identical 8/8
+  ctl t3-half-spec  vs gpu-fixed/t3-half-spec: identical 8/8
+DRIFT drift40 TP2: FAIL  (T=2 FAIL, T=3 PASS)
