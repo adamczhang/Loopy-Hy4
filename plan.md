@@ -70,8 +70,11 @@ retuning, any new research. Deliverable: a one-page Baseline 1 report (what pass
 
 `plan.md` (this file, git) is the source of truth. `plan/` holds briefs, `plan.json`/`plan.html`, reports and
 verdicts, committed as small text only (`plan/.gitignore`; logs, captures and data stay out). The PM owns every
-commit (main repo and keptn's local branches). **Backup:** the HyPERVISOR session makes the BIG1 copy by reading the
-repos; the PM sets up no BIG1 remote, rsync or copy (Adam, 2026-12-03).
+commit. **Remote and backup:** GitHub `origin` = https://github.com/adamczhang/Loopy-Hy4 (public; Adam accepted
+that the plan, briefs and cloud scripts are public), replacing the BIG1 copy; the hypervisor no longer makes backups.
+The PM pushes `main` right after every commit to it, and an agent's branch once reviewed; work-in-progress branches
+stay local. Before each push: no secrets, no large data (`plan/.gitignore`); never force-push. keptn stays local
+(its branches are pushed nowhere). Adam, 2026-12-03.
 
 ## M0. Desk prep — done
 

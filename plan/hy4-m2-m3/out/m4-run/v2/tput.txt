@@ -1,3 +1,4 @@
 == tok/s at T=1 (128-token requests) 10:39:42
 {"clients": 1, "secs": 2.18, "completion_tokens": 128, "aggregate_tok_s": 58.59, "per_request_decode_tok_s": [66.75467469819947]}
 {"clients": 8, "secs": 2.74, "completion_tokens": 1024, "aggregate_tok_s": 374.21, "per_request_decode_tok_s": [50.15610707218791, 50.15610707218791, 48.046153931443776, 50.15610707218791, 50.15610707218791, 50.15610707218791, 50.15610707218791, 50.15610707218791]}
+probe c1: 1853 s, 130827 generated tokens
