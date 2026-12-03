@@ -34,17 +34,47 @@ def _execution(cfg: dict):
     return device, dtype
 
 
+def _base_identity(cfg: dict) -> dict[str, str]:
+    base = cfg["base"]
+    if isinstance(base, dict):
+        return base
+    if base not in ("fp8", "rad"):
+        raise ValueError("Hy4 base must be 'fp8' or 'rad'")
+    identity = {"repo": cfg["base_repo"], "revision": cfg["base_revision"]}
+    if base == "rad":
+        identity["sha256"] = cfg["rad_sha256"].lower()
+    return identity
+
+
 def _cache_handle(root: Path, cfg: dict, loop: LoopConfig, *, create: bool = False):
     return PreludeCache(
-        root, base=cfg["base"], core_start=loop.core_start, dtype=cfg["dtype"],
+        root, base=_base_identity(cfg), core_start=loop.core_start, dtype=cfg["dtype"],
         fp8_fnuz=cfg.get("fp8_fnuz", False), create=create,
     )
 
 
-def _load_backend(cfg: dict, loop: LoopConfig, phase: str):
+def _load_backend(cfg: dict, loop: LoopConfig, phase: str, *, force_rad_recheck: bool = False):
     device, dtype = _execution(cfg)
-    path = Path(cfg["model_path"])
     architecture = cfg.get("arch", "qwen2")
+    base = cfg.get("base")
+    if isinstance(base, str) and (architecture != "hyv4flash" or base not in ("fp8", "rad")):
+        raise ValueError("The fp8 and rad base switches require Hy4")
+    if base == "rad":
+        if cfg.get("fp8_fnuz", False):
+            raise ValueError("RAD base is incompatible with FP8 fnuz conversion")
+        if cfg.get("engram_eps", "f32") != "f32":
+            raise ValueError("Hy4 RAD requires f32 Engram epsilon")
+        from .hy4_rad import load_hy4_rad
+
+        identity = _base_identity(cfg)
+        return load_hy4_rad(
+            Path(cfg["rad_path"]), device=device, dtype=dtype, core_start=loop.core_start,
+            phase=phase, expected_sha256=identity["sha256"], revision=identity["revision"],
+            force_recheck=force_rad_recheck,
+        )
+    if force_rad_recheck:
+        raise ValueError("--verify-rad-sha256 requires a RAD base")
+    path = Path(cfg["model_path"])
     if architecture == "hyv4flash":
         from .hy4_weights import load_hy4
 
@@ -63,8 +93,9 @@ def _load_backend(cfg: dict, loop: LoopConfig, phase: str):
 
 def _training_data(path: Path, cfg: dict, loss: LossConfig) -> TrainingData:
     return TrainingData.open(
-        path, tokenizer_dir=Path(cfg.get("tokenizer_path", cfg["model_path"])),
+        path, tokenizer_dir=Path(cfg.get("tokenizer_path") or cfg["model_path"]),
         seq_len=cfg["seq_len"], stop_ids=loss.stop_ids, marker_ids=cfg.get("think_token_ids"),
+        tokenizer_sha256=cfg["tokenizer_sha256"] if cfg.get("base") == "rad" else None,
     )
 
 
@@ -73,7 +104,7 @@ def _prepare_cache(args: argparse.Namespace) -> None:
     loop = LoopConfig(**cfg["loop"])
     device, _ = _execution(cfg)
     data = _training_data(args.data, cfg, LossConfig(**cfg["loss"]))
-    backend = _load_backend(cfg, loop, "cache")
+    backend = _load_backend(cfg, loop, "cache", force_rad_recheck=args.verify_rad_sha256)
     backend.validate_loop(loop.core_start, loop.core_end)
     cache = _cache_handle(args.cache_dir, cfg, loop, create=True)
     rows = data.rows(vocab_size=backend.vocab_size)
@@ -101,7 +132,7 @@ def _check_hy4_reference(args: argparse.Namespace) -> None:
     loop = LoopConfig(**cfg["loop"])
     data = _training_data(args.data, cfg, LossConfig(**cfg["loss"]))
     device, _ = _execution(cfg)
-    backend = _load_backend(cfg, loop, "online")
+    backend = _load_backend(cfg, loop, "online", force_rad_recheck=args.verify_rad_sha256)
     row = next(data.rows(vocab_size=backend.vocab_size))
     ids = torch.tensor([row.ids[:512]], device=device)
     model = LoopRunner(backend, loop).eval()
@@ -157,12 +188,14 @@ def _train(args: argparse.Namespace) -> None:
     data = _training_data(args.data, cfg, loss_cfg)
     cache = _cache_handle(args.cache_dir, cfg, loop) if args.cache_dir else None
     torch.manual_seed(cfg["seed"])
-    backend = _load_backend(cfg, loop, "train" if cache else "online")
+    backend = _load_backend(
+        cfg, loop, "train" if cache else "online", force_rad_recheck=args.verify_rad_sha256,
+    )
     rows = data.rows(vocab_size=backend.vocab_size, repeat=True)
     batches = _accumulations(rows, token_budget)
     model = LoopRunner(backend, loop).train()
     optimizer, gates, loras = build_optimizer(model.adapter_tensors(), opt_cfg)
-    start = restore_checkpoint(args.resume, model, optimizer, base=cfg["base"]) if args.resume else 0
+    start = restore_checkpoint(args.resume, model, optimizer, base=_base_identity(cfg)) if args.resume else 0
     if not 0 <= start < args.steps:
         raise ValueError("--steps must be greater than the resumed step")
 
@@ -224,9 +257,9 @@ def _train(args: argparse.Namespace) -> None:
                 raise RuntimeError(f"Throughput {rate:.1f} tok/s below floor {args.min_tokens_per_second:g} tok/s")
         if checkpoint_every and step % checkpoint_every == 0 and step < stop:
             path = args.checkpoint.with_stem(f"{args.checkpoint.stem}-step-{step}")
-            save_checkpoint(path, model, optimizer, step=step, base=cfg["base"])
+            save_checkpoint(path, model, optimizer, step=step, base=_base_identity(cfg))
 
-    save_checkpoint(args.checkpoint, model, optimizer, step=stop, base=cfg["base"])
+    save_checkpoint(args.checkpoint, model, optimizer, step=stop, base=_base_identity(cfg))
     if device.type == "cuda" and cfg.get("arch") == "hyv4flash":
         print(json.dumps({
             "peak_torch_allocated_bytes": torch.cuda.max_memory_allocated(device),
@@ -254,6 +287,9 @@ def main(argv: list[str] | None = None) -> None:
     parity = commands.add_parser("check-hy4-reference", help="Check one Hy4 T=1 row against PR 50903")
     parity.add_argument("--config", required=True, type=Path)
     parity.add_argument("--data", required=True, type=Path, help="Shard directory or its manifest.json")
+    for command in (train, cache, parity):
+        command.add_argument("--verify-rad-sha256", action="store_true",
+                             help="Re-hash the RAD file even when the verification marker matches")
     export = commands.add_parser("export", help="Convert a training checkpoint into the plugin format")
     export.add_argument("--checkpoint", required=True, type=Path)
     export.add_argument("--output", default=Path("ckpt_final.safetensors"), type=Path)

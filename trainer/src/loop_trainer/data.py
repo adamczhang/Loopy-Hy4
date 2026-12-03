@@ -58,7 +58,7 @@ class TrainingData:
     @classmethod
     def open(
         cls, path: Path, *, tokenizer_dir: Path, seq_len: int,
-        stop_ids: tuple[int, ...], marker_ids=None,
+        stop_ids: tuple[int, ...], marker_ids=None, tokenizer_sha256: dict[str, str] | None = None,
     ):
         if path.is_dir():
             path = path / "manifest.json"
@@ -75,6 +75,8 @@ class TrainingData:
         files = manifest["tokenizer"]
         if not isinstance(files, dict) or not files:
             raise ValueError("Manifest must enumerate tokenizer file fingerprints")
+        if tokenizer_sha256 is not None and any(files.get(name) != digest for name, digest in tokenizer_sha256.items()):
+            raise ValueError("Dataset tokenizer fingerprints do not match the run config")
         actual = {}
         for name, digest in files.items():
             if Path(name).name != name or name in {"", ".", ".."}:

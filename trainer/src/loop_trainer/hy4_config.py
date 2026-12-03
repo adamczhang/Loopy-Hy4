@@ -117,6 +117,15 @@ class Hy4Config:
             return replace(self, num_attention_heads=self.swa_num_attention_heads)
         return self
 
+    @staticmethod
+    def validate_text_config(text: dict) -> None:
+        for name in ("qk_nope_head_dim", "qk_rope_head_dim", "v_head_dim"):
+            if f"swa_{name}" in text and int(text[f"swa_{name}"]) != int(text[name]):
+                raise ValueError(f"Unsupported Hy4 sliding-window dimension override: {name}")
+        flags = ("enable_ihc", "gated_mla", "sandwich_norm", "moe_router_use_sigmoid")
+        if any(not int(text.get(flag, True)) for flag in flags):
+            raise ValueError("Expected iHC, gated MLA, sandwich norm and sigmoid routing")
+
     @classmethod
     def from_local(cls, path: Path):
         outer = json.loads((path / "config.json").read_text(encoding="utf-8"))
@@ -126,10 +135,6 @@ class Hy4Config:
         quant = text.get("quantization_config")
         if quant is not None and (quant.get("fmt"), quant.get("weight_block_size")) != ("e4m3", [128, 128]):
             raise ValueError("Hy4 FP8 checkpoint must use OCP E4M3 with 128×128 blocks")
-        for name in ("qk_nope_head_dim", "qk_rope_head_dim", "v_head_dim"):
-            if f"swa_{name}" in text and text[f"swa_{name}"] != text[name]:
-                raise ValueError(f"Unsupported Hy4 sliding-window dimension override: {name}")
-        if any(not text.get(flag, True) for flag in ("enable_ihc", "gated_mla", "sandwich_norm", "moe_router_use_sigmoid")):
-            raise ValueError("Expected iHC, gated MLA, sandwich norm and sigmoid routing")
+        cls.validate_text_config(text)
         kwargs = {field.name: text[field.name] for field in fields(cls) if field.name in text}
         return cls(**kwargs)
