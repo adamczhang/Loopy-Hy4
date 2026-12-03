@@ -514,6 +514,7 @@
   "12:25 PM: Adam: yes to a 40-prompt Gate S drift re-run (rule unchanged, bootstrap intervals); drift40 (Opus) writing the driver; runs after the parity check",
   "12:26 PM: Gate S v2 TP2 PASS (all rules): rollback exact T=2 (1,362) and T=3 (1,364; 13,540 rejected drafts), drift x0.57-0.88 of stock, refeed pass. TP4 waits on the 40-prompt drift run",
   "12:30 PM: drift40 driver ready (40 prompts, bootstrap CIs; existing TP4 CIs all contain 1.00: T=2 p99 x1.22 [0.56,1.37]); queued TP4 (~13 min) then TP2 (~17) after the parity check",
-  "12:33 PM: ENGRAM-DISK PASS: greedy identical to ram at TP4, TP4+loop, TP2. Pinned RAM TP4 96.1→10.5 GiB (free 13→99 GiB), TP2 89→28.7; startup 28→16 s warm; speed TP4 −1.5 to −9% (16 clients 830 vs 843 warm rep), TP2 1 client −12.8%. Collection config = m4-run/tp4-s16-disk.yaml (tested YAML). 61 GiB cache at .cache/engram (git-ignored)"
+  "12:33 PM: ENGRAM-DISK PASS: greedy identical to ram at TP4, TP4+loop, TP2. Pinned RAM TP4 96.1→10.5 GiB (free 13→99 GiB), TP2 89→28.7; startup 28→16 s warm; speed TP4 −1.5 to −9% (16 clients 830 vs 843 warm rep), TP2 1 client −12.8%. Collection config = m4-run/tp4-s16-disk.yaml (tested YAML). 61 GiB cache at .cache/engram (git-ignored)",
+  "12:40 PM: Adam asked to try expert-split. Finding: keptn r3.2 Hy4 plugin width-shards EXL3-V3 experts (every card a slice of all 512); expert-split is ignored; whole experts (EP, even split) only via RADIANCE_HY4_EXPERTS_WHOLE=1. Queued a TP4 A/B width vs whole (2 starts, ~6 min) after drift40; uneven split would need a plugin change"
  ]
 }
