@@ -1,6 +1,7 @@
 """Compare local layer-wise or free-running m350 against Radiance taps."""
 
 import argparse
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ from loop_trainer.cli import _base_identity, _execution, _load_backend
 from loop_trainer.config import LoopConfig
 from loop_trainer.hy4_rad import _build_backend, _config, _load_layer, open_hy4_rad_weights
 from loop_trainer.rad import RadFile
+from loop_trainer.rad_weights import RadExperts
 
 
 _MAX_ROWS = 256
@@ -241,6 +243,80 @@ def _update_limit(actual, source, tap_limit):
     return max(tap_limit, 2 * floor)
 
 
+def _proposed_limit(tap_limit, engine_floor, trainer_floor):
+    """Proposed per-layer limit for a chained per-layer tap (resid, ffn_in, mlp_out): twice the larger
+    of the engine's int8-vs-f16 floor and the trainer's own BF16-vs-f32 floor, never below the
+    provisional tap limit. Off unless `--proposed-limits` (see out/parity-review/DIAG.md "Fix")."""
+    return max(tap_limit, 2 * engine_floor, 2 * trainer_floor)
+
+
+@contextmanager
+def _float32(layer, dtype):
+    """Run one decoder layer in f32 on the same weights: half-precision parameters and buffers are
+    upcast in place and restored exactly afterwards. Routed experts (Triton, BF16-only) still run
+    in `dtype` on an input cast down; Engram tables stay as stored (their rows are exact in f32)."""
+    saved = []
+    for module in layer.modules():
+        if isinstance(module, torch.nn.Embedding) or type(module).__name__ == "HYV4FlashEngramEmbedding":
+            continue
+        for tensor in (*module._parameters.values(), *module._buffers.values()):
+            if tensor is not None and tensor.dtype in (torch.bfloat16, torch.float16):
+                saved.append((tensor, tensor.data))
+                tensor.data = tensor.data.float()
+    experts = getattr(getattr(layer, "mlp", None), "experts", None)
+    patched = isinstance(experts, RadExperts)
+    if patched:
+        own_forward = experts.__dict__.get("forward")
+        forward = experts.forward
+        experts.forward = lambda x, indices, weights: forward(x.to(dtype), indices, weights).float()
+    try:
+        yield
+    finally:
+        for tensor, data in saved:
+            tensor.data = data
+        if patched:
+            if own_forward is None:
+                del experts.forward
+            else:
+                experts.forward = own_forward
+
+
+def _context_float32(ctx):
+    return type(ctx)({k: m.float() for k, m in ctx.masks.items()}, ctx.rotary, ctx.engram_mask, ctx.lookups)
+
+
+def _isolated_mlp(layer, ffn_in):
+    """The trainer's MLP and post-MLP norm on the engine's own `ffn_in_norm` tap."""
+    return layer.post_mlp_layernorm(layer.mlp(ffn_in))
+
+
+def _run_layer(backend, i, incoming, ctx, detail, routed):
+    """Run layer i, returning its output and the router / mid-stream / ffn_in / mlp_out values."""
+    layer = backend.layers[i]
+    saved = {}
+
+    def capture(name):
+        def hook(_module, _inputs, output):
+            saved[name] = output
+        return hook
+
+    handles = []
+    if routed:
+        handles.append(layer.mlp.gate.register_forward_hook(capture("router")))
+    if detail:
+        handles.extend((
+            layer.ffn_hc.register_forward_pre_hook(lambda _m, args: saved.update(mid=args[0])),
+            layer.post_attention_layernorm.register_forward_hook(capture("ffn_in")),
+            layer.post_mlp_layernorm.register_forward_hook(capture("mlp_out")),
+        ))
+    try:
+        hidden = backend.run_layer(i, incoming, ctx, 0)
+    finally:
+        for handle in handles:
+            handle.remove()
+    return hidden, saved
+
+
 def _head(cap, backend, hidden):
     kl_sum, top1 = 0.0, 0
     for start in range(0, cap.rows, 32):
@@ -255,9 +331,24 @@ def _head(cap, backend, hidden):
 
 
 @torch.inference_mode()
-def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None):
+def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None, *, chained=False,
+            only_layers=None, isolate_mlp=False, trainer_floor=False, proposed_limits=False, report_path=None):
+    """`layerwise` feeds each layer the engine's input; `chained` uses the same per-layer loader but
+    feeds each layer the trainer's own output (drift from the embedding). `only_layers` limits the run
+    (no head check). `isolate_mlp` adds the MLP on the engine's `ffn_in` (diagnostic, 2^-7, not part
+    of the gate); `trainer_floor` reruns each layer in f32 for the trainer's own BF16-vs-f32 floor;
+    `proposed_limits` (off by default) gates resid/ffn_in/mlp_out with `_proposed_limit`."""
+    if chained and layerwise:
+        raise ValueError("--chained and --layerwise are exclusive")
+    if (trainer_floor or proposed_limits or isolate_mlp) and not layerwise:
+        raise ValueError("--isolate-mlp, --trainer-floor and --proposed-limits need --layerwise")
+    if proposed_limits and not trainer_floor:
+        raise ValueError("--proposed-limits needs --trainer-floor")
+    if only_layers and chained:
+        raise ValueError("A chained run starts at the embedding and runs every layer")
     plan = json.loads((out / "plan.json").read_text())
     device, dtype = _execution(cfg)
+    cuda = device.type == "cuda"
     cap = Capture(out, device, plan["max_rows"])
     floor = Floor(cap, Capture(floor_dir, device, plan["max_rows"]) if floor_dir else None)
     if floor_dir and json.loads((floor_dir / "plan.json").read_text()) != plan:
@@ -276,14 +367,15 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
     loop = LoopConfig(**cfg["loop"])
     provider = staging = None
     max_bank = 0
-    if layerwise:
+    if layerwise or chained:
         identity = _base_identity(cfg)
         provider = open_hy4_rad_weights(Path(cfg["rad_path"]), device=device, dtype=dtype,
                                         expected_sha256=identity["sha256"], revision=identity["revision"],
-                                        expert_decode="triton")
+                                        expert_decode="triton" if cuda else "cpu")
         backend = _build_backend(provider, loop.core_start, "parity")
+        # A CPU run (desk check of dense layer 0) decodes on the host and stages nothing.
         staging = provider._device_experts
-        if staging.registered_bytes:
+        if staging is not None and staging.registered_bytes:
             raise RuntimeError("The parity backend registered expert banks before the layer loop")
     else:
         backend = _load_backend(cfg, loop, "online")
@@ -293,49 +385,71 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
     ids = torch.tensor(cap.ids[:cap.active_rows], dtype=torch.long, device=device)[None, :]
     hidden, ctx = backend.embed(ids, None)
     failures, layers, controls, isolation = [], {}, {}, []
+    isolated_failures, table = [], []
     head = None
-    torch.cuda.reset_peak_memory_stats(device)
+    if cuda:
+        torch.cuda.reset_peak_memory_stats(device)
+    run_layers = plan["layers"]
+    if only_layers is not None:
+        missing = sorted(set(only_layers) - set(run_layers))
+        if missing:
+            raise ValueError(f"Layers {missing} are not in the prepared plan")
+        run_layers = [i for i in run_layers if i in only_layers]
+    ctx32 = _context_float32(ctx) if trainer_floor else None
 
-    for i in plan["layers"]:
+    for i in run_layers:
         layer = backend.layers[i]
         if provider is not None:
-            if staging.staged_bytes or staging.registered_bytes:
+            if staging is not None and (staging.staged_bytes or staging.registered_bytes):
                 raise RuntimeError(f"Expert banks still staged before layer {i}: {staging.staged_bytes} bytes")
             _load_layer(provider, layer, f"blk.{i}.")
-            layer_bank_bytes = staging.registered_bytes
+            layer_bank_bytes = staging.registered_bytes if staging is not None else 0
             max_bank = max(max_bank, layer_bank_bytes)
         source = (cap.tap(f"resid.{i - 1}", width) if i else cap.tap("embed", size).repeat(1, backend.hc_mult))[None]
         if layerwise:
             hidden = source
         result = {}
         layers[i] = result
-        saved = {}
         detail = i in plan["detail_layers"]
         routed = i in plan["routed_layers"]
-
-        def capture(name):
-            def hook(_module, _inputs, output):
-                saved[name] = output
-            return hook
-
-        handles = []
-        if routed:
-            handles.append(layer.mlp.gate.register_forward_hook(capture("router")))
-        if detail:
-            handles.extend((
-                layer.ffn_hc.register_forward_pre_hook(lambda _m, args: saved.update(mid=args[0])),
-                layer.post_attention_layernorm.register_forward_hook(capture("ffn_in")),
-                layer.post_mlp_layernorm.register_forward_hook(capture("mlp_out")),
-            ))
         incoming = hidden
-        try:
-            hidden = backend.run_layer(i, incoming, ctx, 0)
-        finally:
-            for handle in handles:
-                handle.remove()
+        hidden, saved = _run_layer(backend, i, incoming, ctx, detail, routed)
+        own = {}
+        if trainer_floor:
+            # Same engine input, same weights, f32 arithmetic: the trainer's own precision floor.
+            with _float32(layer, dtype):
+                hidden32, saved32 = _run_layer(backend, i, incoming.float(), ctx32, detail, False)
+            result["f32"] = {"residual_rel_l2": _error(hidden32, cap.tap(f"resid.{i}", width)[None])}
+            own["resid"] = _error(hidden, hidden32)
+            if detail:
+                own["ffn_in"] = _error(saved["ffn_in"], saved32["ffn_in"])
+                own["mlp_out"] = _error(saved["mlp_out"], saved32["mlp_out"])
+                result["f32"]["ffn_in"] = _error(saved32["ffn_in"], cap.tap(f"ffn_in_norm.{i}", size))
+                result["f32"]["mlp_out"] = _error(saved32["mlp_out"], cap.tap(f"mlp_out.{i}", size))
+            del hidden32, saved32
+        if detail and isolate_mlp:
+            engine_in = cap.tap(f"ffn_in_norm.{i}", size)[None]
+            engine_out = cap.tap(f"mlp_out.{i}", size)
+            iso = _isolated_mlp(layer, engine_in)
+            result["isolated_mlp_out"] = _error(iso, engine_out)
+            result["isolated_mlp_limit"] = tap_limit
+            if trainer_floor:
+                with _float32(layer, dtype):
+                    iso32 = _isolated_mlp(layer, engine_in.float())
+                result["f32"]["isolated_mlp_out"] = _error(iso32, engine_out)
+                own["isolated_mlp_out"] = _error(iso, iso32)
+            if result["isolated_mlp_out"] > tap_limit:
+                isolated_failures.append(f"layer {i} isolated MLP")
+        if own:
+            result["trainer_floor"] = own
+
+        def chained_limit(key, engine_floor):
+            if proposed_limits:
+                return _proposed_limit(tap_limit, engine_floor, own[key])
+            return tap_lim(engine_floor)
 
         target = cap.tap(f"resid.{i}", width)[None]
-        residual_limit = tap_lim(floor.rel(f"resid.{i}", f"resid.{i}", width))
+        residual_limit = chained_limit("resid", floor.rel(f"resid.{i}", f"resid.{i}", width))
         limit = max(2 * floor.rel(f"update.{i}", f"resid.{i}", width, source=lambda c: layer_input(c, i)),
                     _update_limit(target, source, tap_limit))
         result.update(residual_rel_l2=_error(hidden, target), residual_limit=residual_limit,
@@ -379,14 +493,32 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
             ffn_limit = max(2 * floor.rel(f"ffn_update.{i}", f"resid.{i}", width,
                                           source=lambda c: c.tap(f"resid_mid.{i}", width)),
                             _update_limit(target, target_mid, tap_limit))
-            ffn_in_limit = tap_lim(floor.rel(f"ffn_in.{i}", f"ffn_in_norm.{i}", size))
-            mlp_out_limit = tap_lim(floor.rel(f"mlp_out.{i}", f"mlp_out.{i}", size))
+            ffn_in_limit = chained_limit("ffn_in", floor.rel(f"ffn_in.{i}", f"ffn_in_norm.{i}", size))
+            mlp_out_limit = chained_limit("mlp_out", floor.rel(f"mlp_out.{i}", f"mlp_out.{i}", size))
             result["detail_limits"] = {"attention_update": attention_limit, "ffn_update": ffn_limit,
                                        "ffn_in": ffn_in_limit, "mlp_out": mlp_out_limit}
             if layerwise and (result["attention_update"] > attention_limit or result["ffn_update"] > ffn_limit):
                 failures.append(f"layer {i} attention/FFN update")
             if result["ffn_in"] > ffn_in_limit or result["mlp_out"] > mlp_out_limit:
                 failures.append(f"layer {i} FFN tap")
+
+        if isolate_mlp or trainer_floor:
+            row = {"layer": i, "mlp": "sparse" if routed else "dense",
+                   "residual": result["residual_rel_l2"], "residual_limit": residual_limit,
+                   "residual_engine_floor": floor.values.get(f"resid.{i}", 0.0)}
+            if detail:
+                for key in ("ffn_in", "mlp_out"):
+                    row[key] = result[key]
+                    row[f"{key}_limit"] = result["detail_limits"][key]
+                    row[f"{key}_engine_floor"] = floor.values.get(f"{key}.{i}", 0.0)
+                row["isolated_mlp_out"] = result.get("isolated_mlp_out")
+            if trainer_floor:
+                row["f32"] = result["f32"]
+                row["trainer_floor"] = own
+                names = {"residual": "resid", "ffn_in": "ffn_in", "mlp_out": "mlp_out"}
+                row["proposed"] = {key: _proposed_limit(tap_limit, row[f"{key}_engine_floor"], own[name])
+                                   for key, name in names.items() if f"{key}_engine_floor" in row}
+            table.append(row)
 
         if i == _ORIENTATION_LAYER and passed_router:
             isolation.append({"layer": i, "reason": "isolated down/gate-up controls after free router passed"})
@@ -441,21 +573,23 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
             controls["disabled_sliding_window"] = result["dense_control_attention_update"] > tail_limit
 
         if provider is not None:
-            torch.cuda.synchronize(device)
+            if cuda:
+                torch.cuda.synchronize(device)
             result["staged_expert_bytes"] = layer_bank_bytes
-            if staging.peak_staged_bytes > max_bank:
+            if staging is not None and staging.peak_staged_bytes > max_bank:
                 raise RuntimeError(f"Layer {i} staged {staging.peak_staged_bytes} bytes, over one layer's banks")
             experts = getattr(layer.mlp, "experts", None)
             if hasattr(experts, "release"):
                 experts.release()
-            if staging.staged_bytes or staging.registered_bytes:
+            if staging is not None and (staging.staged_bytes or staging.registered_bytes):
                 raise RuntimeError(f"Layer {i} left {staging.staged_bytes} expert bytes staged")
             backend.layers[i] = torch.nn.Identity()
             del layer
             # Layer layouts vary in packed size. Return unused allocator slabs before staging
             # the next bank, while keeping the shared decoded scratch resident.
-            torch.cuda.empty_cache()
-    if not plan["long"]:
+            if cuda:
+                torch.cuda.empty_cache()
+    if not plan["long"] and only_layers is None:
         head = _head(cap, backend, hidden)
         head["final_hidden_rel_l2"] = _error(backend.final_hidden(hidden), cap.tap("final_hidden", size))
         head_floor = floor.head()
@@ -468,12 +602,15 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
             failures.append("head")
     expected_controls = ({"disabled_sliding_window"} if plan["long"]
                          else {"transposed_down", "swapped_gate_up", "wrong_expert", "perturbed_norm"})
+    if (plan["swa"] if plan["long"] else _ORIENTATION_LAYER) not in run_layers:
+        expected_controls = set()  # a --layers run without the control layer
     failures.extend(f"negative control {name}" for name in sorted(expected_controls) if not controls.get(name))
     report = {
-        "pass": not failures, "failures": failures, "layerwise": layerwise, "prefill_tokens": cap.active_rows,
+        "pass": not failures, "failures": failures, "layerwise": layerwise, "chained": chained,
+        "run_layers": run_layers, "prefill_tokens": cap.active_rows, "proposed_limits_applied": proposed_limits,
         "layers": layers, "head": head, "negative_controls_rejected": controls, "reference_route_isolation": isolation,
-        "peak_torch_reserved_bytes": torch.cuda.max_memory_reserved(device),
-        "peak_torch_allocated_bytes": torch.cuda.max_memory_allocated(device),
+        "peak_torch_reserved_bytes": torch.cuda.max_memory_reserved(device) if cuda else None,
+        "peak_torch_allocated_bytes": torch.cuda.max_memory_allocated(device) if cuda else None,
         "peak_staged_expert_bytes": staging.peak_staged_bytes if staging is not None else None,
         "limits": {"provisional_rel_l2": tap_limit, "mean_kl": kl_limit, "top1": top1_limit},
         "calibrated": floor.other is not None,
@@ -484,10 +621,45 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
                         f" own KL ({_PROVISIONAL_KL:.2e})"]
                        if floor.values.get("head", {}).get("mean_kl", 0) > _PROVISIONAL_KL else []),
     }
-    (out / "parity.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    if isolate_mlp:
+        # Diagnostic only: reported beside the gate, never added to `failures`.
+        report["isolated_mlp"] = {"pass": not isolated_failures, "failures": isolated_failures,
+                                  "limit": tap_limit}
+    if table:
+        report["isolation_table"] = table
+    report_path = report_path or out / "parity.json"
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+    if table:
+        report_path.with_suffix(".md").write_text(_table_markdown(table, tap_limit))
     print(json.dumps(report, allow_nan=False))
     if failures:
-        raise SystemExit("m350 parity gate failed; see parity.json")
+        raise SystemExit(f"m350 parity gate failed; see {report_path}")
+
+
+def _table_markdown(table, tap_limit):
+    """One row per layer and tap: trainer error (BF16, f32), floors, current and proposed limits."""
+    def f(value):
+        return "" if value is None else f"{value:.4f}"
+    lines = [f"Limits: provisional {tap_limit:.4f}; proposed = max(provisional, 2 x engine floor,"
+             " 2 x trainer floor). Isolated MLP: engine ffn_in -> trainer MLP, limit = provisional.", "",
+             "| layer | MLP | tap | BF16 err | f32 err | engine floor | trainer floor | current limit"
+             " | proposed limit |", "|---|---|---|---|---|---|---|---|---|"]
+    names = {"residual": "resid", "ffn_in": "ffn_in", "mlp_out": "mlp_out"}
+    for row in table:
+        f32, own, proposed = row.get("f32", {}), row.get("trainer_floor", {}), row.get("proposed", {})
+        if row.get("isolated_mlp_out") is not None:
+            lines.append(f"| {row['layer']} | {row['mlp']} | isolated mlp_out | {f(row['isolated_mlp_out'])}"
+                         f" | {f(f32.get('isolated_mlp_out'))} | - | {f(own.get('isolated_mlp_out'))}"
+                         f" | {f(tap_limit)} | {f(tap_limit)} |")
+        for key, name in names.items():
+            if key not in row:
+                continue
+            f32_key = "residual_rel_l2" if key == "residual" else key
+            lines.append(f"| {row['layer']} | {row['mlp']} | {key} | {f(row[key])} | {f(f32.get(f32_key))}"
+                         f" | {f(row[f'{key}_engine_floor'])} | {f(own.get(name))} | {f(row[f'{key}_limit'])}"
+                         f" | {f(proposed.get(key))} |")
+    return "\n".join(lines) + "\n"
 
 
 def main():
@@ -498,6 +670,18 @@ def main():
     parser.add_argument("--prompt-file", type=Path)
     parser.add_argument("--long", action="store_true")
     parser.add_argument("--layerwise", action="store_true")
+    parser.add_argument("--chained", action="store_true",
+                        help="Per-layer loader, but each layer takes the trainer's own output (drift)")
+    parser.add_argument("--layers", type=lambda text: sorted({int(x) for x in text.split(",")}),
+                        help="Comma-separated layers to run (layer-wise only; skips the head)")
+    parser.add_argument("--isolate-mlp", action="store_true",
+                        help="Also run each detail layer's MLP on the engine's ffn_in tap (diagnostic, 2^-7)")
+    parser.add_argument("--trainer-floor", action="store_true",
+                        help="Rerun each layer in f32 for the trainer's BF16-vs-f32 floor")
+    parser.add_argument("--proposed-limits", action="store_true",
+                        help="Gate resid/ffn_in/mlp_out with max(2^-7, 2 x engine floor, 2 x trainer floor)"
+                             " (default off; needs --trainer-floor)")
+    parser.add_argument("--report", type=Path, help="Where to write the JSON (default OUT/parity.json)")
     parser.add_argument("--floor", type=Path,
                         help="The EXL3I_MOE_MODE=f16 capture of the same prepared plan (engine floor)")
     parser.add_argument("--tap-limit", type=float, default=_PROVISIONAL_TAP)
@@ -513,7 +697,9 @@ def main():
         prepare(cfg, args.out, args.prompt_file.read_text() if args.prompt_file else _DEFAULT_PROMPT, args.long)
     else:
         cfg["rad_expert_decode"] = "triton"
-        compare(cfg, args.out, args.tap_limit, args.kl_limit, args.top1_limit, args.layerwise, args.floor)
+        compare(cfg, args.out, args.tap_limit, args.kl_limit, args.top1_limit, args.layerwise, args.floor,
+                chained=args.chained, only_layers=args.layers, isolate_mlp=args.isolate_mlp,
+                trainer_floor=args.trainer_floor, proposed_limits=args.proposed_limits, report_path=args.report)
 
 
 if __name__ == "__main__":

@@ -259,10 +259,14 @@ class RadExperts(nn.Module):
             provider.entry(f"{prefix}ffn_down_exps.{i}.weight", template.down_proj.shape[1:])
             for i in range(template.num_experts)
         )
-        if provider._device_experts is not None:
-            # Packed banks are staged on the first decode of a visit (see TritonExperts.lease).
-            provider._device_experts.register(provider.rad, self.gate_up)
-            provider._device_experts.register(provider.rad, self.down)
+        staging = provider._device_experts
+        if staging is not None:
+            keys = staging.register(provider.rad, self.gate_up), staging.register(provider.rad, self.down)
+            if staging.budget_bytes is None:
+                # No budget: every bank stays resident, so stage it now, as at load in 3cf3d79. That keeps
+                # the device allocation order (banks before any activations) and the first step's cost.
+                staging.lease(*keys)
+            # With a budget, banks are staged on the first decode of a visit (see TritonExperts.lease).
 
     def release(self) -> None:
         """Free this layer's staged banks (device and host copies)."""

@@ -112,15 +112,38 @@ def test_budget_evicts_least_recently_leased_and_restages_identically():
     assert staging.staged_bytes == staging.registered_bytes == 0
 
 
-def test_rad_experts_register_lazily():
-    staging = TritonExperts(torch.device("cpu"))
-    gate, down = _bank(5)
+def _rad_experts(staging, layer=5):
+    gate, down = _bank(layer)
     entries = {entry.name: entry for entry in (*gate, *down)}
     provider = SimpleNamespace(rad=_FakeRad(), _device_experts=staging, entry=lambda name, shape: entries[name])
     template = SimpleNamespace(num_experts=4, swiglu_limit=7.0,
                                gate_up_proj=torch.empty(4, 256, 128, device="meta"),
                                down_proj=torch.empty(4, 128, 128, device="meta"))
-    experts = RadExperts(provider, "blk.5.", template)
+    return RadExperts(provider, f"blk.{layer}.", template), gate, down
+
+
+def test_rad_experts_register_lazily_with_a_budget():
+    staging = TritonExperts(torch.device("cpu"), budget_bytes=1 << 30)
+    experts, gate, down = _rad_experts(staging)
     assert staging.staged_bytes == 0 and staging.registered_bytes == _expected_bytes(gate) + _expected_bytes(down)
     experts.release()
     assert staging.registered_bytes == 0
+
+
+def test_rad_experts_stage_at_load_without_a_budget():
+    # S1: with no budget (the MI300X config and the parity harness), banks are staged when the
+    # layer loads, gate/up before down, as at 3cf3d79, so their device allocations precede any
+    # activation of the first training step instead of interleaving with it.
+    staging = TritonExperts(torch.device("cpu"))
+    uploads = []
+    upload = staging._upload
+    staging._upload = lambda bank: (uploads.append(bank.groups[0][-1][0].name), upload(bank))
+    experts, gate, down = _rad_experts(staging)
+    assert uploads == [gate[0].name, down[0].name]
+    assert staging.stage_count == 2
+    assert staging.staged_bytes == staging.registered_bytes == _expected_bytes(gate) + _expected_bytes(down)
+    assert all(staging.contains_staged(entry) for entry in (*gate, *down))
+    staging.lease(staging.bank_key(gate[0]), staging.bank_key(down[0]))  # a decode's lease is a no-op
+    assert staging.stage_count == 2
+    experts.release()
+    assert staging.staged_bytes == staging.registered_bytes == 0
