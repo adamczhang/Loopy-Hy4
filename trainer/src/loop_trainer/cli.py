@@ -53,6 +53,16 @@ def _cache_handle(root: Path, cfg: dict, loop: LoopConfig, *, create: bool = Fal
     )
 
 
+def _stage_bytes(cfg: dict) -> int | None:
+    """Device budget for packed expert banks (`rad_expert_stage_gb`, decimal GB); None keeps all leased banks."""
+    value = cfg.get("rad_expert_stage_gb")
+    if value is None:
+        return None
+    if value < 0:
+        raise ValueError("rad_expert_stage_gb must be non-negative")
+    return int(value * 1e9)
+
+
 def _load_backend(cfg: dict, loop: LoopConfig, phase: str, *, force_rad_recheck: bool = False, layer_stop: int | None = None):
     device, dtype = _execution(cfg)
     architecture = cfg.get("arch", "qwen2")
@@ -71,7 +81,7 @@ def _load_backend(cfg: dict, loop: LoopConfig, phase: str, *, force_rad_recheck:
             Path(cfg["rad_path"]), device=device, dtype=dtype, core_start=loop.core_start,
             phase=phase, expected_sha256=identity["sha256"], revision=identity["revision"],
             force_recheck=force_rad_recheck, expert_decode=cfg.get("rad_expert_decode", "cpu"),
-            layer_stop=layer_stop,
+            layer_stop=layer_stop, expert_stage_bytes=_stage_bytes(cfg),
         )
     if force_rad_recheck:
         raise ValueError("--verify-rad-sha256 requires a RAD base")

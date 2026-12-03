@@ -296,6 +296,21 @@ def test_m350_loader_maps_real_inventory(m350, phase):
         assert rows.dtype == torch.bfloat16 and rows.isfinite().all()
 
 
+def test_m350_parity_build_reads_no_decoder_layer(m350):
+    reads = []
+
+    class Inventory(RadWeightProvider):
+        def read(self, entry, *, device, dtype):
+            reads.append(entry.name)
+            if ".engram_" in entry.name:
+                return super().read(entry, device=device, dtype=dtype)
+            return torch.empty(entry.shape, device="meta", dtype=dtype)
+
+    backend = _build_backend(Inventory(m350, torch.device("cpu"), torch.bfloat16), 11, "parity")
+    assert not any(isinstance(getattr(layer.mlp, "experts", None), RadExperts) for layer in backend.layers)
+    assert not [name for name in reads if name.startswith("blk.") and ".engram_" not in name]
+
+
 def test_frozen_experts_redecode_and_preserve_router_gradients():
     torch.manual_seed(5)
     gate_up, down = torch.randn(2, 6, 2), torch.randn(2, 2, 3)

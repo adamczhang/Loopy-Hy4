@@ -110,6 +110,9 @@ def main():
     parser.add_argument("--tokens", type=int, default=32768, help="Full-model gradient accumulation token budget")
     parser.add_argument("--passes", type=int, default=3)
     parser.add_argument("--budget-gb", type=float, help="Torch reserved memory ceiling in decimal GB")
+    parser.add_argument("--stage-gb", type=float,
+                        help="Device budget for packed expert banks in decimal GB (local default 4; "
+                             "full-model default: the config's rad_expert_stage_gb, else unbounded)")
     args = parser.parse_args()
     cfg = json.loads(args.config.read_text())
     local = args.local_capture is not None
@@ -119,6 +122,11 @@ def main():
     if not local and (args.data is None or args.cache_dir is None):
         parser.error("A full-model check requires --data and --cache-dir")
     cfg["rad_expert_decode"] = "triton"
+    if args.stage_gb is not None:
+        cfg["rad_expert_stage_gb"] = args.stage_gb
+    elif local:
+        # Lease two layers' banks at a time; evicted banks re-stage from a pinned host copy.
+        cfg["rad_expert_stage_gb"] = 4.0
     device = torch.device(cfg["device"])
     if device.type != "cuda" or not torch.cuda.is_available():
         parser.error("The training check requires a ROCm/CUDA device")
@@ -177,6 +185,7 @@ def main():
             samples.append((start, end))
         torch.cuda.synchronize(device)
         all_hit_ms = mean(start.elapsed_time(end) for start, end in samples)
+    staging = provider._device_experts
     reserved = torch.cuda.max_memory_reserved(device)
     allocated = torch.cuda.max_memory_allocated(device)
     budget = int(budget_gb * 1e9)
@@ -189,7 +198,11 @@ def main():
         "loss": loss, "gate_grad_norm": gate_norm, "lora_grad_norm": lora_norm,
         "layer11_all_512_decode_ms": all_hit_ms,
         "peak_torch_allocated_bytes": allocated, "peak_torch_reserved_bytes": reserved,
-        "budget_bytes": budget, "within_budget": reserved <= budget, "decode_per_layer_visit": profile.report(),
+        "budget_bytes": budget, "within_budget": reserved <= budget,
+        "expert_stage_budget_bytes": staging.budget_bytes, "peak_staged_expert_bytes": staging.peak_staged_bytes,
+        "registered_expert_bytes": staging.registered_bytes, "expert_stage_count": staging.stage_count,
+        "expert_stage_bytes_total": staging.stage_bytes_total, "expert_stage_host_seconds": staging.stage_seconds,
+        "decode_per_layer_visit": profile.report(),
     }))
     if (reserved > budget or not torch.isfinite(torch.tensor(loss)) or lora_norm == 0
             or (not local and (throughput < 200 or fraction > 0.10))):

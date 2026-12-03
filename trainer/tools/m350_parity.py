@@ -274,13 +274,17 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
         if torch.count_nonzero(cap.tap(f"index_nsel.{i}", 1, torch.int32)):
             raise ValueError(f"Radiance selected sparse groups at layer {i}")
     loop = LoopConfig(**cfg["loop"])
-    provider = None
+    provider = staging = None
+    max_bank = 0
     if layerwise:
         identity = _base_identity(cfg)
         provider = open_hy4_rad_weights(Path(cfg["rad_path"]), device=device, dtype=dtype,
                                         expected_sha256=identity["sha256"], revision=identity["revision"],
                                         expert_decode="triton")
         backend = _build_backend(provider, loop.core_start, "parity")
+        staging = provider._device_experts
+        if staging.registered_bytes:
+            raise RuntimeError("The parity backend registered expert banks before the layer loop")
     else:
         backend = _load_backend(cfg, loop, "online")
     size, width = backend.hidden_size, backend.hidden_size * backend.hc_mult
@@ -295,7 +299,11 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
     for i in plan["layers"]:
         layer = backend.layers[i]
         if provider is not None:
+            if staging.staged_bytes or staging.registered_bytes:
+                raise RuntimeError(f"Expert banks still staged before layer {i}: {staging.staged_bytes} bytes")
             _load_layer(provider, layer, f"blk.{i}.")
+            layer_bank_bytes = staging.registered_bytes
+            max_bank = max(max_bank, layer_bank_bytes)
         source = (cap.tap(f"resid.{i - 1}", width) if i else cap.tap("embed", size).repeat(1, backend.hc_mult))[None]
         if layerwise:
             hidden = source
@@ -434,9 +442,14 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
 
         if provider is not None:
             torch.cuda.synchronize(device)
-            if routed:
-                provider._device_experts.release(layer.mlp.experts.gate_up)
-                provider._device_experts.release(layer.mlp.experts.down)
+            result["staged_expert_bytes"] = layer_bank_bytes
+            if staging.peak_staged_bytes > max_bank:
+                raise RuntimeError(f"Layer {i} staged {staging.peak_staged_bytes} bytes, over one layer's banks")
+            experts = getattr(layer.mlp, "experts", None)
+            if hasattr(experts, "release"):
+                experts.release()
+            if staging.staged_bytes or staging.registered_bytes:
+                raise RuntimeError(f"Layer {i} left {staging.staged_bytes} expert bytes staged")
             backend.layers[i] = torch.nn.Identity()
             del layer
             # Layer layouts vary in packed size. Return unused allocator slabs before staging
@@ -461,6 +474,7 @@ def compare(cfg, out, tap_limit, kl_limit, top1_limit, layerwise, floor_dir=None
         "layers": layers, "head": head, "negative_controls_rejected": controls, "reference_route_isolation": isolation,
         "peak_torch_reserved_bytes": torch.cuda.max_memory_reserved(device),
         "peak_torch_allocated_bytes": torch.cuda.max_memory_allocated(device),
+        "peak_staged_expert_bytes": staging.peak_staged_bytes if staging is not None else None,
         "limits": {"provisional_rel_l2": tap_limit, "mean_kl": kl_limit, "top1": top1_limit},
         "calibrated": floor.other is not None,
         "engine_floor": floor.values,

@@ -19,7 +19,10 @@ class RadWeightProvider:
     layer mapping or the frozen operators. It receives logical row ranges.
     """
 
-    def __init__(self, rad: RadFile, device: torch.device, dtype: torch.dtype, *, expert_decode: str = "cpu"):
+    def __init__(
+        self, rad: RadFile, device: torch.device, dtype: torch.dtype, *, expert_decode: str = "cpu",
+        expert_stage_bytes: int | None = None,
+    ):
         self.rad = rad
         self.device = device
         self.dtype = dtype
@@ -35,7 +38,7 @@ class RadWeightProvider:
                 raise ValueError("Triton expert decode requires a CUDA/ROCm BF16 device")
             from .rad_triton import TritonExperts
 
-            self._device_experts = TritonExperts(device)
+            self._device_experts = TritonExperts(device, budget_bytes=expert_stage_bytes)
         elif expert_decode != "cpu":
             raise ValueError(f"Unknown RAD expert decoder: {expert_decode}")
 
@@ -110,6 +113,9 @@ class RadWeightProvider:
                 with visit:
                     if self._last_hits != key:
                         self._last_hits = None
+                        # Stage the packed banks outside the decode timing.
+                        experts = self._device_experts
+                        experts.lease(experts.bank_key(bank.gate_up[0]), experts.bank_key(bank.down[0]))
                         ids = torch.tensor(hits, device=self.device, dtype=torch.int32)
                         timing = profile.decode(len(hits)) if profile is not None else nullcontext()
                         with timing:
@@ -254,8 +260,15 @@ class RadExperts(nn.Module):
             for i in range(template.num_experts)
         )
         if provider._device_experts is not None:
-            provider._device_experts.stage(provider.rad, self.gate_up)
-            provider._device_experts.stage(provider.rad, self.down)
+            # Packed banks are staged on the first decode of a visit (see TritonExperts.lease).
+            provider._device_experts.register(provider.rad, self.gate_up)
+            provider._device_experts.register(provider.rad, self.down)
+
+    def release(self) -> None:
+        """Free this layer's staged banks (device and host copies)."""
+        if self.provider._device_experts is not None:
+            self.provider._device_experts.release(self.gate_up)
+            self.provider._device_experts.release(self.down)
 
     @contextmanager
     def scratch(self, phase: str = "probe"):

@@ -1,7 +1,8 @@
 """Device decode for m350 routed experts. The resident trunk uses the CPU reader."""
 
-from collections import defaultdict
+from collections import OrderedDict, defaultdict
 from dataclasses import dataclass
+from time import perf_counter
 
 import numpy as np
 import torch
@@ -164,34 +165,130 @@ class PackedExpert:
     second: Tensor
 
 
+@dataclass
+class _Bank:
+    """One projection of one layer: its packed groups, staged on device only while leased."""
+    rad: RadFile
+    groups: list
+    nbytes: int
+    host: list | None = None
+    staged: bool = False
+
+
+def _group_plan(entries: tuple[RadTensor, ...]):
+    """Group a projection by layout and return (words, split, roles, sizes, types, group) with byte totals."""
+    groups = defaultdict(list)
+    for entry in entries:
+        groups[_layout(entry), entry.shape].append(entry)
+    plan, total = [], 0
+    for ((words, split), (rows, cols)), group in groups.items():
+        roles = ["record", "suh", "svh"] + (["suh.1"] if split else [])
+        sizes = [rows // 16 * (cols // 16) * words, cols, rows] + ([cols] if split else [])
+        types = [torch.int32] + [torch.float16] * (len(roles) - 1)
+        total += len(group) * sum(size * dtype.itemsize for size, dtype in zip(sizes, types))
+        plan.append((words, split, roles, sizes, types, group))
+    return plan, total
+
+
 class TritonExperts:
-    def __init__(self, device: torch.device):
+    """Packed expert banks, registered per layer and staged on device per lease.
+
+    With `budget_bytes` set, leasing a bank evicts the least recently leased banks until the
+    staged total fits (the leased banks themselves always stay), and evicted banks keep a
+    pinned host copy so a later lease is one host-to-device copy. Without a budget every
+    leased bank stays resident until `release`.
+    """
+
+    def __init__(self, device: torch.device, *, budget_bytes: int | None = None):
+        if budget_bytes is not None and budget_bytes < 0:
+            raise ValueError("The expert staging budget must be non-negative")
         self.device = device
+        self.budget_bytes = budget_bytes
         self._lut = _mad_lut().to(device)
         self._bits = {words: _bit_offsets(words).to(device)
                       for words in sorted(set().union(*_EXPERT_RATES.values()))}
+        self._banks: OrderedDict[str, _Bank] = OrderedDict()
+        self._entry_bank: dict[str, str] = {}
         self._entries: dict[str, PackedExpert] = {}
         self._groups: dict[str, PackedExpert] = {}
+        self.staged_bytes = 0
+        self.peak_staged_bytes = 0
+        self.stage_count = 0
+        self.stage_bytes_total = 0
+        self.stage_seconds = 0.0
+
+    def register(self, rad: RadFile, entries: tuple[RadTensor, ...]) -> str:
+        """Record a projection's packed layout without touching device memory."""
+        key = entries[0].name
+        if key not in self._banks:
+            plan, nbytes = _group_plan(entries)
+            self._banks[key] = _Bank(rad, plan, nbytes)
+            self._entry_bank.update((entry.name, key) for entry in entries)
+        return key
 
     def stage(self, rad: RadFile, entries: tuple[RadTensor, ...]) -> None:
-        """Keep each layer/projection/rate group packed in device memory."""
-        groups = defaultdict(list)
-        for entry in entries:
-            groups[_layout(entry), entry.shape].append(entry)
-        for ((words, split), (rows, cols)), group in groups.items():
-            roles = ["record", "suh", "svh"] + (["suh.1"] if split else [])
-            sizes = [rows // 16 * (cols // 16) * words, cols, rows] + ([cols] if split else [])
-            types = [torch.int32] + [torch.float16] * (len(roles) - 1)
-            planes = [torch.empty((len(group), size), device=self.device, dtype=dtype)
-                      for size, dtype in zip(sizes, types)]
-            for role, plane in zip(roles, planes):
-                for start in range(0, len(group), 16):
-                    batch = group[start:start + 16]
-                    # Reinterpret U32 records as I32 on the host. The kernel reads unsigned bits.
-                    host = np.stack([rad.plane_array(entry, role) for entry in batch])
-                    if role == "record":
-                        host = host.view(np.int32)
-                    plane[start:start + len(batch)].copy_(torch.from_numpy(host))
+        """Register and lease at once (eager staging)."""
+        self.lease(self.register(rad, entries))
+
+    def bank_key(self, entry: RadTensor) -> str:
+        return self._entry_bank[entry.name]
+
+    @property
+    def registered_bytes(self) -> int:
+        return sum(bank.nbytes for bank in self._banks.values())
+
+    def bank_bytes(self, key: str) -> int:
+        return self._banks[key].nbytes
+
+    def lease(self, *keys: str) -> None:
+        """Make these banks resident, evicting least recently leased others over the budget."""
+        for key in keys:
+            self._banks.move_to_end(key)
+        needed = sum(self._banks[key].nbytes for key in set(keys) if not self._banks[key].staged)
+        if not needed:
+            return
+        if self.budget_bytes is not None:
+            for other in list(self._banks):
+                if self.staged_bytes + needed <= self.budget_bytes:
+                    break
+                if other not in keys and self._banks[other].staged:
+                    self.evict(other)
+        started = perf_counter()
+        for key in dict.fromkeys(keys):
+            if not self._banks[key].staged:
+                self._upload(self._banks[key])
+        self.stage_seconds += perf_counter() - started
+
+    @staticmethod
+    def _batches(bank: _Bank, roles, group):
+        for r, role in enumerate(roles):
+            for start in range(0, len(group), 16):
+                batch = group[start:start + 16]
+                # Reinterpret U32 records as I32 on the host. The kernel reads unsigned bits.
+                host = np.stack([bank.rad.plane_array(entry, role) for entry in batch])
+                if role == "record":
+                    host = host.view(np.int32)
+                yield r, start, torch.from_numpy(host)
+
+    def _upload(self, bank: _Bank) -> None:
+        cache = self.budget_bytes is not None
+        if cache and bank.host is None:
+            pin = self.device.type == "cuda"
+            bank.host = []
+            for words, split, roles, sizes, types, group in bank.groups:
+                planes = [torch.empty((len(group), size), dtype=dtype, pin_memory=pin)
+                          for size, dtype in zip(sizes, types)]
+                for r, start, host in self._batches(bank, roles, group):
+                    planes[r][start:start + len(host)].copy_(host)
+                bank.host.append(planes)
+        for g, (words, split, roles, sizes, types, group) in enumerate(bank.groups):
+            if cache:
+                planes = [plane.to(self.device, non_blocking=True) for plane in bank.host[g]]
+            else:
+                planes = [torch.empty((len(group), size), device=self.device, dtype=dtype)
+                          for size, dtype in zip(sizes, types)]
+                for r, start, host in self._batches(bank, roles, group):
+                    planes[r][start:start + len(host)].copy_(host)
             self._groups[group[0].name] = PackedExpert(
                 words, split, planes[0], planes[1], planes[2], planes[3] if split else planes[1],
             )
@@ -199,16 +296,44 @@ class TritonExperts:
                 record, suh, svh = (plane[i] for plane in planes[:3])
                 second = planes[3][i] if split else suh
                 self._entries[entry.name] = PackedExpert(words, split, record, suh, svh, second)
+        bank.staged = True
+        self.staged_bytes += bank.nbytes
+        self.peak_staged_bytes = max(self.peak_staged_bytes, self.staged_bytes)
+        self.stage_count += 1
+        self.stage_bytes_total += bank.nbytes
+
+    def evict(self, key: str) -> None:
+        """Drop a bank's device planes; it stays registered and can be leased again."""
+        bank = self._banks[key]
+        if not bank.staged:
+            return
+        for *_, group in bank.groups:
+            self._groups.pop(group[0].name, None)
+            for entry in group:
+                self._entries.pop(entry.name, None)
+        bank.staged = False
+        self.staged_bytes -= bank.nbytes
 
     def release(self, entries: tuple[RadTensor, ...]) -> None:
-        for entry in entries:
-            self._entries.pop(entry.name, None)
-            self._groups.pop(entry.name, None)
+        """Forget a projection: free its device planes and host copy."""
+        key = self._entry_bank.get(entries[0].name)
+        if key is None:
+            return
+        self.evict(key)
+        bank = self._banks.pop(key)
+        bank.host = None
+        for *_, group in bank.groups:
+            for entry in group:
+                self._entry_bank.pop(entry.name, None)
 
     def contains(self, entry: RadTensor) -> bool:
+        return entry.name in self._entry_bank
+
+    def contains_staged(self, entry: RadTensor) -> bool:
         return entry.name in self._entries
 
     def decode_hits(self, gate_entries, down_entries, hits, out):
+        self.lease(self.bank_key(gate_entries[0]), self.bank_key(down_entries[0]))
         gate = self._groups[gate_entries[0].name]
         down = self._groups[down_entries[0].name]
         g, k = gate_entries[0].shape
@@ -231,6 +356,7 @@ class TritonExperts:
             raise ValueError(f"Invalid device output or row range for {entry.name}: {start}:{stop}")
         if start == stop:
             return
+        self.lease(self.bank_key(entry))
         packed = self._entries[entry.name]
         grid = (triton.cdiv(stop, 128) - start // 128, cols // 128)
         with torch.cuda.device(out.device):
