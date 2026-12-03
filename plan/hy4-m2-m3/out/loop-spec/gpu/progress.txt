@@ -1,1 +1,1 @@
-case t2-zero-spec (parity tput1)
+case stock-off (parity gshort glong)

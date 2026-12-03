@@ -1,6 +1,6 @@
 # Hy4-flash loop adapter: critical path (M0-M10)
 
-Regenerated 2026-12-03, 10:30 AM CT; status updated 11:40 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
+Regenerated 2026-12-03, 10:30 AM CT; status updated 11:30 AM CT. Organised by milestone; each milestone has its gate, status and next actions.
 How we got here is in "History" at the end. Times and costs are estimates until measured.
 
 **Goal (owner, 2026-12-02):** learn the training stack; a quality gain on Hy4 is the bonus.
@@ -27,7 +27,7 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 
 ## Status at a glance
 
-| M | Milestone | Gate | Status (2026-12-03, 11:40 AM CT) |
+| M | Milestone | Gate | Status (2026-12-03, 11:30 AM CT) |
 |---|---|---|---|
 | M0 | Desk prep | — | **Done** (2026-12-02) |
 | M1 | Hy4 serves here with the loop (+ speculation) | Gate 1, Gate S | **Gate 1 passed** on stock + keptn r3.2 (9:38 AM); speculation with the loop being built (Gate S) |
@@ -56,14 +56,14 @@ after planning). GPU order, one job at a time under the lock:
 |---|---|---|---|
 | 1 | Probe calibration | — | **done**: v2 78.2% → Adam dropped math Level 3 → **v3 74.1%** (offline, no GPU; probe 142, half 2,354, full 4,708); collect with `SETS=out/m4-prep-v3` |
 | 2 | TP4/TP2 speed test | — | **done 11:21**: TP4 16 clients 881 tok/s vs TP2 8 clients 374 → collect at TP4 |
-| 3 | Gate S (speculation on vs off, 16 server starts) | — | **running** since 11:27, ends ~12:30 PM |
+| 3 | Gate S (speculation on vs off, 16 server starts) | — | **running** since 11:24 (case 5 of 16 at 11:29), ends ~12:15 PM |
 | 4 | M3 parity + T=3 train check | — | **ran in parity-fix**: OOM fixed; (d) long, (e) T=3 (19.5 GB on one card) pass; (d) short fails at layers 0-1 → parity-review diagnosing (desk) |
 | 5 | Merges to `main`, Baseline 1 report | parity-review | ~12:30-3:00 PM |
 | — | Collection at TP4, after Baseline 1 (Adam) | — | ~3:00-4:30 PM |
 
 If a fix lands late, its GPU job slides after the one that is ready; if neither fix is ready by noon, collection
 starts at noon instead and Baseline 1 stays ~3:00 PM with Gate S/parity reported as open.
-Planning session first covers (Adam, 11:35 AM): Gate 2 + collection review, M5 cleanup, local m350 training steps.
+Planning session first covers (Adam, 11:25 AM): Gate 2 + collection review, M5 cleanup, local m350 training steps.
 Still deferred: M7 desk work, M8 data options, drafter retuning, new research. Deliverable: a one-page Baseline 1 report (what passed, numbers, what's open).
 
 ## Where plan state lives
