@@ -54,7 +54,14 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 4. **Resume M4** (Opus): finish the review fixes (pool order, scorer, golds, staged held-out, eval cap), point the
    runbook at the new engine, **calibrate the 158-item probe on m350** (swap saturated families if the baseline is
    above 75%), then **collect ~2,600 kept rows** (~2.6-3.9 GPU h, HIP 0+2) → **Gate 2** (owner).
-5. **Cleanup after the move** (Opus, desk; starts once M3 and M4 are committed against the new engine, runs alongside
+5. **Speculative decoding with the loop** (owner requirement before any cloud work, 2026-12-03; Opus, desk now,
+   GPU check after M3). The loop port currently refuses speculation as a guard (the DFly2 drafter isn't wired into
+   the loop graph; verify-step rollback of per-pass KV and indexer state is untested). Implement on keptn branch
+   `hy4-loop/spec`: verify rows through T passes, rollback, drafter input; loop off unchanged. **Gate S:** greedy
+   spec-on = spec-off bit for bit at T=1 (stock and port), controls-T=1, T=2 and T=3; acceptance rate and tok/s
+   measured (keptn's m350 with speculation: ~107 tok/s; ours without: 69 / 55 / 47 at T=1/2/3). Also use speculation
+   for M4 collection at T=1 once spec-on = spec-off is shown there.
+6. **Cleanup after the move** (Opus, desk; starts once M3 and M4 are committed against the new engine, runs alongside
    the M4 collection, done before Gate 3). Nothing left pointing at the fork, u3 or Codex:
    - **Plans and docs:** archive `plan/hy4-serve-g0` and the finished parts of `plan/hy4-m2-m3` into `plan/archive/`;
      drop or rewrite briefs marked "superseded"; sweep `plan.md`, `trainer/` configs and READMEs, the runbooks and
@@ -65,11 +72,11 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
      the u3 container in `SERVE/models/hf/keptn/hy4-flash-iqr-v4/` (with the model library updated in the same step);
      stale `out/` artifacts and caches.
    - **Memory:** update the vault notes and this project's memory that still describe the fork or u3 as current.
-6. **M5** (owner ~15 min + agents): DigitalOcean account and tokens, AMD credit application, watchdog, ledger, $0.05
+7. **M5** (owner ~15 min + agents): DigitalOcean account and tokens, AMD credit application, watchdog, ledger, $0.05
    rehearsal → **Gate 3** (owner approves the pilot rental).
-7. **M6 pilot** → **Gate 4** → M7 → M8 → M10 (M9 optional).
+8. **M6 pilot** → **Gate 4** → M7 → M8 → M10 (M9 optional).
 
-Steps 2-4 share the GPU lane one job at a time; desk work (including step 5) runs alongside. Calendar if nothing goes wrong: steps 1-4
+Steps 2-4 share the GPU lane one job at a time; desk work (including steps 5 and 6) runs alongside. Calendar if nothing goes wrong: steps 1-4
 about 2-3 days; M5 as soon as the owner does the account steps; M6 one day; M7-M8 one to two weeks; M10 a week.
 
 ## M1. Hy4 serves here, on the final engine
@@ -129,7 +136,7 @@ layer visit measured (target 5-7 ms). M3b (Moonlight) skipped.
 3. Rehearsal on the cheapest droplet (~$0.05): launch, watchdog, kill switch, teardown, nothing left billing.
 
 **Gate 3 (owner, go/no-go):** one page — Gate 1 exact, M3 trained and parity passed, M4 data ready, rehearsal clean,
-ledger at $0. The owner approves the pilot rental.
+Gate S passed (speculation with the loop), ledger at $0. The owner approves the pilot rental.
 
 ## M6. Hy4 pilot (rented, $26-40, cap $50)
 
