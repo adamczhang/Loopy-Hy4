@@ -411,6 +411,7 @@
   "11:15 AM: Adam: HyPERVISOR makes the BIG1 backup, not the PM; big1 remotes removed from both repos; PM keeps all commits",
   "11:18 AM: HyPERVISOR deconfliction: the 'no BIG1 remote' note crossed; big1 remotes restored, push-after-commit kept",
   "11:20 AM: HyPERVISOR final: notes crossed; keep the 11:15 state — no big1 remotes, HyPERVISOR owns the BIG1 copy",
-  "11:30 AM: Adam: GitHub adamczhang/Loopy-Hy4 (public) is origin + backup; push main after each commit, reviewed branches only; keptn local"
+  "11:30 AM: Adam: GitHub adamczhang/Loopy-Hy4 (public) is origin + backup; push main after each commit, reviewed branches only; keptn local",
+  "11:18 AM: v2 calibration done: raw 71.5%, reweighted 78.2% (was 84.2%), still > 75% ceiling, no family left to swap; math L3-5 (50% weight) at 88-100% drives it. Owner decision: accept 78% or rebalance math toward L5. Speed test running."
  ]
 }

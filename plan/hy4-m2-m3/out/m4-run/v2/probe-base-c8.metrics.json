@@ -1,0 +1,94 @@
+{
+  "scorer_sha256": "0d41acdadf7c4e20d9535344848d6310c9b3c81800b38913a77fd8e2eddccf26",
+  "outcomes": {
+    "all": {
+      "wrong": 37,
+      "correct": 110,
+      "length": 11
+    },
+    "math": {
+      "correct": 45,
+      "length": 3
+    },
+    "code": {
+      "wrong": 15,
+      "correct": 14,
+      "length": 1
+    },
+    "reasoning": {
+      "wrong": 22,
+      "length": 7,
+      "correct": 51
+    }
+  },
+  "by_difficulty": {
+    "code/MEDIUM": {
+      "wrong": 3,
+      "correct": 2,
+      "length": 1
+    },
+    "code/HARD": {
+      "correct": 4,
+      "wrong": 2
+    },
+    "code/EASY": {
+      "correct": 5,
+      "wrong": 1
+    },
+    "code/MEDIUM_HARD": {
+      "wrong": 4,
+      "correct": 2
+    },
+    "code/VERY_HARD": {
+      "correct": 1,
+      "wrong": 5
+    },
+    "math/Level 3": {
+      "correct": 16
+    },
+    "math/Level 4": {
+      "correct": 15,
+      "length": 1
+    },
+    "math/Level 5": {
+      "correct": 14,
+      "length": 2
+    },
+    "reasoning/bracket_completion": {
+      "wrong": 5,
+      "length": 3
+    },
+    "reasoning/deduction_order": {
+      "correct": 8
+    },
+    "reasoning/inventory_queries": {
+      "correct": 3,
+      "length": 4,
+      "wrong": 1
+    },
+    "reasoning/modular_trace": {
+      "correct": 8
+    },
+    "reasoning/route_rotation": {
+      "wrong": 3,
+      "correct": 5
+    },
+    "reasoning/tracking_swaps": {
+      "correct": 8
+    },
+    "reasoning/dyck_languages": {
+      "wrong": 8
+    },
+    "reasoning/formal_fallacies": {
+      "correct": 8
+    },
+    "reasoning/geometric_shapes": {
+      "wrong": 4,
+      "correct": 4
+    },
+    "reasoning/word_sorting": {
+      "correct": 7,
+      "wrong": 1
+    }
+  }
+}
