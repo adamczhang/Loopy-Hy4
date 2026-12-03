@@ -54,11 +54,22 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 4. **Resume M4** (Opus): finish the review fixes (pool order, scorer, golds, staged held-out, eval cap), point the
    runbook at the new engine, **calibrate the 158-item probe on m350** (swap saturated families if the baseline is
    above 75%), then **collect ~2,600 kept rows** (~2.6-3.9 GPU h, HIP 0+2) → **Gate 2** (owner).
-5. **M5** (owner ~15 min + agents): DigitalOcean account and tokens, AMD credit application, watchdog, ledger, $0.05
+5. **Cleanup after the move** (Opus, desk; starts once M3 and M4 are committed against the new engine, runs alongside
+   the M4 collection, done before Gate 3). Nothing left pointing at the fork, u3 or Codex:
+   - **Plans and docs:** archive `plan/hy4-serve-g0` and the finished parts of `plan/hy4-m2-m3` into `plan/archive/`;
+     drop or rewrite briefs marked "superseded"; sweep `plan.md`, `trainer/` configs and READMEs, the runbooks and
+     scripts for fork paths, `de153052`, u3 and Codex mentions.
+   - **Git:** remove merged or dead worktrees and branches (`.worktrees/m1` / `m1-serve`, `t3/implement-m3-decoder`,
+     the M3/M4 worktrees once merged); keep `keptn/` on `hy4-loop/port-r3.2` and commit the port there (local only).
+   - **Disk (owner approves each delete; a list first):** `engine/` (Code000 fork clone, 4.9 GB) and its build dirs;
+     the u3 container in `SERVE/models/hf/keptn/hy4-flash-iqr-v4/` (with the model library updated in the same step);
+     stale `out/` artifacts and caches.
+   - **Memory:** update the vault notes and this project's memory that still describe the fork or u3 as current.
+6. **M5** (owner ~15 min + agents): DigitalOcean account and tokens, AMD credit application, watchdog, ledger, $0.05
    rehearsal → **Gate 3** (owner approves the pilot rental).
-6. **M6 pilot** → **Gate 4** → M7 → M8 → M10 (M9 optional).
+7. **M6 pilot** → **Gate 4** → M7 → M8 → M10 (M9 optional).
 
-Steps 2-4 share the GPU lane one job at a time; desk work runs alongside. Calendar if nothing goes wrong: steps 1-4
+Steps 2-4 share the GPU lane one job at a time; desk work (including step 5) runs alongside. Calendar if nothing goes wrong: steps 1-4
 about 2-3 days; M5 as soon as the owner does the account steps; M6 one day; M7-M8 one to two weeks; M10 a week.
 
 ## M1. Hy4 serves here, on the final engine
