@@ -1,6 +1,6 @@
 {
  "title": "Hy4 loop adapter: M0-M10",
- "objective": "Baseline 1 by ~3:00 PM CT: finish what is in flight (M4 v2 calibration, TP speed test, Gate S, M3 exit, merges), start nothing new, then stop and plan. Collection runs after it, without speculation. Full critical path: plan.md.",
+ "objective": "Baseline 1 by ~3:00 PM CT: finish what is in flight (Gate S, M3 parity isolation check, merges, report), start nothing new, then stop and plan. Collection at TP4 runs after it, on held-out v3, without speculation. Full critical path: plan.md.",
  "updated": "2026-12-03 11:34 AM",
  "criteria": [
   [
