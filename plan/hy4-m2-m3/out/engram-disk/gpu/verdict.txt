@@ -1,0 +1,25 @@
+== engram-disk: n-gram tables on disk (disk=.cache/engram) + TP4 host-pool-mib 0, vs ram
+case         pinned GiB  max VmLck  min MemAvail  startup s  tok/s 1  tok/s many  many rep2  greedy identical
+a-ram        96.1        96.1       12.9          28         107.61   842.52      None       baseline
+a-disk-cold  10.47       10.5       99.5          46         98.52    782.12      796.16     yes vs a-ram: 4/4 greedy, 5/5 traces (5/5 without logprob bits)
+a-disk-warm  10.47       10.5       98.8          16         97.94    766.65      830.1      yes vs a-ram: 4/4 greedy, 5/5 traces (5/5 without logprob bits)
+b-ram        98.13       98.1       13.5          62         None     None        None       baseline
+b-disk       12.51       12.5       99.7          14         None     None        None       yes vs b-ram: 4/4 greedy, 5/5 traces (5/5 without logprob bits)
+c-ram        88.96       89.0       23.8          28         69.14    372.4       None       baseline
+c-disk       28.72       28.7       83.5          16         60.29    342.96      368.34     yes vs c-ram: 4/4 greedy, 5/5 traces (5/5 without logprob bits)
+(many = 16 clients at TP4, 8 at TP2; rep2 = the same many-client run again on the same server)
+speed a-disk-cold 1 client: 98.52 vs 107.61 tok/s (-8.4%)
+speed a-disk-cold 16 clients: 782.12 vs 842.52 tok/s (-7.2%)
+speed a-disk-cold 16 clients rep2: 796.16 vs 842.52 tok/s (-5.5%)
+speed a-disk-warm 1 client: 97.94 vs 107.61 tok/s (-9.0%)
+speed a-disk-warm 16 clients: 766.65 vs 842.52 tok/s (-9.0%)
+speed a-disk-warm 16 clients rep2: 830.1 vs 842.52 tok/s (-1.5%)
+speed c-disk 1 client: 60.29 vs 69.14 tok/s (-12.8%)  FLAG: more than 10% slower
+speed c-disk 8 clients: 342.96 vs 372.4 tok/s (-7.9%)
+speed c-disk 8 clients rep2: 368.34 vs 372.4 tok/s (-1.1%)
+a-disk-cold: placement: n-gram table (60.24 GiB) disk: as asked | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-bc1fa52d0fe14e68.bin (14.75 GiB, f | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-4b8d8eaba618a3c3.bin (314.70 MiB,  (+6 more)
+a-disk-warm: placement: n-gram table (60.24 GiB) disk: as asked | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-bc1fa52d0fe14e68.bin (14.75 GiB, 0 | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-4b8d8eaba618a3c3.bin (314.70 MiB,  (+6 more)
+b-disk: placement: n-gram table (60.24 GiB) disk: as asked | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-bc1fa52d0fe14e68.bin (14.75 GiB, 0 | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-4b8d8eaba618a3c3.bin (314.70 MiB,  (+6 more)
+c-disk: placement: n-gram table (60.24 GiB) disk: as asked | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-bc1fa52d0fe14e68.bin (14.75 GiB, 0 | placement: n-gram table read from /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.cache/engram/ngram-4b8d8eaba618a3c3.bin (314.70 MiB,  (+6 more)
+max NVMe temperature sampled: 61 C
+ENGRAM-DISK: PASS

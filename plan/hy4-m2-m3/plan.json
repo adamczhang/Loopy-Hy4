@@ -513,6 +513,7 @@
   "12:20 PM: Gate S v2 TP4: ROLLBACK PASS at T=2 (1,353 positions) and T=3 (1,307; 12,970 rejected drafts) — rollback exact. DRIFT FAIL: loop/stock T=2 p99 x1.22, T=3 p90 x1.13 max x1.20 (n=298-611; at TP2 it was x0.57-0.88). REFEED FAIL: 2 misses (0.668 short, 0.065 long at token 1). LONG/DET/DRIVER pass. TP2 follow-up running",
   "12:25 PM: Adam: yes to a 40-prompt Gate S drift re-run (rule unchanged, bootstrap intervals); drift40 (Opus) writing the driver; runs after the parity check",
   "12:26 PM: Gate S v2 TP2 PASS (all rules): rollback exact T=2 (1,362) and T=3 (1,364; 13,540 rejected drafts), drift x0.57-0.88 of stock, refeed pass. TP4 waits on the 40-prompt drift run",
-  "12:30 PM: drift40 driver ready (40 prompts, bootstrap CIs; existing TP4 CIs all contain 1.00: T=2 p99 x1.22 [0.56,1.37]); queued TP4 (~13 min) then TP2 (~17) after the parity check"
+  "12:30 PM: drift40 driver ready (40 prompts, bootstrap CIs; existing TP4 CIs all contain 1.00: T=2 p99 x1.22 [0.56,1.37]); queued TP4 (~13 min) then TP2 (~17) after the parity check",
+  "12:33 PM: ENGRAM-DISK PASS: greedy identical to ram at TP4, TP4+loop, TP2. Pinned RAM TP4 96.1→10.5 GiB (free 13→99 GiB), TP2 89→28.7; startup 28→16 s warm; speed TP4 −1.5 to −9% (16 clients 830 vs 843 warm rep), TP2 1 client −12.8%. Collection config = m4-run/tp4-s16-disk.yaml (tested YAML). 61 GiB cache at .cache/engram (git-ignored)"
  ]
 }

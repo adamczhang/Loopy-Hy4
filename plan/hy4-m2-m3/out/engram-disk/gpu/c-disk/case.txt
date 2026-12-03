@@ -1,0 +1,1 @@
+home=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home yaml=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/engram-disk/scripts/tp2-nospec-disk.yaml HIP_VISIBLE_DEVICES=0,2 env=

@@ -1,0 +1,9 @@
+total 63164716
+-rw-r--r-- 1 adam-zhang adam-zhang   329988760 Dec  3 12:26 ngram-4b8d8eaba618a3c3.bin
+-rw-r--r-- 1 adam-zhang adam-zhang 15840858432 Dec  3 12:27 ngram-89e74f958e13722e.bin
+-rw-r--r-- 1 adam-zhang adam-zhang   330017884 Dec  3 12:27 ngram-b316fd76f7000223.bin
+-rw-r--r-- 1 adam-zhang adam-zhang   330008172 Dec  3 12:27 ngram-b5135b3866339791.bin
+-rw-r--r-- 1 adam-zhang adam-zhang 15840392256 Dec  3 12:26 ngram-b7d720668a952d9f.bin
+-rw-r--r-- 1 adam-zhang adam-zhang 15839460480 Dec  3 12:26 ngram-bc1fa52d0fe14e68.bin
+-rw-r--r-- 1 adam-zhang adam-zhang 15839904768 Dec  3 12:26 ngram-d87760fa755fbada.bin
+-rw-r--r-- 1 adam-zhang adam-zhang   329998016 Dec  3 12:26 ngram-fd2cb535f15f4206.bin
