@@ -1,0 +1,2 @@
+radiance: hyv4flash: DFly2 is declared and not served: RADIANCE_HY4_DFLY=0; speculation falls back to prompt lookup
+I speculation: prompt lookup only (--spec-ngram 5) -- the container's draft head is left out: not declared, loaded or placed

@@ -1,1 +1,1 @@
-case t2-half-sabotage (parity gshort glong rshort rlong)
+case t2-half-ngram (parity tput1 gshort rshort rlong)

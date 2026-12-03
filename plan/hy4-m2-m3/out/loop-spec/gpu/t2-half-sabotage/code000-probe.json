@@ -1,0 +1,131 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 7.533445835113525,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.156
+   ],
+   "agg_tps": 33.981793405453246,
+   "sum_req_dec_tps": 34.567118993708775,
+   "decode_steps": 255.0,
+   "ms_step": 28.929226071226832,
+   "tok_per_step": 1.003921568627451,
+   "mono_ns": [
+    28545089276596,
+    28552622725566
+   ],
+   "all_decoding_s": [
+    0.1564180850982666,
+    7.533370733261108
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 2579,
+    "demotions": 2585,
+    "distinct_promoted": 2228,
+    "readmits": 1655,
+    "routed": 692580,
+    "routed_res": 683513,
+    "dispatches": 10496,
+    "refused": 256,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -403079168.0,
+    "flex_capacity": -11173888.0,
+    "starved_pool": 0,
+    "quarantined": 5164,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 3840,
+    "link_ar_bytes": 102236160,
+    "link_h2d_bytes": 7918838784,
+    "link_d2h_bytes": 7451274240,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 27736630272,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -23.067717421799898,
+    "decode_tokens_per_second": 3.6656131744384766,
+    "decode_step_seconds_best": -0.0019276310000000026,
+    "decode_step_seconds_recent": -0.0014143869999999996,
+    "engine_steps_total": 256.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 255.0,
+    "engine_steps_ahead_total": 250.0,
+    "engine_step_seconds_total": 7.532758809,
+    "engine_step_seconds_decode_total": 7.374270012000001,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "draft_tokens_total": 1275.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_position_reached_total": 255.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.9869083715960612,
+   "routed_per_step": 2716.0,
+   "miss_units_per_step": 35.55686274509804
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 992,
+     "sha256": "8963fe0337a83f1c157a3c438036a4538c94f23037e0ccb49228bb8ff5b9ebf6",
+     "text": "Below is a **complete Python module** implementing a thread-safe `LRUCache` with:\n\n- `get` / `put`\n- per-entry TTL expiration\n- LRU eviction\n- `threading.RLock` based thread safety\n- type hints and docstrings\n\nFollowed by a **pytest test suite** covering:\n\n- eviction order\n- TTL expiry\n- concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get / put / eviction using OrderedDict.\n        - Per-entry TTL (time-to-live) expiration.\n        - Thread-safe via re-entrant lock.\n        - Expired entries are lazily removed on access and during insertion.\n\n    Args:\n        capacity: Maximum number of entries. Must be > 0."
+    },
+    {
+     "gen": 256,
+     "chars": 1015,
+     "sha256": "cb9e726ed460d130d3e50e4be02e0536684122dab95536d5ea3e70dcd0baabbe",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- `i != j` (indices must differ, values may be equal)\n- duplicate pairs removed by value, not by index\n- first-seen output order preserved\n- no normalization like `(min, max)`\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    seen_values = set()\n    seen_pairs = set()\n    out = []\n\n    for x in nums:\n        y = target - x\n\n        if y in seen_values:\n            pair = (x, y)\n            if pair not in seen_pairs:\n                seen_pairs.add(pair)\n                out.append(pair)\n\n        seen_values.add(x)\n\n    return out\n```\n\n## Why this is O(n)\n\nThe original checks every ordered pair of indices:\n\n```python\nfor i in range(len(nums)):\n    for j in range(len(nums)):\n```\n\nThat is `O(n\u00b2)`.\n\nThe optimized version scans `nums` once. For each value `x`, it computes the needed complement `"
+    },
+    {
+     "gen": 133,
+     "chars": 389,
+     "sha256": "093c2cd2c1c34dc2c116ee09b6a7080a17951a297b55afaffabb701dbd925643",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used in `s += a[i]`, so it starts with an indeterminate value.\n2. The loop uses `i <= n`, which reads `a[n]` out of bounds. For an array of `n` elements, valid indices are `0` through `n - 1`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 283,
+     "sha256": "ffc41ac10072eb0ef11705328e16a5c77c2a8073871cab0824cbaa13294a750a",
+     "text": "The provided code snippet is incomplete and cuts off mid-function in `avx_attn.cpp` (`attn_paged_prefill`), so a full review of attention behavior is not possible from this excerpt alone. Below is a review of what is visible, followed by a design summary.\n\n---\n\n## Review / potential",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

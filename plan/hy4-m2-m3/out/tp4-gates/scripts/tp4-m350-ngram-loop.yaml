@@ -1,0 +1,23 @@
+# hy4-loop TP4 gates: stock Radiance v2.4.1 + keptn r3.2, m350 at TP4 (HIP 0,1,2,3 = buses 03 06 09 20; never HIP 4).
+# Base: m4-run/tp-test/tp4-s16-pin0.9.yaml (the pilot-collection shape: 16 seqs, expert-pin-top 0.9, fits at 27.5 GB a card);
+# speculation and kernels from the TP2 gate YAML loop-spec/scripts/tp2-m350-ngram-loop.yaml (prompt lookup alone; needs RADIANCE_HY4_DFLY=0). num-speculative-tokens pinned.
+# Run with RADIANCE_HY4_ENGRAM_EPS=f32 and RADIANCE_HOME=<keptn>/.home, .home-spec or .home-stock (tp4-gates.sh sets them).
+server:
+  host: 127.0.0.1
+  port: 18381
+  kernels: "libr4d_hy4flash,libavx,exl3i,hy4loop"
+models:
+  hy4-flash:
+    model: /run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad
+    tp: 4
+    spec-ngram: 5
+    num-speculative-tokens: 5
+    max-model-len: 32768
+    ngram-placement: ram
+    max-num-batched-tokens: 2048
+    max-num-seqs: 16
+    kv-cache-dtype: bf16
+    expert-pin-top: 0.9
+    host-pool-mib: 26000
+    override-chat-template: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/examples/hy4-chat-template.jinja
+    mm-max-patches: 0

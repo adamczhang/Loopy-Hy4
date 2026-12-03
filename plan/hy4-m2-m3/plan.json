@@ -1,7 +1,7 @@
 {
  "title": "Hy4 loop adapter: M0-M10",
  "objective": "Baseline 1 by ~3:00 PM CT: finish what is in flight (Gate S, M3 parity isolation check, merges, report), start nothing new, then stop and plan. Collection at TP4 runs after it, on held-out v3, without speculation. Full critical path: plan.md.",
- "updated": "2026-12-03 11:34 AM",
+ "updated": "2026-12-03 11:43 AM",
  "criteria": [
   [
    "Baseline 1",
@@ -107,7 +107,7 @@
   {
    "name": "M1 · Hy4 serves here with the loop (+ speculation)",
    "status": "running",
-   "owner": "loop-spec-fix (Opus)",
+   "owner": "PM (GPU) + tp4-gates (Opus)",
    "lane": "desk",
    "detail": "Gate 1 passed 9:38 AM on stock 2.4.1 + keptn r3.2 (8452620): bit-exact checks, deterministic; 69.4 / 54.7 / 47.2 tok/s at T=1/2/3 (fork 55.9/43.9). M1b: speculation with the loop (owner: required before cloud). M1b built on keptn branch hy4-loop/spec (4 hunks, no stock edits; DFly2 reads layers outside the core); 8/8 CPU tests; review running; Gate S 35-60 min GPU.",
    "items": [
@@ -145,7 +145,29 @@
      "status": "running"
     }
    ],
-   "start": "8:44 AM"
+   "start": "8:44 AM",
+   "gates": [
+    {
+     "name": "Gate 1 · TP2",
+     "state": "passed",
+     "note": "9:38 AM"
+    },
+    {
+     "name": "Gate 1 · TP4",
+     "state": "pending",
+     "note": "~12:30 PM"
+    },
+    {
+     "name": "Gate S · TP2",
+     "state": "running",
+     "note": "11/16, 0 fails"
+    },
+    {
+     "name": "Gate S · TP4",
+     "state": "pending",
+     "note": "~12:30 PM"
+    }
+   ]
   },
   {
    "name": "M2 · Untrained loop test",
@@ -168,7 +190,7 @@
   {
    "name": "M3 · First real training + m350 trainer base",
    "status": "running",
-   "owner": "parity-fix (Opus)",
+   "owner": "parity-iso (Opus)",
    "lane": "gpu",
    "detail": "Smoke train exact (CE 0.166→0.082; resume and export exact). m350 decoders bit-exact on CPU and Triton; captures done. Parity hit an out-of-memory bug (all layers' experts staged at once) — fix running.",
    "items": [
@@ -204,6 +226,13 @@
     {
      "name": "Merge branch 3cf3d79 to main",
      "status": "pending"
+    }
+   ],
+   "gates": [
+    {
+     "name": "M3 exit",
+     "state": "partial",
+     "note": "T=3 step passed; layers 0-1 parity under check"
     }
    ]
   },
@@ -243,7 +272,15 @@
      "status": "pending"
     }
    ],
-   "start": "10:12 AM"
+   "start": "10:12 AM",
+   "gates": [
+    {
+     "name": "Gate 2",
+     "state": "pending",
+     "kind": "owner",
+     "note": "after collection"
+    }
+   ]
   },
   {
    "name": "M5 · Cloud ready + cleanup → Gate 3",
@@ -285,7 +322,15 @@
      "status": "pending"
     }
    ],
-   "start": "10:25 AM"
+   "start": "10:25 AM",
+   "gates": [
+    {
+     "name": "Gate 3",
+     "state": "pending",
+     "kind": "owner",
+     "note": "go/no-go to rent"
+    }
+   ]
   },
   {
    "name": "M6 · Hy4 pilot (rented, $26-40) → Gate 4",
@@ -309,6 +354,14 @@
     {
      "name": "Owner: Gate 4",
      "status": "pending"
+    }
+   ],
+   "gates": [
+    {
+     "name": "Gate 4",
+     "state": "pending",
+     "kind": "owner",
+     "note": "full run under $350?"
     }
    ]
   },
@@ -368,6 +421,13 @@
     {
      "name": "Own approval",
      "status": "pending"
+    }
+   ],
+   "gates": [
+    {
+     "name": "M9 approval",
+     "state": "pending",
+     "kind": "owner"
     }
    ]
   },
