@@ -57,7 +57,7 @@ after planning). GPU order, one job at a time under the lock:
 | 1 | Probe calibration | — | **done**: v2 78.2% → Adam dropped math Level 3 → **v3 74.1%** (offline, no GPU; probe 142, half 2,354, full 4,708); collect with `SETS=out/m4-prep-v3` |
 | 2 | TP4/TP2 speed test | — | **done 11:21**: TP4 16 clients 881 tok/s vs TP2 8 clients 374 → collect at TP4 |
 | 3 | Gate S (speculation on vs off, 16 server starts) | — | **running** since 11:24 (case 5 of 16 at 11:29), ends ~12:15 PM |
-| 4 | M3 parity + T=3 train check | — | **ran in parity-fix**: OOM fixed; (d) long, (e) T=3 (19.5 GB on one card) pass; (d) short fails at layers 0-1 → parity-review diagnosing (desk) |
+| 4 | M3 parity + T=3 train check | — | OOM fix reviewed + committed `f6ee293` (pushed); (d) long, (e) T=3 pass; (d) short layers 0-1: limit 2^-7 is 13-50x tighter than keptn's own bound, no sign of a real mismatch → parity-iso (Opus) adds an isolation check, then ~10 min GPU |
 | 5 | Merges to `main`, Baseline 1 report | parity-review | ~12:30-3:00 PM |
 | — | Collection at TP4, after Baseline 1 (Adam) | — | ~3:00-4:30 PM |
 
