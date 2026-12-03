@@ -1,1 +1,1 @@
-case t2-zero (parity tput1)
+case t2-half (det tput1 resume refeed)
