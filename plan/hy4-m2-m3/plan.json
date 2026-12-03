@@ -92,6 +92,11 @@
    "question": "Gate S pass rule",
    "status": "decided",
    "answer": "Rule v2 (Adam 12:10 PM): spec vs sabotage bit-identical at T=2 and T=3 (rollback); loop drift ≤ stock +10% at p90/p99/max; refeed tie from stock (≥50 samples); long legs draft, acceptance within 0.1 of stock same window; missing = NOT RUN"
+  },
+  {
+   "question": "Loop depth for cloud work",
+   "status": "decided",
+   "answer": "T=2 only (Adam 12:58 PM): T=3 demonstrated (deterministic, rollback exact, train step fits); dropped from gates, training and evaluation before cloud runs"
   }
  ],
  "objectives": [
@@ -170,7 +175,7 @@
     {
      "name": "Gate S · TP4",
      "state": "partial",
-     "note": "rollback exact T=2+T=3; drift/refeed over tolerance (small samples)"
+     "note": "T=2 rollback + drift pass; refeed T=2 open (2 misses, small sample)"
     }
    ]
   },
@@ -516,6 +521,7 @@
   "12:30 PM: drift40 driver ready (40 prompts, bootstrap CIs; existing TP4 CIs all contain 1.00: T=2 p99 x1.22 [0.56,1.37]); queued TP4 (~13 min) then TP2 (~17) after the parity check",
   "12:33 PM: ENGRAM-DISK PASS: greedy identical to ram at TP4, TP4+loop, TP2. Pinned RAM TP4 96.1→10.5 GiB (free 13→99 GiB), TP2 89→28.7; startup 28→16 s warm; speed TP4 −1.5 to −9% (16 clients 830 vs 843 warm rep), TP2 1 client −12.8%. Collection config = m4-run/tp4-s16-disk.yaml (tested YAML). 61 GiB cache at .cache/engram (git-ignored)",
   "12:40 PM: Adam asked to try expert-split. Finding: keptn r3.2 Hy4 plugin width-shards EXL3-V3 experts (every card a slice of all 512); expert-split is ignored; whole experts (EP, even split) only via RADIANCE_HY4_EXPERTS_WHOLE=1. Queued a TP4 A/B width vs whole (2 starts, ~6 min) after drift40; uneven split would need a plugin change",
-  "12:40 PM: parity-iso GPU done: 62 of 66 taps within max(2^-7, 2x floors); isolated MLP error 0.007-0.015 on every layer (real-mismatch threshold 0.05) → no wiring mismatch; the 4 misses are layer 0-1 int8-activation effects. M3 exit: decide int8 emulation in trainer vs per-layer int8 floor at Baseline 1"
+  "12:40 PM: parity-iso GPU done: 62 of 66 taps within max(2^-7, 2x floors); isolated MLP error 0.007-0.015 on every layer (real-mismatch threshold 0.05) → no wiring mismatch; the 4 misses are layer 0-1 int8-activation effects. M3 exit: decide int8 emulation in trainer vs per-layer int8 floor at Baseline 1",
+  "12:58 PM: Adam: satisfied with the T=3 demonstration; drop all T=3 before cloud runs → gates/training/evaluation at T=2 (T=1 baseline). drift40 TP4: T=2 PASS (x1.02/1.03/0.58, CIs hold 1.00); T=3 x1.10 p90 (no longer gating)"
  ]
 }

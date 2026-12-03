@@ -1,1 +1,1 @@
-case t2-half-off (gshort x40)
+done

@@ -1,0 +1,1 @@
+case t3-half-off (gshort x40)

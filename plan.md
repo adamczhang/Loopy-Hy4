@@ -4,7 +4,7 @@ Regenerated 2026-12-03, 10:30 AM CT; status updated 11:30 AM CT. Organised by mi
 How we got here is in "History" at the end. Times and costs are estimates until measured.
 
 **Goal (owner, 2026-12-02):** learn the training stack; a quality gain on Hy4 is the bonus.
-**Quality bar:** a clear paired gain (about +2 points on held-out reasoning/math/code, T=2 or T=3 vs T=1) and no
+**Quality bar:** a clear paired gain (about +2 points on held-out reasoning/math/code, T=2 vs T=1) and no
 BetterBench regression.
 **Budget:** up to $350 of rented GPU, staged; $50 per run, $100 for the pilot stage. Every rental needs the owner's OK.
 
@@ -55,6 +55,11 @@ gates are Adam reading a one-page summary and saying go. Baseline 1 is a stoppin
 | M8 | Full training run (rented) | — | — |
 | M9 | Reinforcement stage (optional) | own approval | — |
 | M10 | Verdict and wrap-up | — | — |
+
+**T=3 dropped before cloud (Adam, 2026-12-03 ~1:00 PM):** "satisfied with the T=3 demonstration; drop all T=3 before
+cloud runs." T=3 works (Gate 1 deterministic, rollback bit-exact at TP2 and TP4, one-card train step fits) and stays as
+evidence; from here every gate, training run and evaluation uses **T=2** (and T=1 as the baseline). Gate S: T=2 rules
+only. Pilot and full run train at T=2 only; evaluation at T=1/2.
 
 **TP rule (Adam, 2026-12-03):** development and tests favor TP4 (HIP 0-3) for speed; every correctness gate covers
 TP2 and TP4 (TP1 where the cloud shape needs it).
@@ -200,7 +205,7 @@ The owner approves the pilot rental.
 1. Launch one MI300X **on-demand** with the Quick Start **PyTorch 2.15.0 on ROCm 10.2** image (same stack as our local
    trainer venv); download m350 at `39c05295`, check sha256; build the prelude cache. Spot droplets: consider for M8
    only (checkpoints every 25 steps; check the spot price and whether the AMD credit covers spot).
-2. Pre-flight (first hour): memory (~128 GB est. at a 16k microbatch), one-row parity against the M3 captures, T=3
+2. Pre-flight (first hour): memory (~128 GB est. at a 16k microbatch), one-row parity against the M3 captures, T=2
    check, decode under 10% of step time, tokens/s. Any failure tears down.
 3. Steps 1-150; checkpoint every 25; results home every 30 min; stop rules (<200 tok/s, not training in 3 h, $50 per
    run, $100 for the pilot stage).
@@ -213,7 +218,7 @@ projects under $350. Also decide M8's data options (below). Expected quality at 
 
 1. Desk (Opus, 3-5 agent-days): path B on our keptn branch — load the adapter file, entry gate, mixers, per-pass
    LoRAs, coda; with speculation (M1b); tests against the trainer's reference math with a synthetic adapter.
-2. GPU: T=1 exact with the adapter loaded; T=2/T=3 run; speed at TP2 with and without speculation.
+2. GPU: T=1 exact with the adapter loaded; T=2 run; speed at TP2 and TP4 with and without speculation.
 3. Paired test of the pilot adapter on the held-out probe (expect no clear gain yet).
 
 ## M8. Full training run (rented, $50-200)
@@ -224,8 +229,8 @@ The pilot ran steps 1-150 of 1,200; M8 resumes from its checkpoint to step 1,200
    win); a 15-20% generated logic/puzzle slice (e.g. `reasoning-gym`) whose families are disjoint from the held-out
    BBH families.
 2. **Training, rented:** steps 150-1,200 in one or more rentals; each rental approved by the owner.
-3. **Evaluate locally (needs M7):** the fixed held-out half (2,799) at T=1/2/3 (~3-4 GPU h), paired; BetterBench at
-   T=2/3 for regressions.
+3. **Evaluate locally (needs M7):** the fixed held-out half at T=1/2 (~2-3 GPU h), paired; BetterBench at
+   T=2 for regressions.
 4. **If flat:** one retry within the $350 (first widen the core; then learning rate or ranks); then record the result.
 
 ## M9. Reinforcement stage — optional, own approval
