@@ -1,1 +1,1 @@
-case t1-controls-spec (parity tput1 rshort rlong)
+case t2-zero-spec (parity tput1)

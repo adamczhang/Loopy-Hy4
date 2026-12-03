@@ -1,0 +1,198 @@
+{
+  "items": 142,
+  "baseline_raw": 0.6831,
+  "baseline_reweighted": 0.7412,
+  "ceiling": 0.75,
+  "cap_hits": 9,
+  "unparsed": 1,
+  "decision": "keep_v1",
+  "saturated_families": [
+    "deduction_order",
+    "formal_fallacies",
+    "inventory_queries",
+    "modular_trace",
+    "tracking_swaps",
+    "word_sorting"
+  ],
+  "saturated_without_replacement": [
+    "deduction_order",
+    "formal_fallacies",
+    "inventory_queries",
+    "modular_trace",
+    "tracking_swaps",
+    "word_sorting"
+  ],
+  "swap_families": [],
+  "projected_reweighted_if_swapped_at_50pct": null,
+  "strata": {
+    "code/EASY": {
+      "n": 6,
+      "correct": 5,
+      "accuracy": 0.8333,
+      "heldout_weight": 0.017,
+      "outcomes": {
+        "correct": 5,
+        "wrong": 1
+      }
+    },
+    "code/HARD": {
+      "n": 6,
+      "correct": 2,
+      "accuracy": 0.3333,
+      "heldout_weight": 0.0232,
+      "outcomes": {
+        "correct": 2,
+        "wrong": 4
+      }
+    },
+    "code/MEDIUM": {
+      "n": 6,
+      "correct": 1,
+      "accuracy": 0.1667,
+      "heldout_weight": 0.0215,
+      "outcomes": {
+        "correct": 1,
+        "length": 1,
+        "wrong": 4
+      }
+    },
+    "code/MEDIUM_HARD": {
+      "n": 6,
+      "correct": 4,
+      "accuracy": 0.6667,
+      "heldout_weight": 0.0195,
+      "outcomes": {
+        "correct": 4,
+        "wrong": 2
+      }
+    },
+    "code/VERY_HARD": {
+      "n": 6,
+      "correct": 1,
+      "accuracy": 0.1667,
+      "heldout_weight": 0.0204,
+      "outcomes": {
+        "correct": 1,
+        "length": 1,
+        "wrong": 4
+      }
+    },
+    "math/Level 4": {
+      "n": 16,
+      "correct": 15,
+      "accuracy": 0.9375,
+      "heldout_weight": 0.1965,
+      "outcomes": {
+        "correct": 15,
+        "wrong": 1
+      }
+    },
+    "math/Level 5": {
+      "n": 16,
+      "correct": 14,
+      "accuracy": 0.875,
+      "heldout_weight": 0.2101,
+      "outcomes": {
+        "correct": 14,
+        "length": 1,
+        "unparsed": 1
+      }
+    },
+    "reasoning/bracket_completion": {
+      "n": 8,
+      "correct": 0,
+      "accuracy": 0.0,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "length": 6,
+        "wrong": 2
+      }
+    },
+    "reasoning/deduction_order": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "heldout_weight": 0.0293,
+      "outcomes": {
+        "correct": 8
+      }
+    },
+    "reasoning/dyck_languages": {
+      "n": 8,
+      "correct": 1,
+      "accuracy": 0.125,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 1,
+        "wrong": 7
+      }
+    },
+    "reasoning/formal_fallacies": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 8
+      }
+    },
+    "reasoning/geometric_shapes": {
+      "n": 8,
+      "correct": 2,
+      "accuracy": 0.25,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 2,
+        "wrong": 6
+      }
+    },
+    "reasoning/inventory_queries": {
+      "n": 8,
+      "correct": 7,
+      "accuracy": 0.875,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 7,
+        "wrong": 1
+      }
+    },
+    "reasoning/modular_trace": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 8
+      }
+    },
+    "reasoning/route_rotation": {
+      "n": 8,
+      "correct": 6,
+      "accuracy": 0.75,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 6,
+        "wrong": 2
+      }
+    },
+    "reasoning/tracking_swaps": {
+      "n": 8,
+      "correct": 8,
+      "accuracy": 1.0,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 8
+      }
+    },
+    "reasoning/word_sorting": {
+      "n": 8,
+      "correct": 7,
+      "accuracy": 0.875,
+      "heldout_weight": 0.0514,
+      "outcomes": {
+        "correct": 7,
+        "wrong": 1
+      }
+    }
+  }
+}
