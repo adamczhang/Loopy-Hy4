@@ -1,1 +1,1 @@
-case stock-sabotage (gshort glong rlong)
+case t2-half-off (parity gshort glong)
