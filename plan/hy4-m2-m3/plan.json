@@ -328,6 +328,10 @@
      "status": "pending"
     },
     {
+     "name": "Set trainer + cloud configs to T=2 only (drop T=3 sampling); evaluation at T=1/2",
+     "status": "pending"
+    },
+    {
      "name": "Owner: Gate 3 (pilot go)",
      "status": "pending"
     }
