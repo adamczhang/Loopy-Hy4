@@ -157,6 +157,13 @@ Remaining:
    finished parts of `plan/hy4-m2-m3`; drop superseded briefs; sweep docs, configs and scripts for the fork, `de153052`,
    u3 and Codex; remove dead worktrees and branches; update vault notes and memory. **Deletes need the owner's OK on a
    list first:** `engine/` (fork clone, 4.9 GB), the u3 container on SERVE (+ model library), stale outputs and caches.
+   **GitHub holds just the project (Adam, 2026-12-03; after Baseline 1):** (a) remove `plugin/` (keptn r3.1 + path-A
+   loop, superseded by the r3.2 port) in a normal commit, after confirming nothing references it; (b) remove code
+   snapshots copied into review folders (`plan/archive/*/out/*/src` and similar code copies under `plan/*/out`), keeping
+   reports and verdicts; (c) add `loop/`: our loop as a patch against keptn tag `exl3-2.4.1-r3.2` (from
+   `hy4-loop/port-r3.2` plus the speculation commit) with a README to apply and build it against stock Radiance 2.4.1;
+   keptn's own code stays off GitHub; (d) keep `trainer/`, `loop_data/`, `cloud/`, `context/`, `plan.md` and plan
+   records. History stays; no rewrite or force-push.
 
 **Gate 3 (owner, go/no-go):** one page — Gate 1, Gate S, M3 exit, Gate 2, rehearsal clean, cleanup done, ledger at $0.
 The owner approves the pilot rental.

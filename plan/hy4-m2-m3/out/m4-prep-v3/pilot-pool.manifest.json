@@ -1,0 +1,143 @@
+{
+  "profile": "pilot",
+  "order_salt": "hy4-m4-pool-order-v2:",
+  "select_salt": "hy4-m4-pool-select-v3:",
+  "target_bucket_percent": {
+    "math": 40,
+    "code": 25,
+    "science": 15,
+    "chat": 20
+  },
+  "requested_by_bucket": {
+    "math": 10000,
+    "code": 6000,
+    "science": 4000,
+    "chat": 5000
+  },
+  "direct_target_percent": 50,
+  "reasoning_modes_by_split": {
+    "train": {
+      "direct": 6161,
+      "think": 6161
+    },
+    "heldout": {
+      "direct": 431,
+      "think": 431
+    },
+    "probe": {
+      "direct": 104,
+      "think": 104
+    }
+  },
+  "tokenizer": {
+    "tokenizer_config.json": "99454b593e1f893db010ab3d8968d32ff886e3711051e3e52243f0f6fc3b92dc",
+    "chat_template.jinja": "11b12531403da5726b7e1f6003f479043b05999e6746d39af949cbcdfd715c35",
+    "tokenizer.json": "2e3f3d22065c2be5765ce99ab2410411ae338b32ce809ea20dcdb61d00198e83"
+  },
+  "max_prefix_tokens": 1919,
+  "pool_sha256": "1a740ea5cef565f0031890b4fe4daa3ec819dd4338c02df5207eec9176b6eef9",
+  "exclude_sha256": {
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m2-runner/probes.jsonl": "855304fe7e199d8799ee57b0649e590d895a86caa3994062d638634ea323f384",
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep/betterbench-exclusions.jsonl": "797423f3d3bf4b2b5a7275519c32e089c5160c7fecccb228f75a402d77b943ff",
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep/heldout.jsonl": "82087bd8e20fd5eef8ae7d3f55fc798587c3857d5f2e2611eba35220c7b741a3",
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep/probe.jsonl": "a4117b6ab5beceb63add4d19d02bf0d1bc9c6f9e20560444a3997d1fc91ecff8",
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep-v2/heldout.jsonl": "c03e01dd017148390bc4440cf61e84660bd7264ace37694eff1f0c6d0e86b4f2",
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep-v2/probe.jsonl": "844da3a6801bd0c07273a16ea292586ddf73a4a3ddd8cdfe403af1780afa5850"
+  },
+  "short_prompts_by_split": {
+    "probe": 39,
+    "heldout": 161,
+    "train": 4104
+  },
+  "excluded_selected_by_bucket": {
+    "math": {
+      "evaluation_overlap": 151,
+      "tokenizer_ineligible": 2,
+      "cross_split_overlap": 91,
+      "mix_reserve": 4363
+    },
+    "code": {
+      "evaluation_overlap": 94,
+      "cross_split_overlap": 26
+    },
+    "science": {
+      "cross_split_overlap": 20,
+      "mix_reserve": 1944
+    },
+    "chat": {
+      "cross_split_overlap": 234,
+      "mix_reserve": 2048
+    }
+  },
+  "counts": {
+    "train": {
+      "math": 4929,
+      "code": 3081,
+      "science": 1848,
+      "chat": 2464
+    },
+    "heldout": {
+      "math": 372,
+      "code": 134,
+      "science": 150,
+      "chat": 206
+    },
+    "probe": {
+      "math": 92,
+      "code": 30,
+      "science": 38,
+      "chat": 48
+    }
+  },
+  "sources": {
+    "math": [
+      {
+        "card": "https://huggingface.co/datasets/nvidia/OpenMathInstruct-2/blob/469216e3f46f4dacf476b382e192485ea51a143e/README.md",
+        "license": "CC-BY-4.0",
+        "split": "train_1M",
+        "files": {
+          "data/train_1M-00000-of-00003.parquet": 212931526
+        }
+      }
+    ],
+    "code": [
+      {
+        "card": "https://huggingface.co/datasets/BAAI/TACO/blob/d593ed0a2becbbc952230bb89be09189bf1056dc/README.md",
+        "license": "Apache-2.0; upstream MIT and CC-BY-4.0 per card",
+        "split": "train",
+        "files": {
+          "ALL/train-00002-of-00009.parquet": 177530416,
+          "ALL/train-00003-of-00009.parquet": 179463335
+        }
+      },
+      {
+        "card": "https://huggingface.co/datasets/codeparrot/apps/blob/21e74ddf8de1a21436da12e3e653065c5213e9d1/README.md",
+        "license": "MIT",
+        "split": "train",
+        "files": {
+          "train.jsonl": 107101272
+        }
+      }
+    ],
+    "science": [
+      {
+        "card": "https://huggingface.co/datasets/allenai/qasc/blob/a34ba204eb9a33b919c10cc08f4f1c8dae5ec070/README.md",
+        "license": "CC-BY-4.0",
+        "split": "train",
+        "files": {
+          "data/train-00000-of-00001.parquet": 1967904
+        }
+      }
+    ],
+    "chat": [
+      {
+        "card": "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/blob/8049631c405ae6576f93f445c6b8166f76f5505a/README.md",
+        "license": "MIT",
+        "split": "train_sft",
+        "files": {
+          "data/train_sft-00000-of-00003-a3ecf92756993583.parquet": 243999189
+        }
+      }
+    ]
+  }
+}

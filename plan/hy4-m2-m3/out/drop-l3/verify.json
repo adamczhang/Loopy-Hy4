@@ -1,0 +1,72 @@
+{
+ "heldout": {
+  "v2": 5599,
+  "v3": 4708,
+  "equals_v2_line_filter": true,
+  "math_level3_left": 0,
+  "strata_v2": {
+   "math/Level 3": 891,
+   "math/Level 5": 989,
+   "math/Level 4": 925
+  },
+  "strata_v3": {
+   "math/Level 5": 989,
+   "math/Level 4": 925
+  }
+ },
+ "probe": {
+  "v2": 158,
+  "v3": 142,
+  "equals_v2_line_filter": true,
+  "math_level3_left": 0,
+  "strata_v2": {
+   "math/Level 3": 16,
+   "math/Level 4": 16,
+   "math/Level 5": 16
+  },
+  "strata_v3": {
+   "math/Level 4": 16,
+   "math/Level 5": 16
+  }
+ },
+ "m8-half-a": {
+  "v2": 2799,
+  "v3": 2354,
+  "equals_v2_line_filter": true,
+  "math_level3_left": 0,
+  "strata_v2": {
+   "math/Level 3": 445,
+   "math/Level 4": 462,
+   "math/Level 5": 495
+  },
+  "strata_v3": {
+   "math/Level 4": 462,
+   "math/Level 5": 495
+  }
+ },
+ "half_is_staging_half_of_heldout": true,
+ "half_subset_heldout": true,
+ "heldout_probe_disjoint": true,
+ "pool_rows": 13392,
+ "pool_id_overlap": 0,
+ "pool_exact_text_overlap": 0,
+ "dropped_ids_in_pool": 0,
+ "manifest_hashes_ok": true,
+ "manifest_excluded": {
+  "ambiguous_or_tolerance_code": 155,
+  "no_passing_reference": 182,
+  "unsupported_code_cases": 145,
+  "numeric_float_code": 9,
+  "duplicate": 1,
+  "outside_math_levels": 1331,
+  "non_numeric_math_gold": 675,
+  "ambiguous_math_gold": 141,
+  "v2_family_swap": 1396,
+  "external_overlap_or_length": 500,
+  "v3_drop_math_level3": 907
+ },
+ "drop_log_rows": 5442,
+ "pool_bytes_identical": true,
+ "pool_manifest_sha_ok": true,
+ "eval_flag_all": true
+}
