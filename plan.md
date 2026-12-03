@@ -18,7 +18,7 @@ pilot = the first 150 steps of the 1,200-step run. Coding on Codex gpt-6.2-sol; 
 | # | Milestone (PM plan name) | Proves | Our GPU lane | Cash | Owner |
 |---|---|---|---|---|---|
 | M0 | Desk prep (`hy4-loop-report`, `hy4-loop-build`) | Code exists and passes CPU tests | 0 | $0 | done |
-| M1 | Hy4 serves here (`hy4-serve-g0`) | keptn r3.1 serves u3; loop plugin builds and is exact at λ=0 | ~2.5 h | $0 | gate 1 |
+| M1 | Hy4 serves here (`hy4-serve-g0`) | Code000's engine fork serves u3; loop ported, builds, exact at λ=0 | ~4 h | $0 | gate 1 |
 | M2 | Untrained loop test (`hy4-untrained`) | Layers 11-20 are a sensible block | 2-6.5 h | $0 | - |
 | M3 | First real training (`trainer-smoke`) | Trainer runs on ROCm with real weights | 2-4 h | $0 | - |
 | M4 | Pilot data (`hy4-pilot-data`) | ~5M tokens of verified Hy4 answers + held-out test set | ~3 h | $0 | gate 2 |
@@ -43,14 +43,19 @@ Details: `plan/archive/hy4-loop-report/`, `plan/hy4-loop-build/` (archive it whe
 Everything after this needs Hy4 running in Radiance on our cards: the data in M4 comes from it and the adapter is
 served by it.
 
-1. Set up stock Radiance 2.4.1 + keptn r3.1 (`09d77fc`) in our own Radiance home; load u3 at TP2
-   (`out/plugin/G0-RUNBOOK.md`). Greedy check and a short quality probe; compare with Code000's outputs. ~1.5 h GPU.
-2. Build our loop plugin (path A, branch `plugin` merged in `main`). ~45 min heavy lane.
+**Changed 2026-12-03 (owner's choice B at the first Gate 1):** stock Radiance 2.4.1 + keptn r3.1 cannot serve u3
+(no kernel for u3's routed-expert gate_up codes), so M1 builds inside Code000's engine fork
+(`RadianceHy4Flash`, version 2.2.0), cloned privately to `engine/` (git-excluded, nothing pushed).
+
+1. Build the fork at `855f2b6b` and reproduce Code000's recorded greedy hashes on u3 at TP2 (done: 4 of 4 match,
+   80 tok/s single client, 107.5 GiB host RAM peak). Then build their current `c9e93c74` and smoke-test u3; port onto
+   `c9e93c74` if u3 serves there (the tree upstream will take), else onto `855f2b6b`.
+2. Port our loop code (path A: loop/Engram headers, `kernels/hy4loop`, ~180 host lines) onto the fork's `hyv4flash`
+   on a local branch in `engine/` (Codex), Opus review, build. ~45 min heavy lane.
 3. Exactness check: two passes with the second set to change nothing (λ=0) must equal one pass, bit for bit. ~10 min GPU.
 4. A test that the plugin reads a synthetic adapter file of the contract format (for M7).
 
-**Gate 1 (owner):** u3 serves on stock + r3.1, and the λ=0 check is exact. If u3 does not serve: stop; the fallback
-is building inside Code000's engine fork (adds days, less durable) — a new decision.
+**Gate 1 (owner):** u3 serves on the fork with the loop built in, and the λ=0 check is exact.
 
 ## M2. Untrained loop test (`hy4-untrained`) — runs after M1, before M6
 
@@ -136,8 +141,8 @@ Only if M8 shows promise and the budget allows.
 ## M10. Verdict and wrap-up (`hy4-verdict`)
 
 1. Final paired evaluation and BetterBench; decide whether to serve the looped model day to day (quality vs speed).
-2. Durability: document every edit to keptn's plugin files and add a script that re-checks them after a rebase
-   (Hy4 support is expected to land upstream in Radiance, replacing keptn's plugin).
+2. Durability: document every edit to the fork's `hyv4flash` files and add a script that re-checks them after a
+   rebase onto Code000's next commit or onto upstream Radiance when Hy4 lands there.
 3. Plain-language explainer of what was learned; archive the plans; offer what to keep running.
 
 ## Open decisions
@@ -151,7 +156,9 @@ Only if M8 shows promise and the budget allows.
 
 | Risk | Where it shows | Fallback |
 |---|---|---|
-| keptn r3.1 does not serve u3 | M1 | Build inside Code000's engine fork; new decision |
+| keptn r3.1 does not serve u3 | M1 (happened) | Building inside Code000's engine fork (owner chose B) |
+| Code000's fork moves on under our port | Any time | Port pinned to one commit; re-port with the edit list and re-check script (M10) |
+| Host RAM is tight at TP2 (107.5 GiB peak, ~6 GiB free) | M1 exactness, M2, M7 | Keep loop buffers on the GPU; smaller batch; measure before M2 |
 | ROCm PyTorch trouble on our cards | M3 | Skip the local smoke; rely on the pilot's pre-flight |
 | Data skews toward easy problems | M4 | Change the mix or limits before renting |
 | Hy4 does not fit or runs slowly on MI300X | M6 pre-flight | Stops automatically; re-plan (4-bit experts, layers 21-30 on an H200) |
