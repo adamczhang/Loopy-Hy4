@@ -46,6 +46,15 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 runs alongside. Calendar if nothing goes wrong: Gate 2 and Gate S in 1-2 days; M5 when the owner does the account
 steps; M6 one day; M7-M8 one to two weeks; M10 a week.
 
+## Baseline 1 (target ~3:30 PM CT, 2026-12-03): finish what is in flight, start nothing new, then stop and plan
+
+In scope (already running or queued): Gate S (M1b driver fix → GPU run); M3 exit (parity fix → layer-wise parity →
+T=3 train check); M4 v2 probe calibration → TP4/TP2 speed test → collection of ~2,600 rows (Gate 2 material); merge
+the Triton/parity and M4 branches to `main`; commit the speculation branch locally in `keptn/`.
+Deferred to the planning session: local m350 training steps, M7 desk work, M5 cleanup, M8 data options, drafter
+retuning, any new research. Deliverable: a one-page Baseline 1 report (what passed, numbers, what's open) and nothing
+left running on the GPUs.
+
 ## M0. Desk prep — done
 
 Report, trainer port, data scripts, plugin path A, cloud scripts; reviewed and merged (2026-12-02).
