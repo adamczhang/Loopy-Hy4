@@ -1,0 +1,100 @@
+{
+ "summary": {
+  "set": "long",
+  "checks": 10,
+  "agree": 10,
+  "misses": []
+ },
+ "rows": [
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 1,
+   "want": 4308,
+   "got": 4308,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 64,
+   "want": 25267,
+   "got": 25267,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 128,
+   "want": 1498,
+   "got": 1498,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 200,
+   "want": 2666,
+   "got": 2666,
+   "agree": true
+  },
+  {
+   "case": "arrival5.7K",
+   "prompt_tokens": 7737,
+   "gen": 256,
+   "k": 255,
+   "want": 25,
+   "got": 25,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 1,
+   "want": 341,
+   "got": 341,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 64,
+   "want": 30394,
+   "got": 30394,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 128,
+   "want": 9953,
+   "got": 9953,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 200,
+   "want": 6255,
+   "got": 6255,
+   "agree": true
+  },
+  {
+   "case": "pf6",
+   "prompt_tokens": 7629,
+   "gen": 256,
+   "k": 255,
+   "want": 21009,
+   "got": 21009,
+   "agree": true
+  }
+ ]
+}

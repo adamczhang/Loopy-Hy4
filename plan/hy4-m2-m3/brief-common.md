@@ -46,7 +46,9 @@ the GPU phases.
 
 - **Lanes:** GPU and heavy steps run only after the PM's "lane go" message, one at a time, each wrapped in
   the shared lock: `flock -x /run/media/adam-zhang/LAB/Projects/RadianceHy4Flash/plan/hy4-issues-30-74/out/lanes/heavy.lock <cmd>`.
-  Builds alone on the machine: `ninja -j32`. TP2 on HIP 0+2 (buses 03 and 09, the x8 cards); TP1 on HIP 0 or 2; never HIP 4 (iGPU); check the device mapping before use.
+  Builds alone on the machine: `ninja -j32`. **Favor TP4 for development and tests** (HIP 0-3, buses 03 06 09 20;
+  Adam 2026-12-03: real-world use is TP2 and TP4, so every correctness gate covers both). TP2 on HIP 0+2 (buses 03 and
+  09, the x8 cards); TP1 on HIP 0 or 2; never HIP 4 (iGPU); check the device mapping before use.
 - **Servers:** a server you start is stopped when its test ends (one SIGTERM, wait). Never stop a server you did not
   start; check `pgrep -fa bin/radiance` first. Never touch `radiance-looped-qfn`, `RadianceHy4Flash` or `Radiance` files.
 - **Drive temperatures** before heavy disk work (loading the ~100 GB m350 file); pause new disk-heavy work at 81°C:

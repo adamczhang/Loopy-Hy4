@@ -139,6 +139,10 @@
     {
      "name": "Refuse or test loop + i8 KV (review S3)",
      "status": "done"
+    },
+    {
+     "name": "Gate 1 + Gate S at TP4 (tp4-gates drivers, then GPU ~30 min)",
+     "status": "running"
     }
    ],
    "start": "8:44 AM"
@@ -431,6 +435,7 @@
   "11:29 AM: Adam: M5 cleanup adds 'GitHub holds just the project' (remove plugin/ and review code copies, add loop/ patch + README); after Baseline 1",
   "11:30 AM: drop-l3 done: v3 sets (probe 158→142, half 2,799→2,354, full 5,599→4,708), reweighted 74.12% offline; sha256/loaders/disjointness pass; no tool change",
   "11:31 AM: Adam: every held-out question in the useful range (solved sometimes) is required before cloud use → M4 step 4 + Gate 3 criterion; design in planning session, overnight local run",
-  "11:32 AM: parity-review: commit (0 blockers, S1 ~3-line fix); layers 0-1 = gate limit too tight (dense MLP / first MoE+Engram layer, engine floor 0), not a mismatch. Committed f6ee293, pushed; parity-iso (Opus) started"
+  "11:32 AM: parity-review: commit (0 blockers, S1 ~3-line fix); layers 0-1 = gate limit too tight (dense MLP / first MoE+Engram layer, engine floor 0), not a mismatch. Committed f6ee293, pushed; parity-iso (Opus) started",
+  "11:38 AM: Adam: real-world use is TP2 and TP4; favor TP4 for dev/testing. tp4-gates (Opus) building TP4 Gate 1 + Gate S drivers; memory and brief-common updated"
  ]
 }

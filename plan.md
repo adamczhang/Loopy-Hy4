@@ -41,6 +41,9 @@ needs no per-step approval (owner's standing go); rentals, sign-ups and spending
 | M9 | Reinforcement stage (optional) | own approval | — |
 | M10 | Verdict and wrap-up | — | — |
 
+**TP rule (Adam, 2026-12-03):** development and tests favor TP4 (HIP 0-3) for speed; every correctness gate covers
+TP2 and TP4 (TP1 where the cloud shape needs it).
+
 **Order from here:** M3 parity + train check and M4 calibration/collection share the GPUs one job at a time → Gate 2
 → Gate S (M1) → M5 + cleanup → Gate 3 → M6 → Gate 4 → M7 → M8 → M10 (M9 optional). Desk work (M1 speculation, M7)
 runs alongside. Calendar if nothing goes wrong: Gate 2 and Gate S in 1-2 days; M5 when the owner does the account
@@ -58,7 +61,8 @@ after planning). GPU order, one job at a time under the lock:
 | 2 | TP4/TP2 speed test | — | **done 11:21**: TP4 16 clients 881 tok/s vs TP2 8 clients 374 → collect at TP4 |
 | 3 | Gate S (speculation on vs off, 16 server starts) | — | **running** since 11:24 (case 5 of 16 at 11:29), ends ~12:15 PM |
 | 4 | M3 parity + T=3 train check | — | OOM fix reviewed + committed `f6ee293` (pushed); (d) long, (e) T=3 pass; (d) short layers 0-1: limit 2^-7 is 13-50x tighter than keptn's own bound, no sign of a real mismatch → parity-iso (Opus) adds an isolation check, then ~10 min GPU |
-| 5 | Merges to `main`, Baseline 1 report | parity-review | ~12:30-3:00 PM |
+| 5 | TP4 Gate 1 + Gate S (Adam: real-world use is TP2 and TP4) | tp4-gates (Opus) drivers | ~12:30-1:15 PM |
+| 6 | Merges to `main`, Baseline 1 report | — | ~1:15-3:00 PM |
 | — | Collection at TP4, after Baseline 1 (Adam) | — | ~3:00-4:30 PM |
 
 If a fix lands late, its GPU job slides after the one that is ready; if neither fix is ready by noon, collection

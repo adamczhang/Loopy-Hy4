@@ -1,0 +1,59 @@
+{
+  "base": "rad",
+  "base_repo": "keptn/hy4-flash-exl3",
+  "base_revision": "39c05295bc8cdf3bf08415d02cb760a64989be95",
+  "rad_path": "/run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad",
+  "rad_sha256": "c4761bd3df5769e4d0427e643ca96fd1747c82b157da84f7c5da8632d5ccc913",
+  "tokenizer_path": "/scratch/loop-pilot/data/tokenizer",
+  "tokenizer_repo": "tencent/Hy4-flash-FP8",
+  "tokenizer_revision": "8ae0de2741c06143d5f6132f980c52cc46abf287",
+  "tokenizer_sha256": {
+    "tokenizer.json": "2e3f3d22065c2be5765ce99ab2410411ae338b32ce809ea20dcdb61d00198e83",
+    "tokenizer_config.json": "99454b593e1f893db010ab3d8968d32ff886e3711051e3e52243f0f6fc3b92dc",
+    "chat_template.jinja": "11b12531403da5726b7e1f6003f479043b05999e6746d39af949cbcdfd715c35"
+  },
+  "engram_eps": "f32",
+  "serving_env": {
+    "RADIANCE_HY4_ENGRAM_EPS": "f32"
+  },
+  "device": "cpu",
+  "dtype": "bfloat16",
+  "seq_len": 2048,
+  "seed": 42,
+  "learning_rate": 0.0001,
+  "loop": {
+    "core_start": 11,
+    "core_end": 21,
+    "coda_lora_layers": 8,
+    "T": 2,
+    "lora_rank": 16,
+    "lora_alpha": 32.0,
+    "entry_rank": 128,
+    "mixer_rank": 128,
+    "slots": 2,
+    "per_pass_conditioning": true,
+    "activation_checkpointing": true,
+    "train_passes": [
+      2,
+      3
+    ]
+  },
+  "loss": {
+    "ce_weight": 1.0,
+    "kl_weight": 0.2,
+    "stop_weight": 0.15,
+    "stop_ids": [
+      120030,
+      120025
+    ],
+    "head_chunk_size": 64,
+    "kl_positions": "answer"
+  },
+  "arch": "hyv4flash",
+  "tokens_per_step": 32768,
+  "checkpoint_every": 25,
+  "think_token_ids": [
+    120029,
+    120030
+  ]
+}

@@ -1,0 +1,130 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 4.66789698600769,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.157
+   ],
+   "agg_tps": 54.842684139640575,
+   "sum_req_dec_tps": 56.535667267255455,
+   "decode_steps": 255.0,
+   "ms_step": 17.68794901230756,
+   "tok_per_step": 1.003921568627451,
+   "mono_ns": [
+    28296708796481,
+    28301376697074
+   ],
+   "all_decoding_s": [
+    0.15737032890319824,
+    4.667797327041626
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 1895,
+    "demotions": 1902,
+    "distinct_promoted": 1660,
+    "readmits": 1044,
+    "routed": 220759,
+    "routed_res": 213106,
+    "dispatches": 10496,
+    "refused": 256,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -374022144.0,
+    "flex_capacity": -11026432.0,
+    "starved_pool": 0,
+    "quarantined": 3797,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 0,
+    "link_ar_bytes": 0,
+    "link_h2d_bytes": 5726960640,
+    "link_d2h_bytes": 5144610816,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 23080628736,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -45.27240025997162,
+    "decode_tokens_per_second": 9.77199935913086,
+    "decode_step_seconds_best": -0.0007773660000000016,
+    "decode_step_seconds_recent": -0.0003930579999999982,
+    "engine_steps_total": 256.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 255.0,
+    "engine_steps_ahead_total": 255.0,
+    "decode_rows_unspeculated_total": 255.0,
+    "engine_step_seconds_total": 4.662895224,
+    "engine_step_seconds_decode_total": 4.506809518000001,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.9653332366970316,
+   "routed_per_step": 865.721568627451,
+   "miss_units_per_step": 30.011764705882353
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 994,
+     "sha256": "8be13fd95e3759105baf73e0b91aeec62cf84e038cf5e64bdf128f533e297145",
+     "text": "Below is a **complete Python module** implementing a thread-safe `LRUCache` with:\n\n- `get` / `put`\n- per-entry TTL expiration\n- LRU eviction\n- `threading.RLock` based thread safety\n- type hints and docstrings\n\nFollowed by a **pytest test suite** covering:\n\n- eviction order\n- TTL expiry\n- concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get / put / eviction using OrderedDict.\n        - Per-entry TTL (time-to-live) in seconds.\n        - Expired entries are treated as missing and removed lazily on access.\n        - Thread-safe via an RLock.\n\n    Notes:\n        - ``ttl=None`` means the entry never expires.\n        -"
+    },
+    {
+     "gen": 256,
+     "chars": 1069,
+     "sha256": "f35a43d90081693701d7fcc4284c6ffd923a96beac4f3a250a3838b29bfa38de",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- excluding `i == j` (indices, not values)\n- avoiding duplicate value-pairs by checking `(nums[j], nums[i]) not in out`\n- preserving the original **first-seen insertion order**\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    out: List[Tuple[int, int]] = []\n    seen_values = set()\n    emitted = set()\n\n    for i, x in enumerate(nums):\n        y = target - x\n\n        # If y was seen at an earlier index, then i != j is guaranteed.\n        if y in seen_values:\n            pair = (x, y)\n            reverse = (y, x)\n\n            # Original code suppresses the reverse if it was already emitted.\n            if reverse not in emitted:\n                emitted.add(pair)\n                out.append(pair)\n\n        seen_values.add(x)\n\n    return out\n```\n\n## Why this is O(n)\n\nThe original function checks every ordered pair of indices, so it is `O(n\u00b2)`, and"
+    },
+    {
+     "gen": 132,
+     "chars": 389,
+     "sha256": "093c2cd2c1c34dc2c116ee09b6a7080a17951a297b55afaffabb701dbd925643",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used in `s += a[i]`, so it starts with an indeterminate value.\n2. The loop uses `i <= n`, which reads `a[n]` out of bounds. For an array of `n` elements, valid indices are `0` through `n - 1`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 254,
+     "sha256": "42c58d45ee07b188571f526b309da455942f05fe9febbf3f0937e1417d49c4d2",
+     "text": "The provided code snippet is incomplete (it cuts off mid-function in `avx_attn.cpp`), so I can only review what is visible and summarize the visible design.\n\n## Review / possible bugs\n\n### `avx_planes.cpp`\n\n1. **E4M3 decode looks incorrect for subnormals",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}
