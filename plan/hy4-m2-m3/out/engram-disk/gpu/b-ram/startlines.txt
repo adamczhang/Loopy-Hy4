@@ -1,0 +1,18 @@
+I placement: n-gram table (60.24 GiB) ram: as asked
+I kv: the pool backs 100% of the worst case (16 sequences all at 32768 tokens), 16.0 full-length sessions; a larger --host-pool-mib gives the cache more
+host_pool        7.04 GiB budget,        0 B used,   7.04 GiB free
+host_pool        7.04 GiB budget,        0 B used,   7.04 GiB free
+host_pool        7.04 GiB budget,        0 B used,   7.04 GiB free
+host_pool        7.04 GiB budget,        0 B used,   7.04 GiB free
+I[0] placement: n-gram table copied into pinned memory the cards read, 14.75 GiB in 4.3 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 314.70 MiB in 0.4 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 14.75 GiB in 9.9 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 314.71 MiB in 0.9 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 14.75 GiB in 9.3 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 314.72 MiB in 2.3 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 14.75 GiB in 8.0 s
+I[0] placement: n-gram table copied into pinned memory the cards read, 314.73 MiB in 0.8 s
+I   --host-pool-mib                    26000                                       [models.hy4-flash.host-pool-mib]
+I   --ngram-placement                  ram                                         [models.hy4-flash.ngram-placement]
+I   weights by tier                    VRAM 17.62 GiB, host pool 708.00 MiB, container on disk 0 B, mapped 60.24 GiB (rank 0)
+I   memory    huge pages madvise (defrag madvise, shmem never) | ttm.pages_limit 60.55 GiB | pinned by this process 98.13 GiB

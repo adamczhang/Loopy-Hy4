@@ -1,0 +1,346 @@
+[
+ {
+  "name": "g0-1",
+  "prompt": "What is 17 times 23? Give the integer first and one sentence explaining the multiplication.",
+  "n": 128,
+  "bucket": "chat",
+  "source": "prompts-g0.txt"
+ },
+ {
+  "name": "g0-2",
+  "prompt": "Lucy has seven red and five green beads. She gives away three red beads. How many beads are left? Answer in one sentence.",
+  "n": 128,
+  "bucket": "chat",
+  "source": "prompts-g0.txt"
+ },
+ {
+  "name": "g0-3",
+  "prompt": "Translate \"The train arrives at noon.\" into French. Output only the translation.",
+  "n": 128,
+  "bucket": "chat",
+  "source": "prompts-g0.txt"
+ },
+ {
+  "name": "g0-4",
+  "prompt": "Write a Python function named reverse_words that reverses the word order of a string using whitespace splitting. Include no dependencies.",
+  "n": 128,
+  "bucket": "chat",
+  "source": "prompts-g0.txt"
+ },
+ {
+  "name": "g0-5",
+  "prompt": "Which is heavier, a kilogram of steel or a kilogram of feathers? Explain in one short sentence.",
+  "n": 128,
+  "bucket": "chat",
+  "source": "prompts-g0.txt"
+ },
+ {
+  "name": "greedy-1",
+  "prompt": "Write a complete Python module implementing an LRU cache class with get/put, TTL expiry per entry, thread safety via a lock, type hints and docstrings, followed by a pytest test suite covering eviction order, expiry and concurrent access.",
+  "n": 256,
+  "bucket": "code",
+  "source": "prompts-code000-greedy.json"
+ },
+ {
+  "name": "greedy-2",
+  "prompt": "Here is a slow Python function:\n\n```python\ndef pairs(nums, target):\n    out = []\n    for i in range(len(nums)):\n        for j in range(len(nums)):\n            if i != j and nums[i] + nums[j] == target and (nums[j], nums[i]) not in out:\n                out.append((nums[i], nums[j]))\n    return out\n```\n\nRewrite it to run in O(n), keep the exact output semantics, explain the differences, and add property-based tests with hypothesis comparing it to the original.",
+  "n": 256,
+  "bucket": "code",
+  "source": "prompts-code000-greedy.json"
+ },
+ {
+  "name": "greedy-3",
+  "prompt": "Fix the bug in this C function and show the corrected code:\n\nint sum(int *a, int n) {\n  int s;\n  for (int i = 0; i <= n; i++) s += a[i];\n  return s;\n}",
+  "n": 256,
+  "bucket": "code",
+  "source": "prompts-code000-greedy.json"
+ },
+ {
+  "name": "p01-math",
+  "prompt": "If $A$ and $B$ are positive integers, find $A\\cdot B$ given that  \\[ \\begin{array}{c@{}c@{\\;}c@{}c@{}c@{}c}& & & A & B_{9}\\\\ &+& & & A_{9}\\\\ \\cline{2-5}& & & B & 0_{9}\\\\ \\end{array} \\] Express your answer in base 10 (you do not need to include the subscript).\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/3327",
+  "difficulty": "Level 4"
+ },
+ {
+  "name": "p02-math",
+  "prompt": "For some matrix $\\mathbf{P} = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$ with nonzero integer entries,\n\\[\\begin{pmatrix} 4 & 3 \\\\ -1 & 0 \\end{pmatrix} = \\mathbf{P}^{-1} \\begin{pmatrix} 1 & 0 \\\\ 0 & 3 \\end{pmatrix} \\mathbf{P}.\\]Find the smallest possible value of $|a| + |b| + |c| + |d|.$\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/4915",
+  "difficulty": "Level 4"
+ },
+ {
+  "name": "p03-math",
+  "prompt": "All of the even numbers from 2 to 98 inclusive, except those ending in 0, are multiplied together. What is the rightmost digit (the units digit) of the product?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/3568",
+  "difficulty": "Level 4"
+ },
+ {
+  "name": "p04-math",
+  "prompt": "In triangle $ABC,$ $\\angle A = 90^\\circ,$ $AC = 1,$ and $AB = 5.$  Point $D$ lies on ray $\\overrightarrow{AC}$ such that $\\angle DBC = 2 \\angle CBA.$  Compute $AD.$\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/4463",
+  "difficulty": "Level 4"
+ },
+ {
+  "name": "p05-math",
+  "prompt": "If \\begin{align*}\n4x-y+2z&=7,\\\\\n6x+3y+3z&=5,\n\\end{align*} compute $y$.\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/1170",
+  "difficulty": "Level 4"
+ },
+ {
+  "name": "p06-math",
+  "prompt": "How many numbers between 1 and 2005 are integer multiples of 3 or 4 but not 12?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/1191",
+  "difficulty": "Level 4"
+ },
+ {
+  "name": "p07-math",
+  "prompt": "The polynomial $f(x)=x^3-3x^2-4x+4$ has three real roots $r_1$, $r_2$, and $r_3$.  Let $g(x)=x^3+ax^2+bx+c$ be the polynomial which has roots $s_1$, $s_2$, and $s_3$, where\n\\begin{align*}\ns_1 &= r_1+r_2z+r_3z^2, \\\\\ns_2 &= r_1z+r_2z^2+r_3, \\\\\ns_3 &= r_1z^2+r_2+r_3z,\n\\end{align*}and $z=\\frac{-1+i\\sqrt3}2$.  Find the real part of the sum of the coefficients of $g(x)$.\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/2251",
+  "difficulty": "Level 5"
+ },
+ {
+  "name": "p08-math",
+  "prompt": "I draw a card from a standard 52-card deck.  If I draw an Ace, I win 1 dollar.  If I draw a 2 through 10, I win a number of dollars equal to the value of the card.  If I draw a face card (Jack, Queen, or King), I win 20 dollars.  If I draw a $\\clubsuit$, my winnings are doubled, and if I draw a $\\spadesuit$, my winnings are tripled.  (For example, if I draw the $8\\clubsuit$, then I win 16 dollars.)  What would be a fair price to pay to play the game?  Express your answer as a dollar value rounded to the nearest cent.\n\nYour answer should be a number with two digits after the decimal point, like $21.43$.\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/1248",
+  "difficulty": "Level 5"
+ },
+ {
+  "name": "p09-math",
+  "prompt": "Three unit circles are drawn so they are mutually tangent, as shown below.  A blue circle that is externally tangent to all three unit circles is drawn.  Finally, three red circles are drawn, so that each red circle is externally tangent to two unit circles and externally tangent to the blue circle.  Then the radius of each red circle can be expressed in the form\n\\[\\frac{a - b \\sqrt{c}}{d},\\]where $a,$ $b,$ $c,$ and $d$ are positive integers, when simplified.  Find $a + b + c + d$.\n\n[asy]\nunitsize(2 cm);\n\npair A, B, C, D, E, F, O;\nreal s = 2/sqrt(3) - 1, r = (9 - 4*sqrt(3))/33;\n\nA = 2/sqrt(3)*dir(150);\nB = 2/sqrt(3)*dir(30);\nC = 2/sqrt(3)*dir(270);\nO = (0,0);\nD = (r + s)*dir(330);\nE = (r + s)*dir(210);\nF = (r + s)*dir(90);\n\nfilldraw(Circle(O,s),blue);\nfilldraw(Circle(D,r),red);\nfilldraw(Circle(E,r),red);\nfilldraw(Circle(F,r),red);\ndraw(Circle(A,1));\ndraw(Circle(B,1));\ndraw(Circle(C,1));\n[/asy]\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/4563",
+  "difficulty": "Level 5"
+ },
+ {
+  "name": "p10-math",
+  "prompt": "Notice that  \\[31\\cdot37=1147.\\]Find some integer $n$ with $0\\leq n<2293$ such that  \\[31n\\equiv 3\\pmod{2293}.\\]\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/3193",
+  "difficulty": "Level 5"
+ },
+ {
+  "name": "p11-math",
+  "prompt": "Find the least positive four-digit solution $r$ of the congruence $r^2 + 4r + 4 \\equiv r^2 + 2r + 1 \\pmod{55} $.\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "math",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "SevenAIGmbH/MATH-lighteval/test/3555",
+  "difficulty": "Level 5"
+ },
+ {
+  "name": "p12-code",
+  "prompt": "You are given a rooted tree with n vertices. The vertices are numbered from 1 to n, the root is the vertex number 1.\n\nEach vertex has a color, let's denote the color of vertex v by c_{v}. Initially c_{v} = 0.\n\nYou have to color the tree into the given colors using the smallest possible number of steps. On each step you can choose a vertex v and a color x, and then color all vectices in the subtree of v (including v itself) in color x. In other words, for every vertex u, such that the path from root to u passes through v, set c_{u} = x.\n\nIt is guaranteed that you have to color each vertex in a color different from 0.\n\nYou can learn what a rooted tree is using the link: https://en.wikipedia.org/wiki/Tree_(graph_theory).\n\n\n-----Input-----\n\nThe first line contains a single integer n (2 ≤ n ≤ 10^4) — the number of vertices in the tree.\n\nThe second line contains n - 1 integers p_2, p_3, ..., p_{n} (1 ≤ p_{i} < i), where p_{i} means that there is an edge between vertices i and p_{i}.\n\nThe third line contains n integers c_1, c_2, ..., c_{n} (1 ≤ c_{i} ≤ n), where c_{i} is the color you should color the i-th vertex into.\n\nIt is guaranteed that the given graph is a tree. \n\n\n-----Output-----\n\nPrint a single integer — the minimum number of steps you have to perform to color the tree into given colors.\n\n\n-----Examples-----\nInput\n6\n1 2 2 1 5\n2 1 1 1 1 1\n\nOutput\n3\n\nInput\n7\n1 1 2 3 1 4\n3 3 1 1 1 2 3\n\nOutput\n5\n\n\n\n-----Note-----\n\nThe tree from the first sample is shown on the picture (numbers are vetices' indices):\n\n$A$\n\nOn first step we color all vertices in the subtree of vertex 1 into color 2 (numbers are colors):\n\n[Image]\n\nOn seond step we color all vertices in the subtree of vertex 5 into color 1:\n\n[Image]\n\nOn third step we color all vertices in the subtree of vertex 2 into color 1:\n\n[Image]\n\nThe tree from the second sample is shown on the picture (numbers are vetices' indices):\n\n[Image]\n\nOn first step we color all vertices in the subtree of vertex 1 into color 3 (numbers are colors):\n\n[Image]\n\nOn second step we color all vertices in the subtree of vertex 3 into color 1:\n\n$8$\n\nOn third step we color all vertices in the subtree of vertex 6 into color 2:\n\n[Image]\n\nOn fourth step we color all vertices in the subtree of vertex 4 into color 1:\n\n[Image]\n\nOn fith step we color all vertices in the subtree of vertex 7 into color 3:\n\n[Image]\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/319",
+  "difficulty": "EASY"
+ },
+ {
+  "name": "p13-code",
+  "prompt": "Chef prepared two dishes yesterday. Chef had assigned the \\textbf{tastiness} T_{1} and T_{2} to the first and to the second dish respectively. The tastiness of the dishes can be any \\textbf{integer} between 0 and N (both inclusive).\n\nUnfortunately, Chef has forgotten the values of T_{1} and T_{2} that he had assigned to the dishes. However, he remembers the sum of the tastiness of both the dishes - denoted by S.\n\nChef wonders, what can be the maximum possible absolute difference between the tastiness of the two dishes. Can you help the Chef in finding the maximum absolute difference?\n\nIt is guaranteed that at least one pair \\{T_{1}, T_{2}\\} exist such that T_{1} + T_{2} = S, 0 ≤ T_{1}, T_{2} ≤ N.\n\n------ Input Format ------ \n\n- The first line of input contains a single integer T, denoting the number of testcases. The description of the T testcases follows.\n- The first and only line of each test case contains two space-separated integers N, S, denoting the maximum tastiness and the sum of tastiness of the two dishes, respectively.\n\n------ Output Format ------ \n\nFor each testcase, output a single line containing the maximum absolute difference between the tastiness of the two dishes.\n\n------ Constraints ------ \n\n$1 ≤ T ≤ 10^{3}$\n$1 ≤ N ≤ 10^{5}$\n$1 ≤ S ≤ 2 \\cdot 10^{5}$\n\n----- Sample Input 1 ------ \n3\n3 1\n4 4\n2 3\n----- Sample Output 1 ------ \n1\n4\n1\n----- explanation 1 ------ \nTest Case $1$: The possible pairs of $\\{T_{1}, T_{2}\\}$ are $\\{0, 1\\}$ and $\\{1, 0\\}$. Difference in both the cases is $1$, hence the maximum possible absolute difference is $1$.\n\nTest Case $2$: The possible pairs of $\\{T_{1}, T_{2}\\}$ are $\\{0, 4\\}$, $\\{1, 3\\}$, $\\{2, 2\\}$, $\\{3, 1\\}$ and $\\{4, 0\\}$. The maximum possible absolute difference is $4$.\n\nTest Case $3$: The possible pairs of $\\{T_{1}, T_{2}\\}$ are $\\{1, 2\\}$ and $\\{2, 1\\}$. Difference in both the cases is $1$, and hence the maximum possible absolute difference is $1$.\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/614",
+  "difficulty": "EASY"
+ },
+ {
+  "name": "p14-code",
+  "prompt": "Oleg's favorite subjects are History and Math, and his favorite branch of mathematics is division.\n\nTo improve his division skills, Oleg came up with t pairs of integers p_i and q_i and for each pair decided to find the greatest integer x_i, such that: \n\n  * p_i is divisible by x_i; \n  * x_i is not divisible by q_i. \n\nOleg is really good at division and managed to find all the answers quickly, how about you?\n\nInput\n\nThe first line contains an integer t (1 ≤ t ≤ 50) — the number of pairs.\n\nEach of the following t lines contains two integers p_i and q_i (1 ≤ p_i ≤ 10^{18}; 2 ≤ q_i ≤ 10^{9}) — the i-th pair of integers.\n\nOutput\n\nPrint t integers: the i-th integer is the largest x_i such that p_i is divisible by x_i, but x_i is not divisible by q_i.\n\nOne can show that there is always at least one value of x_i satisfying the divisibility conditions for the given constraints.\n\nExample\n\nInput\n\n\n3\n10 4\n12 6\n179 822\n\n\nOutput\n\n\n10\n4\n179\n\nNote\n\nFor the first pair, where p_1 = 10 and q_1 = 4, the answer is x_1 = 10, since it is the greatest divisor of 10 and 10 is not divisible by 4.\n\nFor the second pair, where p_2 = 12 and q_2 = 6, note that \n\n  * 12 is not a valid x_2, since 12 is divisible by q_2 = 6; \n  * 6 is not valid x_2 as well: 6 is also divisible by q_2 = 6. \n\nThe next available divisor of p_2 = 12 is 4, which is the answer, since 4 is not divisible by 6.\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/446",
+  "difficulty": "MEDIUM"
+ },
+ {
+  "name": "p15-code",
+  "prompt": "Little John has drawn $N$ stars on his paper where each star has a weight $v_i$. He draws a straight line that divides the paper into two parts such that each part has a subset of stars in them. Let the weight of each part be the summation of weights of the stars in the part. He wants to draw the line such that the difference in the sum of weights between the two parts is as small as possible while maximizing the smaller part's weight.  \n\nYour task is to compute the weight of smaller part corresponding to this line where no stars are allowed to be on the line and line can be of any slope.  \n\nInput Format \n\nThe first line of the input contains an integer $N$. \n\nEach of next $N$ lines contains three integers $x_i$ and $y_i$ specifying the positions of $i^{\\mbox{th}}$ star and $v_i$. \n\nNo three points lie on a line.  \n\nConstraints \n\n$1\\leq N\\leq100$ \n\n$-10^9\\leq x_i,y_i\\leq10^9$ \n\n$1\\leq v_i\\leq1000$  \n\nOutput Format \n\nPrint an integer being the answer to the test.  \n\nSample Input 0  \n\n4\n1 1 2\n-1 1 2\n-1 -1 4\n1 -1 5\n\nSample Output 0  \n\n6\n\nExplanation \n\nYou can imagine a line along the $Y-axis$ and see that point $(-1,1)$ and $(-1,-1)$ lie on left side summing up to 6, while the other side has sum as $5+2=7$.  \n\nSample Input 1\n\n10\n748798831 -200797120 595\n-774675771 179630170 159\n-338760201 945958360 750\n955629379 -312997434 516\n755005057 -672683474 405\n-743176829 190325067 86\n-301478753 -718170081 923\n-795908444 985440803 854\n-102868895 671114060 246\n-698209449 12550066 190\n\nSample Output 1\n\n2358\n\nExplanation  \n\n$[595,159,405,86,923,190]$ and $[516,750,854,246]$ are two sets of weights.\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/854",
+  "difficulty": "MEDIUM"
+ },
+ {
+  "name": "p16-code",
+  "prompt": "You are given an array $a$ consisting of $n$ distinct positive integers.\n\nLet's consider an infinite integer set $S$ which contains all integers $x$ that satisfy at least one of the following conditions:\n\n$x = a_i$ for some $1 \\leq i \\leq n$.\n\n$x = 2y + 1$ and $y$ is in $S$.\n\n$x = 4y$ and $y$ is in $S$.\n\nFor example, if $a = [1,2]$ then the $10$ smallest elements in $S$ will be $\\{1,2,3,4,5,7,8,9,11,12\\}$.\n\nFind the number of elements in $S$ that are strictly smaller than $2^p$. Since this number may be too large, print it modulo $10^9 + 7$.\n\n\n-----Input-----\n\nThe first line contains two integers $n$ and $p$ $(1 \\leq n, p \\leq 2 \\cdot 10^5)$.\n\nThe second line contains $n$ integers $a_1,a_2,\\ldots,a_n$ $(1 \\leq a_i \\leq 10^9)$.\n\nIt is guaranteed that all the numbers in $a$ are distinct.\n\n\n-----Output-----\n\nPrint a single integer, the number of elements in $S$ that are strictly smaller than $2^p$. Remember to print it modulo $10^9 + 7$.\n\n\n-----Examples-----\n\nInput\n2 4\n6 1\nOutput\n9\nInput\n4 7\n20 39 5 200\nOutput\n14\nInput\n2 200000\n48763 1000000000\nOutput\n448201910\n\n\n-----Note-----\n\nIn the first example, the elements smaller than $2^4$ are $\\{1, 3, 4, 6, 7, 9, 12, 13, 15\\}$.\n\nIn the second example, the elements smaller than $2^7$ are $\\{5,11,20,23,39,41,44,47,79,80,83,89,92,95\\}$.\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/359",
+  "difficulty": "MEDIUM_HARD"
+ },
+ {
+  "name": "p17-code",
+  "prompt": "<image>\n\nYou have one chip and one chance to play roulette. Are you feeling lucky?\n\nOutput\n\nPrint your bet. Your chip must be placed entirely within some square (not on an edge or a corner shared by adjacent squares).\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/913",
+  "difficulty": "MEDIUM_HARD"
+ },
+ {
+  "name": "p18-code",
+  "prompt": "In one very old text file there was written Great Wisdom. This Wisdom was so Great that nobody could decipher it, even Phong — the oldest among the inhabitants of Mainframe. But still he managed to get some information from there. For example, he managed to learn that User launches games for pleasure — and then terrible Game Cubes fall down on the city, bringing death to those modules, who cannot win the game...\n\nFor sure, as guard Bob appeared in Mainframe many modules stopped fearing Game Cubes. Because Bob (as he is alive yet) has never been defeated by User, and he always meddles with Game Cubes, because he is programmed to this.\n\nHowever, unpleasant situations can happen, when a Game Cube falls down on Lost Angles. Because there lives a nasty virus — Hexadecimal, who is... mmm... very strange. And she likes to play very much. So, willy-nilly, Bob has to play with her first, and then with User.\n\nThis time Hexadecimal invented the following entertainment: Bob has to leap over binary search trees with n nodes. We should remind you that a binary search tree is a binary tree, each node has a distinct key, for each node the following is true: the left sub-tree of a node contains only nodes with keys less than the node's key, the right sub-tree of a node contains only nodes with keys greater than the node's key. All the keys are different positive integer numbers from 1 to n. Each node of such a tree can have up to two children, or have no children at all (in the case when a node is a leaf).\n\nIn Hexadecimal's game all the trees are different, but the height of each is not lower than h. In this problem «height» stands for the maximum amount of nodes on the way from the root to the remotest leaf, the root node and the leaf itself included. When Bob leaps over a tree, it disappears. Bob gets the access to a Cube, when there are no trees left. He knows how many trees he will have to leap over in the worst case. And you?\n\nInput\n\nThe input data contains two space-separated positive integer numbers n and h (n ≤ 35, h ≤ n).\n\nOutput\n\nOutput one number — the answer to the problem. It is guaranteed that it does not exceed 9·1018.\n\nExamples\n\nInput\n\n3 2\n\n\nOutput\n\n5\n\nInput\n\n3 3\n\n\nOutput\n\n4\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/747",
+  "difficulty": "HARD"
+ },
+ {
+  "name": "p19-code",
+  "prompt": "Two best friends Serozha and Gena play a game.\n\nInitially there is one pile consisting of n stones on the table. During one move one pile should be taken and divided into an arbitrary number of piles consisting of a1 > a2 > ... > ak > 0 stones. The piles should meet the condition a1 - a2 = a2 - a3 = ... = ak - 1 - ak = 1. Naturally, the number of piles k should be no less than two.\n\nThe friends play in turns. The player who cannot make a move loses. Serozha makes the first move. Who will win if both players play in the optimal way?\n\nInput\n\nThe single line contains a single integer n (1 ≤ n ≤ 105).\n\nOutput\n\nIf Serozha wins, print k, which represents the minimal number of piles into which he can split the initial one during the first move in order to win the game.\n\nIf Gena wins, print \"-1\" (without the quotes).\n\nExamples\n\nInput\n\n3\n\n\nOutput\n\n2\n\n\nInput\n\n6\n\n\nOutput\n\n-1\n\n\nInput\n\n100\n\n\nOutput\n\n8\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/448",
+  "difficulty": "HARD"
+ },
+ {
+  "name": "p20-code",
+  "prompt": "Read problems statements in Mandarin Chinese  and Russian. \n\nChef passed all the exams. This month was really tiring. So, he decided to relax for a little bit. Well, there is no better way to relax than to play with sets of numbers.\n\nChef loves to solve problems about sets. That does not mean that he is any good at it. Anyway, he opened his favorite problemset archive, and there he found a task that he thinks is best suited to him. \n\n------ Problem description ------ \n\nYou are given N sets and Q queries. Initially, each set consists only of a single element. The sets are indexed from 1 to N, and the i^{th} set contains the number i. Each query may be one of the following two types.\n\nUNION a b - merge the a^{th} and the b^{th}. The new set will hold the index N + number of union operations before this one + 1. Also, after this operation, the a^{th} set and the b^{th} set will no longer exist.\nGET a k - find the k^{th} smallest element in the set indexed a\n\nPlease help our dear Chef! :)\n\n------ Input ------ \n\nThe first line of the input contains two integers N and Q denoting the number of sets in the very beginning and the number of queries. Each of the next Q lines contains one query per line - either UNION a b\" or GET a k.\n\n------ Output ------ \n\nFor each query of second type (i.e. GET) output the number that you've found.\n\n------ Constraints ------ \n\n$1 ≤ N ≤ 10^{5}$\n$1 ≤ Q ≤ 2 * 10^{5}.$\n$All the queries are valid, that is, for any query GET i p, the i^{th} set exists, and has a size of at least p; and for any query UNION a b, the sets indexed as a as well as b exist.$\n$Subtask 1 (35 points): 1 ≤ N, Q ≤ 500$\n$Subtask 2 (65 points): 1 ≤ N ≤ 10^{5}, 1 ≤ Q ≤ 2 * 10^{5}$\n\n------ Example ------ \n\nInput:\n7 8\nUNION 1 2\nUNION 8 3\nGET 4 1\nUNION 4 5\nGET 10 2\nGET 9 3\nGET 9 2\nGET 9 1\n\nOutput:\n4\n5\n3\n2\n1\n\n------ Explanation ------ \n\n$Initially, the sets are: {1}, {2}, {3}, {4}, {5}, {6}, {7}.$\n$After the first query: {}, {}, {3}, {4}, {5}, {6}, {7}, {1, 2}. $\n$After the second query the configuration of sets is: {}, {}, {}, {4}, {5}, {6}, {7}, {}, {1, 2, 3}.$\n$The third query: the set {4} contains only one number so the answer is 4$\n$The configuration of sets after the fourth query: {}, {}, {}, {}, {}, {6}, {7}, {}, {1, 2, 3}, {4, 5}$\n$The fifth query: the second smallest element in {4, 5} is 5.$\n$For queries 6, 7, 8, the set is {1, 2, 3}. $\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/365",
+  "difficulty": "VERY_HARD"
+ },
+ {
+  "name": "p21-code",
+  "prompt": "Given a positive integer X, an operation on X is defined as follows:\nSplit X into powers of 10 such that the number of integers into which X is split, is minimum.  \nLet A define the array containing all integers of the split.\nSort the array A in non-increasing order.\nConcatenate the elements of A and assign the value to X.\n\nFor example, an operation on X = 22 looks like:\nSplitting 22 into minimum number of integers such that each is integer is a power of 10.  \nHere, 22 = 1 + 1 + 10 + 10. Thus, A = [1, 1, 10, 10].\nSorting the array A in non-increasing order. Thus, A = [10, 10, 1, 1].\nConcatenating the elements of A gives 101011. Thus, the new value of X = 101011.\n\nKulyash has given you two integers N and K. \n\nYou need to perform the above-mentioned operation K times on the integer N. Find the number of digits in the final integer. Since the answer can be huge, output it modulo 998244353.\n\n------ Input Format ------ \n\n- The first line of input will contain a single integer T, denoting the number of test cases.\n- The first and only line of each test case contains two space-separated integers N and K — the initial number and the number of operations to be performed.\n\n------ Output Format ------ \n\nFor each test case, output on a new line, the number of digits in the final number after K operations are performed on N, modulo 998244353.\n\n------ Constraints ------ \n\n$1 ≤ T ≤ 10^{2}$\n$1 ≤ N ≤ 10^{10^{4}}$\n$0 ≤ K ≤ 10^{9}$\n\n------ subtasks ------ \n\nSubtask 1 (40 points): $1 ≤ N ≤ 10^{3}$\nSubtask 2 (60 points): Original constraints\n\n----- Sample Input 1 ------ \n2\n101 3\n32 1\n\n----- Sample Output 1 ------ \n6\n8\n\n----- explanation 1 ------ \nTest case $1$: Let us perform $3$ operations on $101:$\n- Operation $1$ — $101 = 100 + 1$, thus $N = 1001$\n- Operation $2$ — $1001 = 1000 + 1$, thus $N = 10001$\n- Operation $3$ — $10001 = 10000 + 1$, thus $N = 100001$. The final value of $N$ is $100001$ which has $6$ digits.\n\nTest case $2$: $32 = 10 + 10 + 10 + 1 + 1$, thus $N = 10101011$, which has $8$ digits.\n\nReturn just one fenced Python program that reads stdin and writes stdout. Use no threads.",
+  "n": 256,
+  "bucket": "code",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "BAAI/TACO/test/516",
+  "difficulty": "VERY_HARD"
+ },
+ {
+  "name": "p22-reasoning",
+  "prompt": "Append the shortest suffix that makes this a correctly nested bracket string: (<>{}){}[[][][]]<<<({[([<>()(<{}()[[()][]<>()](<()()><([]()){}\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/bracket_completion/probe-40",
+  "difficulty": "bracket_completion"
+ },
+ {
+  "name": "p23-reasoning",
+  "prompt": "A schedule contains each of these labels once: A, C, D, E, F, G, H, J, L. Precedence constraints (first before second): G<F, H<E, J<G, D<A, J<E, G<D, E<G, J<C, D<A, C<L, A<F, J<H, E<F, L<H. How many labels occur strictly between J and L?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/deduction_order/probe-29",
+  "difficulty": "deduction_order"
+ },
+ {
+  "name": "p24-reasoning",
+  "prompt": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: { < < > ( [ [ { ( ( [ ] < > ) ) } ] { [ [ ] { } { [ { < > } ] } ( { { { { } } } } ) ] } ] ) (\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "suzgunmirac/BIG-Bench-Hard/dyck_languages/160",
+  "difficulty": "dyck_languages"
+ },
+ {
+  "name": "p25-reasoning",
+  "prompt": "\"Is Siri a stepsister of Mary? Is Susan related to Kate? In large families, it is sometimes difficult to keep track of all one's relatives. The following argument seeks to clarify some such relations: To begin with, no great-grandmother of Doreen is a half-sister of Kathy. Moreover, every great-grandmother of Doreen is a workmate of Inocencia or an ancestor of Wanda or a half-sister of Kathy. Finally, being a great-grandmother of Doreen is sufficient for not being a workmate of Inocencia. So, necessarily, every great-grandmother of Doreen is an ancestor of Wanda.\"\nIs the argument, given the explicitly stated premises, deductively valid or invalid?\nOptions:\n- valid \n- invalid\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "suzgunmirac/BIG-Bench-Hard/formal_fallacies/53",
+  "difficulty": "formal_fallacies"
+ },
+ {
+  "name": "p26-reasoning",
+  "prompt": "This SVG path element <path d=\"M 39.65,95.57 A 27.46,27.46 92.15 1,0 41.70,40.68 A 27.46,27.46 92.15 1,0 39.65,95.57\"/> draws a\nOptions:\n(A) circle\n(B) heptagon\n(C) hexagon\n(D) kite\n(E) line\n(F) octagon\n(G) pentagon\n(H) rectangle\n(I) sector\n(J) triangle\n(K) ellipse\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "suzgunmirac/BIG-Bench-Hard/geometric_shapes/181",
+  "difficulty": "geometric_shapes"
+ },
+ {
+  "name": "p27-reasoning",
+  "prompt": "The distinct weights of twelve labeled parcels are [10, 8, 5, 25, 11, 6, 22, 4, 16, 9, 13, 17]. How many unordered groups of exactly three parcels weigh between 21 and 38 inclusive and have total weight divisible by 4?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/inventory_queries/probe-20",
+  "difficulty": "inventory_queries"
+ },
+ {
+  "name": "p28-reasoning",
+  "prompt": "x starts at 17. Reduce x modulo 119 after each step.\nIf x is divisible by 2, add 6; otherwise multiply by 8 and subtract 6.\nIf x is divisible by 4, add 4; otherwise multiply by 5 and subtract 4.\nIf x is divisible by 4, add 1; otherwise multiply by 7 and subtract 1.\nIf x is divisible by 3, add 12; otherwise multiply by 4 and subtract 12.\nIf x is divisible by 2, add 16; otherwise multiply by 4 and subtract 16.\nIf x is divisible by 2, add 19; otherwise multiply by 7 and subtract 19.\nIf x is divisible by 4, add 19; otherwise multiply by 8 and subtract 19.\nIf x is divisible by 4, add 2; otherwise multiply by 9 and subtract 2.\nIf x is divisible by 3, add 16; otherwise multiply by 6 and subtract 16.\nIf x is divisible by 3, add 5; otherwise multiply by 5 and subtract 5.\nIf x is divisible by 3, add 18; otherwise multiply by 2 and subtract 18.\nIf x is divisible by 4, add 11; otherwise multiply by 5 and subtract 11.\nWhat is the final x?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/modular_trace/probe-1",
+  "difficulty": "modular_trace"
+ },
+ {
+  "name": "p29-reasoning",
+  "prompt": "Start facing north. Execute these movements in order, keeping the final heading of each: 90° clockwise then forward 10; 90° clockwise then forward 9; 180° clockwise then forward 10; 270° clockwise then forward 24; 90° clockwise then forward 20; 270° clockwise then forward 1; 90° clockwise then forward 17; 180° clockwise then forward 4; 180° clockwise then forward 15; 90° clockwise then forward 5; 90° clockwise then forward 21; 180° clockwise then forward 10; 90° clockwise then forward 4; 90° clockwise then forward 11; 180° clockwise then forward 20. What is the Manhattan distance to the start?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/route_rotation/probe-8",
+  "difficulty": "route_rotation"
+ },
+ {
+  "name": "p30-reasoning",
+  "prompt": "The tokens in slots 1 through 9 start as [89, 61, 63, 16, 84, 34, 90, 35, 60]. Apply these slot swaps in order: (7,9), (5,3), (6,4), (4,6), (4,9), (9,1), (7,1), (9,2), (1,8), (8,1), (2,5), (2,8), (5,6), (3,6), (7,4), (6,8), (7,1), (5,7). Which token is in slot 6 now?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/tracking_swaps/probe-37",
+  "difficulty": "tracking_swaps"
+ },
+ {
+  "name": "p31-reasoning",
+  "prompt": "Sort the following words alphabetically: List: ulcerate ballroom sparse intrepid arcing prorogue dodge benefit coupon ladle buggy shagging bassoon hypothermia decide affirmative airframe junior nineveh schmitt\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "suzgunmirac/BIG-Bench-Hard/word_sorting/137",
+  "difficulty": "word_sorting"
+ },
+ {
+  "name": "p32-reasoning",
+  "prompt": "x starts at 31. Reduce x modulo 48 after each step.\nIf x is divisible by 2, add 18; otherwise multiply by 2 and subtract 18.\nIf x is divisible by 2, add 8; otherwise multiply by 8 and subtract 8.\nIf x is divisible by 2, add 7; otherwise multiply by 8 and subtract 7.\nIf x is divisible by 3, add 15; otherwise multiply by 9 and subtract 15.\nIf x is divisible by 3, add 4; otherwise multiply by 2 and subtract 4.\nIf x is divisible by 3, add 8; otherwise multiply by 9 and subtract 8.\nIf x is divisible by 3, add 16; otherwise multiply by 8 and subtract 16.\nIf x is divisible by 3, add 4; otherwise multiply by 4 and subtract 4.\nIf x is divisible by 2, add 9; otherwise multiply by 5 and subtract 9.\nIf x is divisible by 3, add 6; otherwise multiply by 7 and subtract 6.\nIf x is divisible by 2, add 7; otherwise multiply by 8 and subtract 7.\nIf x is divisible by 3, add 1; otherwise multiply by 7 and subtract 1.\nWhat is the final x?\n\nEnd with a single line in the form Final answer: <answer>.",
+  "n": 256,
+  "bucket": "reasoning",
+  "source": "m4-prep-v3/probe.jsonl",
+  "id": "hy4-m4-procedural/modular_trace/probe-2",
+  "difficulty": "modular_trace"
+ }
+]
