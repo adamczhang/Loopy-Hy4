@@ -164,8 +164,8 @@
     },
     {
      "name": "Gate S · TP2",
-     "state": "partial",
-     "note": "(B) rule too strict, no defect found; T=3 rollback check + rule v2 pending"
+     "state": "passed",
+     "note": "rule v2, 12:25 PM"
     },
     {
      "name": "Gate S · TP4",
@@ -511,6 +511,7 @@
   "12:13 PM: TP4 gates done 12:13 (0 failed steps): GATE 1 TP4 (a) PASS (b) PASS, determinism identical, R3 yes; Gate S TP4 (A) PASS, (B) v1 fail as at TP2 → v2 follow-ups now. Peak server RSS 103 GiB, min free RAM 10.4 GiB",
   "12:20 PM: parity-iso done, committed f555f0c (pushed): S1 fixed + test; isolation harness; 111 CPU tests pass. Layer 0 cause: keptn's dense MLP quantises its input to int8 (trainer bf16); emulating it cuts error 0.0135→0.0048. Open: emulate int8 in the trainer vs per-layer int8 floor (decide at Baseline 1). GPU check (~10 min, HIP 0) queued after engram-disk",
   "12:20 PM: Gate S v2 TP4: ROLLBACK PASS at T=2 (1,353 positions) and T=3 (1,307; 12,970 rejected drafts) — rollback exact. DRIFT FAIL: loop/stock T=2 p99 x1.22, T=3 p90 x1.13 max x1.20 (n=298-611; at TP2 it was x0.57-0.88). REFEED FAIL: 2 misses (0.668 short, 0.065 long at token 1). LONG/DET/DRIVER pass. TP2 follow-up running",
-  "12:25 PM: Adam: yes to a 40-prompt Gate S drift re-run (rule unchanged, bootstrap intervals); drift40 (Opus) writing the driver; runs after the parity check"
+  "12:25 PM: Adam: yes to a 40-prompt Gate S drift re-run (rule unchanged, bootstrap intervals); drift40 (Opus) writing the driver; runs after the parity check",
+  "12:26 PM: Gate S v2 TP2 PASS (all rules): rollback exact T=2 (1,362) and T=3 (1,364; 13,540 rejected drafts), drift x0.57-0.88 of stock, refeed pass. TP4 waits on the 40-prompt drift run"
  ]
 }
