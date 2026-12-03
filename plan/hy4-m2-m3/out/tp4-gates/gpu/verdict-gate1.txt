@@ -1,0 +1,55 @@
+== G0: pristine r3.2 plugin on stock 2.4.1 (hashes recorded in stock/)
+stock greedy sha256: 808b529e7d4b 2eafbbe7efa4 eb420f92a3fd fc9926e61db4
+stock G0 traces: 50042caa6b77 335e38368629 f15a095282ed f4986fb2a119 f01a7a81c7d9
+== gate (a): the port with the loop off reproduces the pristine plugin
+stock -> port, no loop variable: 4/4 greedy, 5/5 traces
+stock -> port, RADIANCE_LOOP_PASSES=1: 4/4 greedy, 5/5 traces
+== gate (b): controls T=1 vs T=2 lambda=0
+t1-controls -> t2-zero: 4/4 greedy, 5/5 traces
+t2-zero loop line: present: Hy4 loop: layers 11-20, 2 passes, block, damping 0, route fresh, Engram anchor
+== informational
+stock -> t1-controls (graph controls cost): 4/4 greedy, 5/5 traces
+determinism stock: identical (5 prompts x2)
+determinism t2-half: identical (5 prompts x2)
+determinism t2-one: identical (5 prompts x2)
+determinism t3-half: identical (5 prompts x2)
+resume t1-controls: {"prompt_tokens": 5386, "cached_2": 4096, "cache_hit_2": true, "identical": false}
+resume t2-half: {"prompt_tokens": 5386, "cached_2": 4096, "cache_hit_2": true, "identical": false}
+refeed t1-controls: 38/39 agree, misses [('g0-4', 127)]
+refeed t2-half: 40/40 agree, misses []
+R3 (T=2 within one miss of controls): yes (0 vs 1)
+mixed mixed-controls: MISSING
+mixed mixed-t2-half: MISSING
+variant variant-layer: FAIL [] None
+variant variant-reuse: FAIL [] None
+variant variant-every: FAIL [] None
+== tok/s, one client
+stock: probe c1 (256 tok) 107.8 | 1-client 128 tok 107.97
+off: probe c1 (256 tok) 107.4 | 1-client 128 tok 107.54
+t1-controls: probe c1 (256 tok) 107.3 | 1-client 128 tok 107.43
+t2-zero: probe c1 (256 tok) 88.1 | 1-client 128 tok 88.12
+t2-half: probe c1 (256 tok) None | 1-client 128 tok 88.31
+t3-half: probe c1 (256 tok) None | 1-client 128 tok 74.87
+== peak host RSS (VmHWM) and min free VRAM per case
+off: VmHWM 99.2 GiB, max card VRAM used 27545 MiB
+off-spec: VmHWM 99.5 GiB, max card VRAM used 27844 MiB
+stock: VmHWM 99.3 GiB, max card VRAM used 27545 MiB
+stock-off: VmHWM 99.3 GiB, max card VRAM used 27545 MiB
+stock-sabotage: VmHWM 99.5 GiB, max card VRAM used 27843 MiB
+stock-spec: VmHWM 99.5 GiB, max card VRAM used 27844 MiB
+t1: VmHWM 99.2 GiB, max card VRAM used 27545 MiB
+t1-controls: VmHWM 98.9 GiB, max card VRAM used 28207 MiB
+t1-controls-spec: VmHWM 98.9 GiB, max card VRAM used 28506 MiB
+t1-spec: VmHWM 99.5 GiB, max card VRAM used 27844 MiB
+t2-half: VmHWM 100.9 GiB, max card VRAM used 29561 MiB
+t2-half-off: VmHWM 100.9 GiB, max card VRAM used 29565 MiB
+t2-half-sabotage: VmHWM 101.0 GiB, max card VRAM used 29864 MiB
+t2-half-spec: VmHWM 101.0 GiB, max card VRAM used 29864 MiB
+t2-one: VmHWM 100.9 GiB, max card VRAM used 29513 MiB
+t2-zero: VmHWM 100.9 GiB, max card VRAM used 29565 MiB
+t2-zero-spec: VmHWM 101.0 GiB, max card VRAM used 29864 MiB
+t3-half: VmHWM 103.0 GiB, max card VRAM used 30871 MiB
+t3-half-off: VmHWM 103.0 GiB, max card VRAM used 30875 MiB
+t3-half-spec: VmHWM 103.0 GiB, max card VRAM used 31176 MiB
+== failed steps (0): []
+GATE 1 TP4: (a) PASS  (b) PASS

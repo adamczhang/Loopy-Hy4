@@ -1,0 +1,77 @@
+== (A) identity with DFly2 at depth 5
+stock-spec greedy sha256: 808b529e7d4b c6a1c8f8057f eb420f92a3fd bc42f1057d9b
+stock-spec -> off-spec (port, loop off): 4/4 greedy, 5/5 traces
+stock-spec -> t1-spec (PASSES=1): 4/4 greedy, 5/5 traces
+stock-spec -> t1-controls-spec (controls T=1): 4/4 greedy, 5/5 traces
+t1-controls-spec -> t2-zero-spec (T=2 lambda=0): 4/4 greedy, 5/5 traces
+t2-zero-spec loop line: present: Hy4 loop: layers 11-20, 2 passes, block, damping 0, route fresh, Engram anchor
+  (t2-zero-spec does not test virtual-KV rollback: at lambda 0 the repeat pass's output is discarded; (B) carries that)
+== (B) the loop under speculation, prompt by prompt (8 short + 2 long prompts, 1 client)
+stock-off is Gate 1's stock case at TP4 (one server, same home and YAML)
+t2-half-off -> t2-half-spec: tie 0.397 (from stock-off -> stock-spec: 4 of 10 prompts differ)
+    arrival5.7K near-tie @1 (0.146; stock differs) | g0-1 same | g0-2 same
+    g0-3 same | g0-4 near-tie @22 (0.158; stock same) | g0-5 same
+    greedy-1 near-tie @3 (0.316; stock same) | greedy-2 near-tie @69 (0.343; stock differs) | greedy-3 same
+    pf6 near-tie @7 (0.140; stock differs)
+t3-half-off -> t3-half-spec: tie 0.397 (from stock-off -> stock-spec: 4 of 10 prompts differ)  FAIL
+    arrival5.7K CLEAR @4 (0.461; stock differs) | g0-1 same | g0-2 same
+    g0-3 same | g0-4 near-tie @67 (0.217; stock same) | g0-5 same
+    greedy-1 CLEAR @195 (1.904; stock same) | greedy-2 CLEAR @1 (0.512; stock differs) | greedy-3 near-tie @105 (0.021; stock same)
+    pf6 CLEAR @3 (0.429; stock differs)
+t2-half-spec -> t2-half-sabotage: tie 0.050 (from stock-spec -> stock-sabotage: 0 of 10 prompts differ)
+    arrival5.7K same | g0-1 same | g0-2 same
+    g0-3 same | g0-4 same | g0-5 same
+    greedy-1 same | greedy-2 same | greedy-3 same
+    pf6 same
+t2-half-ngram: not run (EXTRA=1 adds it); prompt lookup not judged at TP4
+refeed tie 0.202 (from t1-controls-spec and stock-spec misses)
+refeed t2-half-spec short: 39/40 agree, 1 misses (controls 1); greedy-2@200 margin 0.668  FAIL
+refeed t2-half-spec long: 9/10 agree, 1 misses (controls 0); arrival5.7K@1 margin 0.065
+refeed t3-half-spec short: 40/41 agree, 1 misses (controls 1); greedy-2@250 margin 0.463  FAIL
+refeed t3-half-spec long: 10/10 agree, 0 misses (controls 0)
+refeed t2-half-sabotage short: 39/40 agree, 1 misses (controls 1); greedy-2@200 margin 0.668  FAIL
+refeed t2-half-sabotage long: 9/10 agree, 1 misses (controls 0); arrival5.7K@1 margin 0.065
+determinism stock-spec: identical (5 prompts x2)
+determinism t2-half-spec: identical (5 prompts x2)
+determinism t3-half-spec: identical (5 prompts x2)
+rejection storm stock-sabotage: {"from": "start", "to": "end", "draft_tokens": 9220.0, "draft_accepted": 0.0, "acceptance": 0.0, "suffix_accepted": 0.0, "suffix_rows": 0.0} -> yes (need acceptance < 0.1 over > 100 drafts)
+rejection storm t2-half-sabotage: {"from": "start", "to": "end", "draft_tokens": 19655.0, "draft_accepted": 0.0, "acceptance": 0.0, "suffix_accepted": 0.0, "suffix_rows": 0.0} -> yes (need acceptance < 0.1 over > 100 drafts)
+long leg speculated stock-spec: 915.0 drafts, acceptance 0.3617 -> yes
+long leg speculated stock-sabotage: 2550.0 drafts, acceptance 0.0 -> yes
+long leg speculated t2-half-spec: 845.0 drafts, acceptance 0.4036 -> yes
+long leg speculated t3-half-spec: 915.0 drafts, acceptance 0.3585 -> yes
+long leg speculated t2-half-sabotage: 2550.0 drafts, acceptance 0.0 -> yes
+resume t2-half-spec (informational): {"prompt_tokens": 5386, "cached_2": 4096, "cache_hit_2": true, "identical": false}
+== (C) mixed batch (informational: Gate 1's mixed.py also fails its own null run)
+mixed mixed-controls-spec: MISSING
+mixed mixed-t2-half-spec: MISSING
+== acceptance and tok/s, one client (TP4; TP2 references: spec off 69.4 T=1, 54.7 T=2, 47.2 T=3)
+stock-spec: probe c1 (256 tok) 199.9 | 1-client 128 tok 106.2 | acceptance 0.1387 (52/375 drafts)
+off-spec: probe c1 (256 tok) 199.8 | 1-client 128 tok 106.39 | acceptance 0.1387 (52/375 drafts)
+t1-controls-spec: probe c1 (256 tok) 199.8 | 1-client 128 tok 106.27 | acceptance 0.1387 (52/375 drafts)
+t2-zero-spec: probe c1 (256 tok) 167.2 | 1-client 128 tok 88.83 | acceptance 0.1387 (52/375 drafts)
+t2-half-spec: probe c1 (256 tok) 161.2 | 1-client 128 tok 101.17 | acceptance 0.2032 (64/315 drafts)
+t2-half-ngram: probe c1 (256 tok) None | 1-client 128 tok None | acceptance None (None/None drafts)
+t3-half-spec: probe c1 (256 tok) 136.0 | 1-client 128 tok 94.65 | acceptance 0.2379 (69/290 drafts)
+== peak host RSS (VmHWM) and max card VRAM used per case
+off: VmHWM 99.2 GiB, max card VRAM used 27545 MiB
+off-spec: VmHWM 99.5 GiB, max card VRAM used 27844 MiB
+stock: VmHWM 99.3 GiB, max card VRAM used 27545 MiB
+stock-sabotage: VmHWM 99.5 GiB, max card VRAM used 27843 MiB
+stock-spec: VmHWM 99.5 GiB, max card VRAM used 27844 MiB
+t1: VmHWM 99.2 GiB, max card VRAM used 27545 MiB
+t1-controls: VmHWM 98.9 GiB, max card VRAM used 28207 MiB
+t1-controls-spec: VmHWM 98.9 GiB, max card VRAM used 28506 MiB
+t1-spec: VmHWM 99.5 GiB, max card VRAM used 27844 MiB
+t2-half: VmHWM 100.9 GiB, max card VRAM used 29561 MiB
+t2-half-off: VmHWM 100.9 GiB, max card VRAM used 29565 MiB
+t2-half-sabotage: VmHWM 101.0 GiB, max card VRAM used 29864 MiB
+t2-half-spec: VmHWM 101.0 GiB, max card VRAM used 29864 MiB
+t2-one: VmHWM 100.9 GiB, max card VRAM used 29513 MiB
+t2-zero: VmHWM 100.9 GiB, max card VRAM used 29565 MiB
+t2-zero-spec: VmHWM 101.0 GiB, max card VRAM used 29864 MiB
+t3-half: VmHWM 103.0 GiB, max card VRAM used 30871 MiB
+t3-half-off: VmHWM 103.0 GiB, max card VRAM used 30875 MiB
+t3-half-spec: VmHWM 103.0 GiB, max card VRAM used 31176 MiB
+== failed steps (0): []
+SPEC GATE TP4: (A) PASS  (B) FAIL

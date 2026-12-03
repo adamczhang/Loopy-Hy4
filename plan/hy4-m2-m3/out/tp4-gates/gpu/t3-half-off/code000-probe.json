@@ -1,0 +1,130 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 3.4390857219696045,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.081
+   ],
+   "agg_tps": 74.4383887742658,
+   "sum_req_dec_tps": 75.94275384947686,
+   "decode_steps": 255.0,
+   "ms_step": 13.167813244987936,
+   "tok_per_step": 1.003921568627451,
+   "mono_ns": [
+    30457271518570,
+    30460710606703
+   ],
+   "all_decoding_s": [
+    0.08122587203979492,
+    3.4390182495117188
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 0,
+    "demotions": 0,
+    "distinct_promoted": 0,
+    "readmits": 0,
+    "routed": 0,
+    "routed_res": 0,
+    "dispatches": 0,
+    "refused": 0,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": 0.0,
+    "flex_capacity": 0.0,
+    "starved_pool": 0,
+    "quarantined": 0,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 124,
+    "link_ar_bytes": 55615488,
+    "link_h2d_bytes": 0,
+    "link_d2h_bytes": 0,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 0,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -72.30355072021484,
+    "decode_tokens_per_second": 8.581436157226562,
+    "decode_step_seconds_best": -9.18020000000002e-05,
+    "decode_step_seconds_recent": 3.55890000000008e-05,
+    "engine_steps_total": 256.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 255.0,
+    "engine_steps_ahead_total": 255.0,
+    "decode_rows_unspeculated_total": 255.0,
+    "engine_step_seconds_total": 3.436645697,
+    "engine_step_seconds_decode_total": 3.3567826839999997,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.0,
+   "routed_per_step": 0.0,
+   "miss_units_per_step": 0.0
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 996,
+     "sha256": "ef8f556d1a5f080ab039e6c8fa46276d08ff7d343e55c5eea0369beab38a6baf",
+     "text": "Below is a **complete Python module** implementing a thread-safe **LRU cache with per-entry TTL expiry**, including type hints and docstrings, followed by a **pytest** test suite covering:\n\n- LRU eviction order\n- TTL expiry\n- Concurrent access\n\nYou can save the implementation as `lru_ttl_cache.py` and the tests as `test_lru_ttl_cache.py`.\n\n---\n\n## `lru_ttl_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n      - O(1) get / put / delete using OrderedDict\n      - Per-entry TTL (time-to-live) in seconds\n      - Expired entries are treated as missing and removed lazily\n      - Thread-safe via a reentrant lock\n\n    Args:\n        capacity: Maximum number of entries. Must be > 0."
+    },
+    {
+     "gen": 256,
+     "chars": 1153,
+     "sha256": "f7927adf95721967feed52464abcebc387cf3b107eaec56a6ca4c0a6e3e1845c",
+     "text": "You want a function that finds all unique pairs of numbers in a list that sum to a target value. The original function has a time complexity of O(n^2) due to the nested loops. Here's a rewritten version that runs in O(n) time complexity:\n\n```python\ndef pairs(nums, target):\n    seen = set()\n    out = []\n    for num in nums:\n        complement = target - num\n        if complement in seen:\n            out.append((complement, num))\n        seen.add(num)\n    return out\n```\n\nHowever, this rewritten version doesn't keep the exact output semantics as the original function. The original function returns pairs in the order they appear in the input list, while the rewritten version returns pairs in the order they are found. To keep the exact output semantics, we need to keep track of the indices as well:\n\n```python\ndef pairs(nums, target):\n    seen = {}\n    out = []\n    for i, num in enumerate(nums):\n        complement = target - num\n        if complement in seen:\n            out.append((seen[complement], num))\n        seen[num] = i\n    return out\n```\n\nThis version uses a dictionary to keep track of the numbers we've seen so far and their indices"
+    },
+    {
+     "gen": 161,
+     "chars": 494,
+     "sha256": "19e32d83dc0877be76043e2eca270fe07e75def657ca94f82c129d6f5efe61be",
+     "text": "The bug is that `s` is not initialized before being used in the accumulation, and the loop runs one iteration too many (`i <= n` should be `i < n`), causing an out-of-bounds access of `a[n]`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) s += a[i];\n  return s;\n}\n```\n\nChanges made:\n1. Initialize `s` to `0` before the loop.\n2. Change loop condition from `i <= n` to `i < n` to avoid accessing `a[n]`, which is outside the valid index range `0..n-1`."
+    },
+    {
+     "gen": 64,
+     "chars": 236,
+     "sha256": "8da7cb7442d31a675830d6510a483b8aa7fa69b15b2a01f789178001acaf6dc6",
+     "text": "The provided snippet is cut off mid-function in `avx_attn.cpp`, so I can only review the code shown and summarize what is visible.\n\n## Review / likely bugs and issues\n\n### `libavx/avx_planes.cpp`\n\n1. **Potential out-of-bounds read in `z",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 1.8820455074310303,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.082
+   ],
+   "agg_tps": 136.0222157164717,
+   "sum_req_dec_tps": 141.68342903439384,
+   "decode_steps": 79.0,
+   "ms_step": 22.78211448766008,
+   "tok_per_step": 3.240506329113924,
+   "mono_ns": [
+    30538225576750,
+    30540107625008
+   ],
+   "all_decoding_s": [
+    0.08220934867858887,
+    1.8819963932037354
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 0,
+    "demotions": 0,
+    "distinct_promoted": 0,
+    "readmits": 0,
+    "routed": 0,
+    "routed_res": 0,
+    "dispatches": 0,
+    "refused": 0,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": 0.0,
+    "flex_capacity": 0.0,
+    "starved_pool": 0,
+    "quarantined": 0,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 1339,
+    "link_ar_bytes": 87963648,
+    "link_h2d_bytes": 0,
+    "link_d2h_bytes": 0,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 0,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -102.04163360595703,
+    "decode_tokens_per_second": 19.626449584960938,
+    "decode_step_seconds_best": 0.022377458,
+    "decode_step_seconds_recent": 0.022377458,
+    "engine_steps_total": 80.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 79.0,
+    "engine_steps_ahead_total": 79.0,
+    "engine_step_seconds_total": 1.8596309069999999,
+    "engine_step_seconds_decode_total": 1.7763787080000002,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 249.0,
+    "draft_tokens_total": 395.0,
+    "draft_accepted_total": 170.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "draft_acceptance_ratio": 0.044812023639678955,
+    "draft_position_acceptance_ratio": 0.44753450347276447,
+    "draft_position_reached_total": 232.0,
+    "draft_position_accepted_total": 170.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.0,
+   "routed_per_step": 0.0,
+   "miss_units_per_step": 0.0
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1002,
+     "sha256": "8644347ece0dad21e00122c535b21cc486c3511f7724e138a8bd22fae05b2e3a",
+     "text": "Below is a **complete Python module** implementing a thread-safe **LRU cache with per-entry TTL expiry**, including type hints and docstrings, followed by a **pytest** test suite covering:\n\n- LRU eviction order\n- TTL expiry\n- Concurrent access\n\nYou can save the implementation as `lru_ttl_cache.py` and the tests as `test_lru_ttl_cache.py`.\n\n---\n\n## `lru_ttl_cache.py`\n\n```python\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with optional per-entry TTL.\n\n    Features:\n      - O(1) get / put / eviction using OrderedDict\n      - Per-entry TTL (time-to-live) in seconds\n      - Thread-safe via threading.RLock\n      - Automatic expiry checks on access\n\n    Args:\n        capacity: Maximum number of entries. Must be > 0.\n        default_ttl: Default"
+    },
+    {
+     "gen": 256,
+     "chars": 1111,
+     "sha256": "17d7b332bbca9d7a8bb9c667f5d50187bd1084ead5536a9532f9d177182b2cee",
+     "text": "You can\u2019t make this function `O(n)` while keeping its exact output semantics.\n\nThe function returns a list of **all ordered value pairs** `(nums[i], nums[j])` such that:\n\n- `i != j`\n- `nums[i] + nums[j] == target`\n- the reversed pair `(nums[j], nums[i])` has not already been appended\n\nThe output itself can contain `\u03a9(n\u00b2)` pairs. For example, with:\n\n```python\nnums = [0] * n\ntarget = 0\n```\n\nevery pair of distinct indices matches, but because all values are equal, the output contains only `(0, 0)`. That case is small, but with many repeated values you can still get many distinct value pairs. A clearer lower-bound example is harder because of the duplicate-pair suppression, but the key point is that the result list can grow quadratically in the number of distinct values.\n\nFor example, if `nums` contains many values where every pair sums to the same target, that is constrained. But in general, the number of distinct unordered value pairs can be large. More importantly, any algorithm must at least inspect enough input to discover distinct values, and producing the output can dominate runtime.\n\nSo the"
+    },
+    {
+     "gen": 148,
+     "chars": 445,
+     "sha256": "4e7041d6cb9ee112611748545cd165dd23e4ffc0f9bd1500feb8e4e1cf60c1f6",
+     "text": "The bug is that `s` is not initialized before being used in the accumulation, and the loop runs one iteration too many (`i <= n` should be `i < n`), causing an out-of-bounds access of `a[n]`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) s += a[i];\n  return s;\n}\n```\n\nChanges made:\n1. Initialize `s` to `0` before the loop.\n2. Change loop condition from `i <= n` to `i < n` to avoid accessing `a[n]`."
+    },
+    {
+     "gen": 64,
+     "chars": 226,
+     "sha256": "f5cb7d93aacf160e293338dcf65afec211b7d693d15de2f7914111c8fc0e6369",
+     "text": "The provided snippet is truncated mid-function in `avx_attn.cpp` (it ends at `const int64_t i0 = qb * QB, i1 = (i0 + QB <`). I can still review the visible code and summarize the visible design, but I cannot fully validate the",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

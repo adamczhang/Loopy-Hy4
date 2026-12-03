@@ -159,8 +159,8 @@
     },
     {
      "name": "Gate 1 · TP4",
-     "state": "running",
-     "note": "since 11:50"
+     "state": "passed",
+     "note": "12:13 PM"
     },
     {
      "name": "Gate S · TP2",
@@ -169,8 +169,8 @@
     },
     {
      "name": "Gate S · TP4",
-     "state": "running",
-     "note": "since 11:50"
+     "state": "partial",
+     "note": "(A) pass; v2 follow-up running"
     }
    ]
   },
@@ -507,6 +507,7 @@
   "11:50 AM: host RAM: m350 = experts 61 GiB + Engram tables 60 GiB (4×15 GiB); TP2 server 93 GB locked anon RAM, nothing file-mapped. TP4 gates running (mem logged); gates-diag + hostram (Opus, desk) started",
   "11:54 AM: hostram done: pinned RAM = our YAML (Engram copy 60 GiB via ngram-placement: ram + host pool + checkpoint store); TP4 keeps no expert host copy but 25 GiB pool sits idle. Fix with no code: ngram-placement disk=<LAB .cache> + host-pool-mib 0 at TP4 → ~10.5 GiB pinned (TP2 ~31); keptn measured disk: −59 GiB, 2.2x faster start, −3.6% decode, identical greedy. engram-disk (Opus) writing the ~20 min TP4/TP2 check",
   "11:55 AM: gates-diag: Gate S (B) fails on the rule, not a defect — flips come from batch shape (1-row decode vs 6-row verify); stock fails its own rule (shift p99 1.07 nats, loop 0.91/0.82); T=2 spec vs sabotage bit-identical everywhere; like-for-like acceptance 0.44 stock vs 0.42/0.40 loop. Gap: no T=3 sabotage case. gates-v2 (Opus) building follow-up (~10 min TP4) + revised verdict for owner OK",
-  "12:10 PM: Adam adopted Gate S rule v2. TP2 today: rollback T=2 PASS (1,362 positions bit-identical over 19,790 rejected drafts), drift PASS (loop 0.57-0.88 of stock) → INCOMPLETE until follow-ups. Queued after TP4 gates: followup TP4 (~10 min) → followup TP2 (~10) → engram-disk check (~15-20)"
+  "12:10 PM: Adam adopted Gate S rule v2. TP2 today: rollback T=2 PASS (1,362 positions bit-identical over 19,790 rejected drafts), drift PASS (loop 0.57-0.88 of stock) → INCOMPLETE until follow-ups. Queued after TP4 gates: followup TP4 (~10 min) → followup TP2 (~10) → engram-disk check (~15-20)",
+  "12:13 PM: TP4 gates done 12:13 (0 failed steps): GATE 1 TP4 (a) PASS (b) PASS, determinism identical, R3 yes; Gate S TP4 (A) PASS, (B) v1 fail as at TP2 → v2 follow-ups now. Peak server RSS 103 GiB, min free RAM 10.4 GiB"
  ]
 }

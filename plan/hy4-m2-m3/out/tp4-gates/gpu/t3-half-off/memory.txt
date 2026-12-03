@@ -10,3 +10,9 @@ bus 03 VRAM used 30763 MiB of 32624
 bus 06 VRAM used 30763 MiB of 32624
 bus 09 VRAM used 30763 MiB of 32624
 bus 20 VRAM used 30763 MiB of 32624
+-- end 12:10:51
+VmHWM:	107981428 kB VmRSS:	107981428 kB | ram used 110 avail 10
+bus 03 VRAM used 30875 MiB of 32624
+bus 06 VRAM used 30875 MiB of 32624
+bus 09 VRAM used 30875 MiB of 32624
+bus 20 VRAM used 30875 MiB of 32624
