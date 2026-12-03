@@ -1,0 +1,130 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 3.8438291549682617,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.134
+   ],
+   "agg_tps": 66.60025450639826,
+   "sum_req_dec_tps": 68.75183772021707,
+   "decode_steps": 255.0,
+   "ms_step": 14.545065748925303,
+   "tok_per_step": 1.003921568627451,
+   "mono_ns": [
+    20769369898234,
+    20773213730440
+   ],
+   "all_decoding_s": [
+    0.13475465774536133,
+    3.8437464237213135
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "tiered": 0,
+    "promotions": 1869,
+    "demotions": 1877,
+    "distinct_promoted": 1652,
+    "readmits": 983,
+    "routed": 177861,
+    "routed_res": 169607,
+    "dispatches": 10496,
+    "refused": 256,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -289251328.0,
+    "flex_capacity": -11247616.0,
+    "starved_pool": 0,
+    "quarantined": 3747,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 0,
+    "link_ar_bytes": 0,
+    "link_h2d_bytes": 5597591040,
+    "link_d2h_bytes": 5163107328,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 24607567872,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -53.0708281993866,
+    "decode_tokens_per_second": 13.960826873779297,
+    "decode_step_seconds_best": -0.0008841720000000008,
+    "decode_step_seconds_recent": -0.00036615000000000085,
+    "engine_steps_total": 256.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 255.0,
+    "engine_steps_ahead_total": 255.0,
+    "decode_rows_unspeculated_total": 255.0,
+    "engine_step_seconds_total": 3.8390129099999997,
+    "engine_step_seconds_decode_total": 3.705384471,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.953592974288911,
+   "routed_per_step": 697.4941176470588,
+   "miss_units_per_step": 32.36862745098039
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1061,
+     "sha256": "808b529e7d4b6a0fd81e9d5cd264c0cce351d020b73029ca6a71dc54359e6569",
+     "text": "Below is a complete Python module implementing an LRU cache with:\n\n- `get` / `put`\n- per-entry TTL expiry\n- thread safety via `threading.RLock`\n- type hints and docstrings\n- pytest tests covering eviction order, expiry, and concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\n\"\"\"\nThread-safe LRU cache with per-entry TTL expiration.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe least-recently-used (LRU) cache with optional per-entry TTL.\n\n    Features:\n        - O(1) average-time get and put operations.\n        - Entries expire individually based on their TTL.\n        - Expired entries are removed lazily on access and during capacity eviction.\n        - All public methods are protected by a re-entrant lock.\n\n    Args:\n        capacity: Maximum number of entries the cache can hold. Must be > 0.\n\n    Raises:\n        ValueError"
+    },
+    {
+     "gen": 256,
+     "chars": 1082,
+     "sha256": "39f712355a1e67256104874d531a03d5d44e7fe155b135ead46d56eb86b9e7a5",
+     "text": "Below is an O(n) rewrite that preserves the original function\u2019s exact output semantics, including:\n\n- ordered pairs `(nums[i], nums[j])`\n- requiring `i != j`, not merely different values\n- excluding duplicate ordered pairs from the output\n- preserving first-seen insertion order of pairs\n\n```python\nfrom typing import Iterable, List, Tuple\n\n\ndef pairs_fast(nums: List[int], target: int) -> List[Tuple[int, int]]:\n    out: List[Tuple[int, int]] = []\n    seen: set[Tuple[int, int]] = set()\n\n    # value -> list of indices where that value appears\n    positions: dict[int, List[int]] = {}\n\n    for i, x in enumerate(nums):\n        positions.setdefault(x, []).append(i)\n\n    for i, x in enumerate(nums):\n        y = target - x\n\n        if y not in positions:\n            continue\n\n        for j in positions[y]:\n            if i == j:\n                continue\n\n            pair = (x, y)\n\n            if pair not in seen:\n                seen.add(pair)\n                out.append(pair)\n\n    return out\n```\n\n## Why this is O(n)\n\nThe original function checks every ordered pair of indices:"
+    },
+    {
+     "gen": 109,
+     "chars": 300,
+     "sha256": "eb420f92a3fd32bdb74e4206a27b8b17cbf2f6b37884bdbb2a2dcea3c2ed33f6",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before being used.\n2. The loop goes up to `i <= n`, but valid indices are `0` to `n - 1`, so it reads out of bounds.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 233,
+     "sha256": "47cda450f0acc21a4a927f3acee7ac4f3d56b1752d5bbd77afd97326ddc8a505",
+     "text": "The provided code snippet is incomplete: `avx_attn.cpp` is cut off mid-function (`const int64_t i0 = qb * QB, i1 = (i0 + QB <`). Because of that, I can only review the code shown and cannot fully assess attention correctness, masking",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

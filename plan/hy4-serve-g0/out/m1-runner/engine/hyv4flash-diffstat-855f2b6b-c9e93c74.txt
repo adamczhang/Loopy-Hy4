@@ -1,0 +1,19 @@
+ arch/hyv4flash/hyv4flash.cpp       | 261 +++++++++++++++++++++++++++++++++++++++++++++++++++------------
+ arch/hyv4flash/hyv4flash_attn.h    | 269 ++++++++++++++++++++++++++++++++++++++++++++++++-----------------
+ arch/hyv4flash/hyv4flash_calib.h   |   4 +-
+ arch/hyv4flash/hyv4flash_common.h  |  83 ++++++++++++++++++--
+ arch/hyv4flash/hyv4flash_dfly.h    | 244 +++++++++++++++++++++++++++++++++++++++++++----------------
+ arch/hyv4flash/hyv4flash_engram.h  | 440 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------
+ arch/hyv4flash/hyv4flash_indexer.h | 322 +++++++++++++++++++++++++++++++++++++++++++++++-------------------------------
+ arch/hyv4flash/hyv4flash_moe.h     | 159 +++++++++++++++++++++++++++++----------
+ 8 files changed, 1322 insertions(+), 460 deletions(-)
+26b93cd7 cvec: port CAST v3 geometry-preserving steering, token gates, and rollback-exact control (from 2f7ff0b49)
+f4649b73 fix(dfly2): disable wide-group gate_had_quant_i8g in correction FFN (restores 2.63 depth-5 acceptance)
+39d979a1 perf(hyv4flash): Item 5 trunk cleanups (F12 hc_enter, F20 engram_ids_multi, F27 engram_gate_ihc_attn)
+aefbd078 perf(hyv4flash): Item 7 arch wiring (L8 mixed T>DT, F26 qsa_norm_work_pool_tail*) & dfly:605 warning fix
+80cff958 perf(hyv4flash): Item 3 full exl3i_actq (AQ v6) producer sharing across dense/attn/moe/indexer
+55bd3c6f perf(hyv4flash): Item 4 DFly2 drafter & 5-round chain fusions + arch tests
+2abffcbc perf(k50b): MB=4 tiled kv_expand_gate_quant and lift 64-row cap in hyv4flash_attn
+b468ea05 perf(dfly2): fuse correction gated_had_quant_i8g and D-03 ar_rmsnorm_had_quant_i8g in draft layers
+4dad28b7 arch: add EXL3-V3 dense/MLP/MoE support to arch/common and hyv4flash
+2da4cc4c fix(hy4flash): resolve all 67 audit findings, 12 NEW-* bugs, and 15 Tier 5 adversarial gaps (M1-M6)

@@ -1,0 +1,1 @@
+variant-every: Hy4 loop: layers 11-20, 2 passes, block, damping 0.5, route fresh, Engram every (2 notes)

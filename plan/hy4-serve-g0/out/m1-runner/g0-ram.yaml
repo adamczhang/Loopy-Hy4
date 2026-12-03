@@ -1,0 +1,23 @@
+server:
+  host: 127.0.0.1
+  port: 18381
+  kernels: "libr4d_hy4flash,libavx,exl3i"
+models:
+  hy4-u3:
+    model: /run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-iqr-v4/hy4-flash-iqr-v4-u3.rad
+    pin: true
+    tp: 2
+    p2p: on
+    tp-wire: wht6
+    placement: expert_tiered
+    host-pool-mib: 22500
+    max-model-len: 8192
+    max-num-seqs: 8
+    max-num-batched-tokens: 2048
+    prefill-span: 2
+    num-speculative-tokens: 0
+    ngram-placement: ram
+    embedding-placement: ram
+    kv-cache-dtype: bf16
+    mm-max-patches: 0
+    override-chat-template: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/.worktrees/m1/.cache/g0/pkg/radiance-exl3-oot-exl3-2.4.1-r3.1-linux-x86_64-gfx1201/examples/hy4-chat-template.jinja

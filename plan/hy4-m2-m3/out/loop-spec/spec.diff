@@ -1,0 +1,573 @@
+diff --git a/plugins/hyv4flash_exl3/CMakeLists.txt b/plugins/hyv4flash_exl3/CMakeLists.txt
+index c8db248..eee72c0 100644
+--- a/plugins/hyv4flash_exl3/CMakeLists.txt
++++ b/plugins/hyv4flash_exl3/CMakeLists.txt
+@@ -76,6 +76,28 @@ if(EXL3_BUILD_TESTS)
+     message(WARNING "hy4-loop: no ${HY4_LOOP_STOCK_REF} sources; the loop-off stock comparison is skipped")
+   endif()
+ 
++  # hy4-loop: speculation with the loop on (verify addressing, loop scratch, DFly2, fallbacks).
++  add_executable(hy4_loop_spec_test ${HY4_LOOP_TESTS}/loop_spec_test.cpp)
++  target_compile_definitions(hy4_loop_spec_test PRIVATE
++    HY4_GRAPH_SOURCE="${CMAKE_CURRENT_SOURCE_DIR}/hyv4flash.cpp")
++  target_include_directories(hy4_loop_spec_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${HY4_LOOP_TESTS})
++  target_link_libraries(hy4_loop_spec_test PRIVATE exl3_arch_common exl3_test_headers)
++  add_test(NAME hy4_loop_spec_test COMMAND hy4_loop_spec_test)
++  set_tests_properties(hy4_loop_spec_test PROPERTIES LABELS "host;unit")
++  if(EXISTS ${_stock}/plugins/hyv4flash_exl3/hyv4flash.cpp)
++    add_executable(hy4_loop_spec_stock ${HY4_LOOP_TESTS}/loop_spec_test.cpp)
++    target_compile_definitions(hy4_loop_spec_stock PRIVATE HY4_GRAPH_STOCK=1
++      HY4_GRAPH_SOURCE="${_stock}/plugins/hyv4flash_exl3/hyv4flash.cpp")
++    target_include_directories(hy4_loop_spec_stock BEFORE PRIVATE
++      ${_stock}/plugins/hyv4flash_exl3 ${_stock}/common/exl3_arch ${HY4_LOOP_TESTS})
++    target_link_libraries(hy4_loop_spec_stock PRIVATE exl3_import_headers exl3_test_headers)
++    add_test(NAME hy4_loop_spec_off_matches_stock
++      COMMAND sh -c "\"$1\" > stock.spec && \"$2\" --fingerprint > off.spec && diff -u stock.spec off.spec"
++              sh $<TARGET_FILE:hy4_loop_spec_stock> $<TARGET_FILE:hy4_loop_spec_test>
++      WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
++    set_tests_properties(hy4_loop_spec_off_matches_stock PROPERTIES LABELS "host;unit")
++  endif()
++
+   find_package(Python3 COMPONENTS Interpreter REQUIRED)
+   add_test(NAME hy4_loop_math COMMAND ${Python3_EXECUTABLE} -B ${HY4_LOOP_TESTS}/test_loop_math.py)
+   set_tests_properties(hy4_loop_math PROPERTIES LABELS "host;unit;fast")
+diff --git a/plugins/hyv4flash_exl3/hyv4flash.cpp b/plugins/hyv4flash_exl3/hyv4flash.cpp
+index b0f0875..64e25a0 100644
+--- a/plugins/hyv4flash_exl3/hyv4flash.cpp
++++ b/plugins/hyv4flash_exl3/hyv4flash.cpp
+@@ -1100,10 +1100,15 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+     Shape& s = m.s;
+     Geom& g = m.g;
+     RAD_ARCH_TRY(read_shape(s, meta));
+-    // hy4-loop: Validate every loop setting; the loop graph refuses speculation and KV streaming.
++    // hy4-loop: Validate every loop setting. The loop graph serves chain speculation (DFly2 with
++    // greedy proposals, or prompt lookup) and refuses KV streaming, i8 KV and coupled drafts.
+     if (const char* error = m.loop.read(s.n_layer, s.engram_layers)) return refuse(error);
+-    if (m.loop.graph_on() && (ctx->max_spec > 0 || ctx->kv_resident_blocks > 0))
+-        return refuse("the Hy4 loop graph requires speculation and KV streaming to be off");
++    if (m.loop.graph_on() && ctx->kv_resident_blocks > 0)
++        return refuse("the Hy4 loop graph requires KV streaming to be off");
++    if (m.loop.graph_on() && ctx->kv_dtype == RAD_I8)
++        return refuse("the Hy4 loop graph requires --kv-cache-dtype bf16");
++    if (m.loop.graph_on() && ctx->max_spec > 0 && ctx->draft_coupling)
++        return refuse("the Hy4 loop graph speculates with greedy proposals only (--draft-coupling off)");
+     s.kv_i8 = ctx->kv_dtype == RAD_I8;
+     if (s.kv_i8) {
+         bool has_sparse = false;
+@@ -1114,9 +1119,13 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+     }
+     RAD_ARCH_TRY(split_ranks(s, ctx->world_size ? ctx->world_size : 1, ctx->rank));
+     RAD_ARCH_TRY(geom_from(g, meta, ctx, "bf16", RAD_BF16));
+-    // hy4-loop: The drafter snapshots refer to the stock trunk's traversal.
+-    if (!m.loop.graph_on())
+-        m.df.configure(b, meta, s, ctx);   /* before the trunk: the snapshots follow its indexers */
++    m.df.configure(b, meta, s, ctx);   /* before the trunk: the snapshots follow its indexers */
++    // hy4-loop: DFly2 reads its target layers' latent rows and selections once a step. A target
++    // inside the core would be revisited by every pass, so the drafter is declined (prompt lookup).
++    for (const std::vector<int>* targets : { &m.df.kv, &m.df.idx })
++        for (int l : *targets)
++            if (m.df.want && m.loop.contains(l))
++                m.df.refuse("a DFly2 target layer lies inside the Hy4 loop core");
+     /* The producers write bf16 planes only: a bf16 trunk linear reads them, an int8 one quantises
+      * its input itself into the rank's code pair (Lin), declared at the first one. */
+     g.w_bf16 = true;
+@@ -1356,7 +1365,7 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+     /* A container carries what the model can serve, so the drafter and the tower are declared
+      * wherever the checkpoint has them and the caller left room (rad-convert's --max-spec 0
+      * leaves the drafter out). */
+-    const bool dfly = !m.loop.graph_on() && s.dfly_layers > 0 && ctx->max_spec > 0 && dfly_present;  // hy4-loop
++    const bool dfly = s.dfly_layers > 0 && ctx->max_spec > 0 && dfly_present;
+     if (dfly) RAD_ARCH_TRY(drafter(b, m, dfly_sentinel_mapped));
+     if (dfly && m.df.served)
+         RAD_ARCH_TRY(m.df.declare(b, nm, s, g, m.token, m.head, m.final_hidden, m.kv_sparse, m.iw));
+@@ -1785,7 +1794,7 @@ static int probe(const RadModelMeta* meta, RadArchProbe* out) {
+     *out = RadArchProbe{};
+     LoopConfig loop;  // hy4-loop
+     if (const char* error = loop.read(meta->n_layers, {})) return refuse(error);
+-    const int has_dfly = !loop.graph_on() && top(meta, "dfly_num_hidden_layers", 0) > 0 ? 1 : 0;
++    const int has_dfly = top(meta, "dfly_num_hidden_layers", 0) > 0 ? 1 : 0;
+     out->draft_depth = has_dfly ? 5 : 0;
+     out->draft_depth_fixed = has_dfly;
+     out->chain_pays = RAD_CHAIN_ALWAYS;
+diff --git a/plugins/hyv4flash_exl3/tests/loop_graph_test.cpp b/plugins/hyv4flash_exl3/tests/loop_graph_test.cpp
+index 614c8ed..969d25c 100644
+--- a/plugins/hyv4flash_exl3/tests/loop_graph_test.cpp
++++ b/plugins/hyv4flash_exl3/tests/loop_graph_test.cpp
+@@ -357,7 +357,9 @@ bool invalid_settings() {
+     for (const bool controls : {false, true}) {
+         loop_env({controls ? "1" : "2", "0", "1-2", nullptr, nullptr, nullptr, controls ? "1" : nullptr});
+         Declared spec(1, 0, 2, 0), resident(1, 0, 0, 16);
+-        ok = expect(spec.rc != RAD_OK, "loop graph refuses speculation", 1, 0) && ok;
++        // hy4-loop/spec: the loop serves speculation (this fixture has no DFly2: prompt lookup);
++        // loop_spec_test.cpp covers verify steps and DFly2.
++        ok = expect(spec.rc == RAD_OK, "loop graph serves speculation", 1, 0) && ok;
+         ok = expect(resident.rc != RAD_OK, "loop graph refuses KV streaming", 1, 0) && ok;
+         RadArchProbe probe{};
+         ok = expect(hyv4flash::probe(spec.kv.meta(), &probe) == RAD_OK && probe.kv_stream_ok == 0 &&
+--- /dev/null
++++ b/plugins/hyv4flash_exl3/tests/loop_spec_test.cpp
+@@ -0,0 +1,464 @@
++// hy4-loop: Speculation with the loop on, on the SDK recording fakes (TP1/2/4, every rank).
++//
++// The fixture is keptn's DFly2 unit model (hyv4flash_test.cpp): four layers, sliding 0 and 2,
++// sparse 1 and 3, Engram before 1 and 3, one DFly2 layer over trunk layer 3. The loop core is 1-2
++// (layer 3, the drafter's target, stays outside it, as layers 25-41 do for m350's core 11-20).
++//
++// What is checked (DESIGN.md in plan/hy4-m2-m3/out/loop-spec):
++//   fingerprint  loop off with DFly2 at depth 5: graph hash and the trace of a decode, a verify
++//                (6 rows a sequence), a mixed verify + prefill, and DFly2's context and query
++//                passes; `--fingerprint` prints it, and the same file built on the pristine
++//                release sources prints the same lines (hy4_loop_spec_off_matches_stock)
++//   addressing   on verify steps at T=2 and T=3, every virtual layer's cache operations equal its
++//                real layer's except for the layer id: the same slots, block tables, state slots,
++//                positions and accepted counts. A rejected row is then rewritten the way the real
++//                layer's is (the next step carries its position again), and nothing else holds it
++//   scratch      every loop buffer (`loop.*`: pass input, route cache, Engram replay) is written
++//                before it is read inside each step, so no rejected row reaches a later step
++//   drafter      DFly2 is served under the loop; its passes issue exactly the controls' ops (and
++//                the stock op sequence), touch no virtual layer, and the trunk takes the same
++//                selection snapshots at T=2 as with controls
++//   fallbacks    a DFly2 target inside the core declines the drafter (prompt lookup), as does
++//                RADIANCE_HY4_DFLY=0; the loop refuses KV streaming, i8 KV and coupled drafts
++#define RAD_ARCH_NO_EXPORTS 1
++#include "arch_fakes.h"
++
++extern "C" int rad_stream_create(RadStream* out, int) {
++    if (out) *out = nullptr;
++    return RAD_OK;
++}
++extern "C" void rad_stream_destroy(RadStream) {}
++extern "C" const char* rad_dev_last_error() { return ""; }
++
++#include HY4_GRAPH_SOURCE
++
++#include <cstdio>
++#include <map>
++#include <memory>
++#include <set>
++#include <string>
++#include <vector>
++
++namespace {
++
++using namespace rad_fake;
++
++struct Meta {
++    std::vector<std::string> keys, vals;
++    std::vector<const char*> kp, vp;
++    RadModelMeta m{};
++    void set(const std::string& k, const std::string& v) {
++        keys.push_back(k);
++        vals.push_back(v);
++    }
++    // keptn's hyv4flash_test fixture with Engram and DFly2; 8 experts so TP4 keeps two a rank.
++    Meta() {
++        m.arch_id = "hyv4flash";
++        m.name = "hy4-loop-spec";
++        m.quant = "";
++        m.n_layers = 4;
++        m.n_embd = 512;
++        m.n_head = m.n_head_kv = 8;
++        m.head_dim = 128;
++        m.n_ff = 512;
++        m.n_vocab = 256;
++        m.n_ctx_train = 4096;
++        m.n_expert = 8;
++        m.n_expert_used = 2;
++        m.rms_eps = 1e-6f;
++        m.rope_theta = 1e4f;
++        m.rope_scale = 1.0f;
++        const std::pair<const char*, const char*> pairs[] = {
++            {"hc_mult", "2"}, {"q_lora_rank", "512"}, {"kv_lora_rank", "512"},
++            {"num_attention_heads", "8"}, {"qk_nope_head_dim", "64"}, {"qk_rope_head_dim", "64"},
++            {"v_head_dim", "64"}, {"intermediate_size", "512"}, {"moe_intermediate_size", "512"},
++            {"routed_expert_hidden_size", "512"}, {"n_shared_experts", "1"},
++            {"num_experts_per_tok", "2"}, {"routed_scaling_factor", "1.0"}, {"swiglu_limit", "7.0"},
++            {"norm_topk_prob", "1"}, {"sliding_window", "16"}, {"index_n_heads", "4"},
++            {"index_head_dim", "128"}, {"compressed_indexer_compress_ratio", "4"},
++            {"compressed_indexer_group_topk", "2"}, {"use_mla", "1"}, {"gated_mla", "1"},
++            {"learnable_sink", "1"}, {"sandwich_norm", "1"}, {"enable_ihc", "1"}, {"use_dsa", "1"},
++            {"use_compressed_indexer", "1"}, {"attention_bias", "0"},
++            {"moe_router_use_sigmoid", "1"}, {"moe_router_enable_expert_bias", "1"},
++            {"layer_types", "sliding_attention deepseek_sparse_attention sliding_attention deepseek_sparse_attention"},
++            {"mlp_layer_types", "dense sparse sparse sparse"}, {"image_token_id", "2"},
++            {"video_token_id", "3"}, {"engram_layer_ids", "2 4"}, {"engram_max_ngram_size", "3"},
++            {"engram_n_head_per_ngram", "2"}, {"engram_n_embed_per_ngram", "32"},
++            {"engram_pad_id", "0"}, {"engram_lookup_table_size", "256"},
++            {"engram_fp8_embedding", "1"}, {"engram_layer_head_vocab_sizes.2", "16 16 16 16"},
++            {"engram_layer_head_vocab_sizes.4", "16 16 16 16"}, {"dfly_num_hidden_layers", "1"},
++            {"dfly_mask_token_id", "1"}, {"dfly_context_local_window", "0"},
++            {"dfly_target_index_topk", "8"}, {"dfly_target_kv_layers", "3"},
++            {"dfly_target_index_layer", "3"},
++        };
++        for (const auto& [k, v] : pairs) set(k, v);
++        kp.resize(keys.size());
++        vp.resize(vals.size());
++        for (size_t i = 0; i < keys.size(); ++i) {
++            kp[i] = keys[i].c_str();
++            vp[i] = vals[i].c_str();
++        }
++        m.n_kv = (int)kp.size();
++        m.kv_key = kp.data();
++        m.kv_val = vp.data();
++    }
++};
++
++constexpr int kDepth = 5, kBlock = kDepth + 1;
++
++struct Opts {
++    int max_spec = kDepth;
++    int resident = 0;
++    bool i8 = false;
++    bool coupling = false;
++};
++
++struct Declared {
++    Meta meta;
++    RadBuilder b;
++    RadBuildCtx config{};
++    int rc = RAD_E_INVAL;
++    uint64_t hash = 0;
++    RadBuilder declared;
++    Declared(int world, int rank, Opts o = {}) {
++        b.kv_block = 4;
++        b.encs = {{"ffn_gate_up_exps.", rad_enc_plain(RAD_BF16)},
++                  {"ffn_down_exps.", rad_enc_plain(RAD_BF16)}};
++        config = spec_ctx(rank, world, o.max_spec);
++        config.kv_dtype = o.i8 ? RAD_I8 : RAD_BF16;
++        config.kv_resident_blocks = o.resident;
++        config.draft_coupling = o.coupling ? 1 : 0;
++        rc = hyv4flash::declare(&b, &meta.m, &config);
++        hash = graph_hash(b);
++        declared = b;
++    }
++};
++
++// One engine step's trunk and draft passes, each group run and hashed on its own.
++struct Steps {
++    std::unique_ptr<Kit> decode, verify, mixed, context, query;
++    std::vector<int32_t> anchors{kBlock - 1, 2 * kBlock - 1};
++    std::vector<std::unique_ptr<RadCtx>> trunk, draft;  // decode, verify, mixed | context, query
++    uint64_t trunk_hash = 0, draft_hash = 0;
++    bool ok = false;
++};
++
++Steps run_steps(Declared& d, int world, int rank, bool drafter) {
++    Steps s;
++    if (d.rc != RAD_OK) return s;  // never step a refused program
++    s.decode = kit(d.b, {1, 1}, {});
++    s.verify = kit(d.b, {kBlock, kBlock}, {});
++    s.mixed = kit(d.b, {kBlock}, {16}, 0);
++    for (Kit* k : {s.decode.get(), s.verify.get(), s.mixed.get()}) k->b.positions_h = k->pos.data();
++    const std::vector<const Kit*> trunk = {s.decode.get(), s.verify.get(), s.mixed.get()};
++    s.trunk = run_passes(d.b, hyv4flash::step, trunk, rank, world);
++    s.ok = steps_ok(s.trunk);
++    for (const auto& c : s.trunk) s.ok = report_lint(lint_step(d.b, {c.get()})) == 0 && s.ok;
++    s.trunk_hash = issue_hash(d.b, s.trunk, trunk);
++    if (!drafter) return s;
++    s.context = context_pass(d.b, *s.verify);
++    s.query = query_pass(d.b, 2, kBlock, kDepth);
++    s.query->b.anchor_rows = s.anchors.data();
++    const std::vector<const Kit*> draft = {s.context.get(), s.query.get()};
++    s.draft = run_passes(d.b, hyv4flash::step, draft, rank, world);
++    s.ok = steps_ok(s.draft) && s.ok;
++    s.draft_hash = issue_hash(d.b, s.draft, draft);
++    return s;
++}
++
++const char* const loop_keys[] = {"RADIANCE_LOOP_PASSES", "RADIANCE_LOOP_DAMP", "RADIANCE_LOOP_CORE",
++                                 "RADIANCE_LOOP_MODE", "RADIANCE_LOOP_ROUTE",
++                                 "RADIANCE_LOOP_ENGRAM", "RADIANCE_LOOP_GRAPH"};
++
++void loop_env(std::initializer_list<const char*> values) {
++    size_t i = 0;
++    for (const char* value : values) {
++        if (value) setenv(loop_keys[i], value, 1);
++        else unsetenv(loop_keys[i]);
++        ++i;
++    }
++    for (; i < std::size(loop_keys); ++i) unsetenv(loop_keys[i]);
++}
++
++bool expect(bool condition, const char* what, int world, int rank) {
++    if (!condition) std::fprintf(stderr, "spec check failed: %s (TP%d rank %d)\n", what, world, rank);
++    return condition;
++}
++
++// Loop off, DFly2 at depth 5: the line both builds print (the stock build has no loop code).
++bool fingerprint(int world, int rank) {
++    loop_env({});
++    Declared d(world, rank);
++    Steps s = run_steps(d, world, rank, true);
++    const bool ok = expect(d.rc == RAD_OK && s.ok && d.b.drafter.kind == RAD_DRAFT_BLOCK &&
++                               d.b.drafter.depth == kDepth && d.b.drafter.block == kBlock,
++                           "loop-off DFly2 declare and passes", world, rank);
++    std::printf("TP%d rank %d spec graph=%016llx trunk=%016llx draft=%016llx\n", world, rank,
++                (unsigned long long)d.hash, (unsigned long long)s.trunk_hash,
++                (unsigned long long)s.draft_hash);
++    return ok;
++}
++
++#ifndef HY4_GRAPH_STOCK
++std::vector<std::string> op_names(const RadBuilder& b, const RadCtx& c) {
++    std::vector<std::string> out;
++    for (const auto& issue : c.issues) {
++        const auto* op = b.op_of(issue.op);
++        out.push_back(op ? op->op : "?");
++    }
++    return out;
++}
++
++// Each KV-touching issue as everything but its layer id, by layer, in issue order.
++std::map<int, std::vector<std::string>> kv_signatures(const RadBuilder& b, const RadCtx& c) {
++    std::map<int, std::vector<std::string>> out;
++    for (const auto& issue : c.issues) {
++        int layer = -1;
++        bool conv = false;  // the Engram history: one bound layer, advanced on pass 0 only
++        std::string sig = b.op_of(issue.op) ? b.op_of(issue.op)->op : "?";
++        char part[160];
++        for (const RadOperand& o : issue.opd) {
++            if (o.kind == RAD_OPK_KV) {
++                conv = conv || b.kv_groups[o.handle - 1].d.kind == RAD_KV_CONV;
++                if (layer >= 0 && layer != (int)o.offset) layer = -2;  // two layers in one issue
++                if (layer != -2) layer = (int)o.offset;
++                std::snprintf(part, sizeof part, "|kv g%u", o.handle);
++            } else {
++                std::snprintf(part, sizeof part, "|%u h%u %p o%lld r%lld c%lld", (unsigned)o.kind,
++                              o.handle, o.raw, (long long)o.offset, (long long)o.rows,
++                              (long long)o.cols);
++            }
++            sig += part;
++        }
++        if (layer != -1 && !conv) out[layer].push_back(sig + " n" + std::to_string(issue.n));
++    }
++    return out;
++}
++
++// Virtual layer (pass p, layer l) addresses its caches exactly as layer l does.
++bool same_addressing(const RadBuilder& b, const RadCtx& c, const hyv4flash::LoopConfig& cfg,
++                     int world, int rank) {
++    const auto sig = kv_signatures(b, c);
++    bool ok = expect(!sig.count(-2), "an issue touching two layers' caches", world, rank);
++    for (int p = 1; p < cfg.passes; ++p)
++        for (int l = cfg.start; l < cfg.end; ++l) {
++            const int id = cfg.virtual_layer(p, l);
++            const auto real = sig.find(l), virt = sig.find(id);
++            ok = expect(real != sig.end() && virt != sig.end() && real->second == virt->second,
++                        "virtual layer addressed as its real layer", world, rank) && ok;
++        }
++    return ok;
++}
++
++// Every loop buffer is written before it is read inside the step.
++bool scratch_written_first(const RadBuilder& b, const RadCtx& c, int world, int rank) {
++    std::set<rad_buf> loop_bufs, seen;
++    for (size_t i = 0; i < b.bufs.size(); ++i)
++        if (b.bufs[i].name.find("loop.") != std::string::npos) loop_bufs.insert((rad_buf)(i + 1));
++    bool ok = true;
++    for (const auto& issue : c.issues) {
++        const RecOp* op = b.op_of(issue.op);
++        for (const RadOperand& o : issue.opd) {
++            if (o.kind != RAD_OPK_BUF || !loop_bufs.count(o.handle) || seen.count(o.handle)) continue;
++            seen.insert(o.handle);
++            const bool writes = op && std::find(op->writes.begin(), op->writes.end(), o.handle) != op->writes.end();
++            const bool reads = op && std::find(op->reads.begin(), op->reads.end(), o.handle) != op->reads.end();
++            if (!(writes && !reads))
++                std::fprintf(stderr, "  first use of '%s' by '%s' is not a pure write\n",
++                             b.bufs[o.handle - 1].name.c_str(), op ? op->op.c_str() : "?");
++            ok = expect(writes && !reads, "loop scratch written before read", world, rank) && ok;
++        }
++    }
++    return ok;
++}
++
++bool no_virtual_kv(const RadCtx& c) {
++    for (const auto& issue : c.issues)
++        for (const RadOperand& o : issue.opd)
++            if (o.kind == RAD_OPK_KV && o.offset >= hyv4flash::LoopConfig::virtual_base) return false;
++    return true;
++}
++
++size_t issued(const RadCtx& c, rad_op op) {
++    size_t n = 0;
++    for (const auto& issue : c.issues) n += op && issue.op == op;
++    return n;
++}
++
++struct Snapshot {
++    size_t sel = 0, nsel = 0, zero = 0;
++};
++Snapshot snapshots(const hyv4flash::Model& m, const RadCtx& c) {
++    return {issued(c, m.df.op_sel), issued(c, m.df.op_nsel), issued(c, m.df.op_zero)};
++}
++
++bool loop_with_drafter(int world, int rank) {
++    bool ok = true;
++    loop_env({});
++    Declared stock(world, rank);
++    Steps st = run_steps(stock, world, rank, true);
++    loop_env({"1", "0", "1-2", "block", "fresh", "anchor", "1"});
++    Declared controls(world, rank);
++    Steps ct = run_steps(controls, world, rank, true);
++    std::vector<Snapshot> ct_snaps;
++    {
++        const auto& m = *hyv4flash::models[rad_build_slot(&controls.config)];
++        for (const auto& c : ct.trunk) ct_snaps.push_back(snapshots(m, *c));
++    }
++    ok = expect(stock.rc == RAD_OK && controls.rc == RAD_OK && st.ok && ct.ok,
++                "stock / controls with DFly2 declare and step", world, rank) && ok;
++    ok = expect(controls.b.drafter.kind == RAD_DRAFT_BLOCK && controls.b.drafter.depth == kDepth,
++                "controls serve DFly2", world, rank) && ok;
++    if (!ok) return false;
++    // DFly2's passes issue the stock op sequence under the controls (handles differ: the
++    // controls change the trunk's declarations).
++    for (size_t i = 0; i < st.draft.size(); ++i)
++        ok = expect(op_names(stock.b, *st.draft[i]) == op_names(controls.b, *ct.draft[i]),
++                    "controls draft passes issue the stock ops", world, rank) && ok;
++    ok = expect(st.draft[0]->issues.empty() && ct.draft[0]->issues.empty(),
++                "the context pass issues nothing", world, rank) && ok;
++
++    struct Case { const char* passes; const char* damp; const char* route; const char* engram; const char* mode; };
++    const Case cases[] = {
++        {"2", "0", "fresh", "anchor", "block"},  {"2", "0.5", "fresh", "anchor", "block"},
++        {"3", "0.5", "reuse", "every", "block"}, {"2", "0.5", "fresh", "pass0", "layer"},
++    };
++    for (const Case& k : cases) {
++        loop_env({k.passes, k.damp, "1-2", k.mode, k.route, k.engram});
++        Declared loop(world, rank);
++        Steps lt = run_steps(loop, world, rank, true);
++        const auto& m = *hyv4flash::models[rad_build_slot(&loop.config)];
++        bool c_ok = expect(loop.rc == RAD_OK && lt.ok, "loop with DFly2 declares and steps", world, rank);
++        if (!c_ok) { ok = false; continue; }
++        c_ok = expect(loop.b.drafter.kind == RAD_DRAFT_BLOCK && loop.b.drafter.depth == kDepth &&
++                          loop.b.drafter.block == kBlock && m.df.served,
++                      "the loop serves DFly2", world, rank) && c_ok;
++        c_ok = expect(loop.b.bufs[m.final_hidden - 1].d.kind == RAD_BUF_PERSIST,
++                      "final_hidden persists for the drafter", world, rank) && c_ok;
++        RadArchProbe probe{};
++        c_ok = expect(hyv4flash::probe(&loop.meta.m, &probe) == RAD_OK && probe.draft_depth == kDepth &&
++                          probe.draft_depth_fixed == 1 && probe.kv_stream_ok == 0,
++                      "loop probe offers DFly2 depth 5", world, rank) && c_ok;
++        // The drafter's passes: the controls' ops on the controls' handles (declare_loop comes
++        // after the drafter), no virtual layer, only DFly2's target layer.
++        // A replayed route or Engram declares its state inside the trunk, ahead of the drafter, so
++        // only the plain cases keep the controls' handles; the others keep the op sequence.
++        if (std::string_view(k.route) == "fresh" && std::string_view(k.engram) != "every")
++            c_ok = expect(lt.draft_hash == ct.draft_hash, "draft passes equal the controls'", world, rank) && c_ok;
++        for (size_t i = 0; i < lt.draft.size(); ++i)
++            c_ok = expect(op_names(loop.b, *lt.draft[i]) == op_names(controls.b, *ct.draft[i]),
++                          "draft passes issue the controls' ops", world, rank) && c_ok;
++        for (const auto& c : lt.draft) {
++            c_ok = expect(no_virtual_kv(*c), "draft pass touches no virtual layer", world, rank) && c_ok;
++            for (const auto& issue : c->issues)
++                for (const RadOperand& o : issue.opd)
++                    if (o.kind == RAD_OPK_KV)
++                        c_ok = expect(o.offset == 3, "draft pass touches only layer 3", world, rank) && c_ok;
++        }
++        for (size_t i = 0; i < lt.trunk.size(); ++i) {
++            const RadCtx& c = *lt.trunk[i];
++            c_ok = same_addressing(loop.b, c, m.loop, world, rank) && c_ok;
++            c_ok = scratch_written_first(loop.b, c, world, rank) && c_ok;
++            const Snapshot a = snapshots(m, c), e = ct_snaps[i];
++            c_ok = expect(a.sel == e.sel && a.nsel == e.nsel && a.zero == e.zero,
++                          "one selection snapshot a step, as with controls", world, rank) && c_ok;
++        }
++        // The verify step really has spec rows and selects (positions past the dense limit).
++        c_ok = expect(lt.verify->b.n_spec == kDepth && lt.verify->b.n_tok == 2 * kBlock,
++                      "verify kit shape", world, rank) && c_ok;
++        if (!c_ok)
++            std::fprintf(stderr, "  case T=%s damp %s route %s Engram %s mode %s\n", k.passes, k.damp,
++                         k.route, k.engram, k.mode);
++        ok = c_ok && ok;
++    }
++
++    // T=2 lambda=0 with DFly2 is the controls graph plus the repeat state (handles shared).
++    loop_env({"2", "0", "1-2", "block", "fresh", "anchor"});
++    Declared zero(world, rank);
++    RadBuilder trimmed = zero.declared;
++    trimmed.ops.resize(controls.declared.ops.size());
++    trimmed.bufs.resize(controls.declared.bufs.size());
++    std::erase_if(trimmed.binds, [](const auto& e) { return e.first >= hyv4flash::LoopConfig::virtual_base; });
++    ok = expect(zero.rc == RAD_OK && graph_hash(trimmed) == controls.hash,
++                "T=2 lambda=0 with DFly2 is the controls graph plus the repeat state", world, rank) && ok;
++    return ok;
++}
++
++bool fallbacks(int world, int rank) {
++    bool ok = true;
++    // A DFly2 target inside the core: declined, prompt lookup; the verify still runs.
++    loop_env({"2", "0.5", "2-3", "block", "fresh", "pass0"});
++    {
++        Declared d(world, rank);
++        const auto& m = *hyv4flash::models[rad_build_slot(&d.config)];
++        Steps s = run_steps(d, world, rank, false);
++        ok = expect(d.rc == RAD_OK && s.ok && !m.df.served &&
++                        m.df.why.find("loop core") != std::string::npos &&
++                        d.b.drafter.kind != RAD_DRAFT_BLOCK,
++                    "a target in the core declines DFly2", world, rank) && ok;
++        if (s.trunk.size() == 3) {
++            ok = same_addressing(d.b, *s.trunk[1], m.loop, world, rank) && ok;
++            ok = scratch_written_first(d.b, *s.trunk[1], world, rank) && ok;
++        }
++    }
++    // RADIANCE_HY4_DFLY=0: prompt lookup alone with the loop.
++    loop_env({"2", "0.5", "1-2"});
++    setenv("RADIANCE_HY4_DFLY", "0", 1);
++    {
++        Declared d(world, rank);
++        const auto& m = *hyv4flash::models[rad_build_slot(&d.config)];
++        Steps s = run_steps(d, world, rank, false);
++        ok = expect(d.rc == RAD_OK && s.ok && !m.df.served, "prompt lookup with the loop", world, rank) && ok;
++        if (s.trunk.size() == 3) ok = same_addressing(d.b, *s.trunk[1], m.loop, world, rank) && ok;
++    }
++    unsetenv("RADIANCE_HY4_DFLY");
++    // Refused in both graph modes: KV streaming, i8 KV, coupled drafts. Loop off keeps them.
++    for (const bool controls : {false, true}) {
++        loop_env({controls ? "1" : "2", "0", "1-2", nullptr, nullptr, nullptr, controls ? "1" : nullptr});
++        Opts resident, i8, coupled;
++        resident.resident = 16;
++        i8.i8 = true;
++        coupled.coupling = true;
++        ok = expect(Declared(world, rank, resident).rc != RAD_OK, "loop refuses KV streaming", world, rank) && ok;
++        ok = expect(Declared(world, rank, i8).rc != RAD_OK, "loop refuses i8 KV", world, rank) && ok;
++        ok = expect(Declared(world, rank, coupled).rc != RAD_OK, "loop refuses coupled drafts", world, rank) && ok;
++        Opts plain_i8 = i8;
++        plain_i8.max_spec = 0;
++        ok = expect(Declared(world, rank, plain_i8).rc != RAD_OK, "loop refuses i8 KV without speculation", world, rank) && ok;
++    }
++    loop_env({});
++    Opts i8, coupled;
++    i8.i8 = true;
++    coupled.coupling = true;
++    ok = expect(Declared(world, rank, i8).rc == RAD_OK, "loop off serves i8 KV", world, rank) && ok;
++    ok = expect(Declared(world, rank, coupled).rc == RAD_OK, "loop off declares with coupling", world, rank) && ok;
++    // PASSES=1 alone (no graph) is the loop-off program with DFly2.
++    Declared off(world, rank);
++    Steps so = run_steps(off, world, rank, true);
++    loop_env({"1"});
++    Declared one(world, rank);
++    Steps s1 = run_steps(one, world, rank, true);
++    ok = expect(off.hash == one.hash && so.trunk_hash == s1.trunk_hash && so.draft_hash == s1.draft_hash,
++                "PASSES=1 with DFly2 is loop off", world, rank) && ok;
++    loop_env({});
++    return ok;
++}
++#endif
++
++} // namespace
++
++int main(int argc, char**) {
++    bool ok = true;
++    for (int world : {1, 2, 4})
++        for (int rank = 0; rank < world; ++rank) {
++            ok = fingerprint(world, rank) && ok;
++#ifndef HY4_GRAPH_STOCK
++            if (argc == 1) {
++                ok = loop_with_drafter(world, rank) && ok;
++                ok = fallbacks(world, rank) && ok;
++            }
++#endif
++        }
++    if (argc == 1) std::fprintf(stderr, ok ? "loop spec: all checks passed\n" : "loop spec: FAILED\n");
++    return ok ? 0 : 1;
++}

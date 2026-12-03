@@ -1,0 +1,9 @@
+engine /run/media/adam-zhang/LAB/Projects/Radiance/build/bin/radiance (stock v2.4.1)
+keptn 8452620 hy4-loop: loop port onto exl3-2.4.1-r3.2 (path A + fork-port fixes)
+home /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home
+1c05052a14294a811913c3f7ca0303e6396d4b09606b19f9a585b2631e999d8f  /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home/architectures/hyv4flash.so
+9fb1e0c7a63a2b486900db5caf3b7ac019b2e690238f30fcbff053437617d995  /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep/scripts/../radiance-m350.yaml
+model /run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad c4761bd3df5769e4d0427e643ca96fd1747c82b157da84f7c5da8632d5ccc913
+teacher radiance-2.4.1+keptn-r3.2-8452620/m350/c4761bd3df5769e4d0427e643ca96fd1747c82b157da84f7c5da8632d5ccc913/tp2/t1/f32/exl3i
+env HIP_VISIBLE_DEVICES=0,2 RADIANCE_HY4_ENGRAM_EPS=f32 OMP_NUM_THREADS=4 ROCM_PATH=/opt/rocm/core-10.2 (no RADIANCE_LOOP_*)
+temps Lexar SSD NM790 4TB 44°C; CT4000T710SSD8 51°C; CT4000T500SSD3 48°C; 

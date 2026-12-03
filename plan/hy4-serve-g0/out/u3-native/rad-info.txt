@@ -1,0 +1,1630 @@
+/run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-iqr-v4/hy4-flash-iqr-v4-u3.rad
+  format        RAD2, 128.61 GiB, little-endian
+  architecture  hyv4flash
+  model         hyv4flash
+  source quant  (none)
+  recipe        25 line(s) -- --recipe prints it
+  created by    rad-convert Nov 21 2026 from hy4-flash/release-view; extended in place by rad-convert Nov 21 2026 from hy4-flash/release-view; extended in place by rad-convert Nov 21 2026 from hy4-flash/release-view; extended in place by rad-convert Nov 21 2026 from hy4-flash/release-view
+
+  section          offset        bytes    count
+  strings      138079596544     2.66 MiB        -
+  metadata     138082382120     8.60 KiB      367
+  directory    138082390928     5.66 MiB    43657
+  planes       138088328280     2.93 MiB   191803
+  encodings    138091397128     6.66 KiB       12
+  vocab        138091403944     1.95 MiB        -
+  profile      138093449672          0 B        0
+  data           6291456   128.59 GiB    43657
+
+metadata (367)
+  n_layers                                      42
+  n_embd                                        3072
+  n_head                                        32
+  n_head_kv                                     32
+  head_dim                                      64
+  n_ff                                          13824
+  n_vocab                                       120832
+  n_ctx_train                                   1048576
+  n_expert                                      512
+  n_expert_used                                 16
+  n_expert_shared                               1
+  rms_eps                                       1e-05
+  rope_theta                                    10000
+  architectures                                 HYV4FlashForConditionalGeneration
+  dtype                                         bfloat16
+  image_end_token_id                            120119
+  image_newline_token_id                        120121
+  image_start_token_id                          120118
+  image_token_id                                120120
+  model_type                                    hy_v4_flash
+  processor_class                               HYV4FlashProcessor
+  spatial_merge_size                            2
+  text_config.architectures                     HYV4FlashForCausalLM
+  text_config.attention_bias                    0
+  text_config.attention_dropout                 0
+  text_config.bitwise_backward_align            1
+  text_config.bos_token_id                      120000
+  text_config.compressed_indexer_candidate_topk  2048
+  text_config.compressed_indexer_compress_ratio  4
+  text_config.compressed_indexer_group_topk     512
+  text_config.compressed_indexer_head_dim       128
+  text_config.compressed_indexer_key_pooling    gated
+  text_config.compressed_indexer_num_attention_heads  16
+  text_config.compressed_indexer_reuse_fine_indexer  0
+  text_config.compressed_indexer_skip_fine_select  1
+  text_config.compressed_indexer_stage2_query_block_size  8192
+  text_config.compressed_indexer_teacher_pooling_type  max
+  text_config.compressed_indexer_triton_pooling_min_groups  1
+  text_config.compressed_indexer_use_triton_pooling  1
+  text_config.dsa_skip_attn_post_norm           0
+  text_config.enable_ihc                        1
+  text_config.enable_lm_head_fp32               1
+  text_config.engram_embed_random_seed          1234
+  text_config.engram_fp8_embedding              1
+  text_config.engram_isolate_fffd_namespace     0
+  text_config.engram_layer_head_vocab_sizes.12  10312277 10312283 10312301 10312343 10312373 10312397 10312409 10312453 10312457 10312483 10312507 10312513 10312531 103...
+  text_config.engram_layer_head_vocab_sizes.2   10312007 10312021 10312039 10312069 10312091 10312121 10312123 10312147 10312177 10312187 10312207 10312213 10312229 103...
+  text_config.engram_layer_head_vocab_sizes.22  10312613 10312619 10312633 10312657 10312681 10312699 10312723 10312747 10312759 10312789 10312811 10312823 10312867 103...
+  text_config.engram_layer_head_vocab_sizes.32  10312909 10312919 10312927 10312957 10312979 10313011 10313021 10313057 10313063 10313117 10313123 10313129 10313161 103...
+  text_config.engram_layer_ids                  2 12 22 32
+  text_config.engram_max_ngram_size             3
+  text_config.engram_n_embed_per_ngram          768
+  text_config.engram_n_head_per_ngram           8
+  text_config.engram_pad_id                     120002
+  text_config.engram_seed                       0
+  text_config.engram_vocab_size                 10312000 10312000
+  text_config.eos_token_id                      120025
+  text_config.fast_op_fp32_linear_gemm          1
+  text_config.first_k_dense_replace             1
+  text_config.full_nope                         0
+  text_config.gate_groups                       1
+  text_config.gate_lora_op                      none
+  text_config.gated_mla                         1
+  text_config.gating_type                       elementwise
+  text_config.hc_eps                            9.9999999999999995e-07
+  text_config.hc_magnitude                      2
+  text_config.hc_mult                           4
+  text_config.head_dim                          64
+  text_config.hidden_act                        silu
+  text_config.hidden_size                       3072
+  text_config.ihc_kernel_backend                naive
+  text_config.index_head_dim                    128
+  text_config.index_n_heads                     16
+  text_config.index_topk                        2048
+  text_config.indexer_types                     full full full full full full full full full full full full full full full full full full full full full full full full ...
+  text_config.initializer_range                 0.0060000000000000001
+  text_config.intermediate_size                 13824
+  text_config.kv_lora_rank                      512
+  text_config.layer_types                       deepseek_sparse_attention deepseek_sparse_attention sliding_attention sliding_attention sliding_attention deepseek_spars...
+  text_config.learnable_sink                    1
+  text_config.learnable_sink_init               0
+  text_config.max_position_embeddings           1048576
+  text_config.mlp_layer_types                   dense sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sp...
+  text_config.model_type                        hy_v4_flash
+  text_config.moe_aux_loss_coeff                0
+  text_config.moe_intermediate_size             1536
+  text_config.moe_router_enable_expert_bias     1
+  text_config.moe_router_use_sigmoid            1
+  text_config.n_group                           1
+  text_config.n_routed_experts                  512
+  text_config.n_shared_experts                  1
+  text_config.norm_topk_prob                    1
+  text_config.num_attention_heads               32
+  text_config.num_experts_per_tok               16
+  text_config.num_hidden_layers                 42
+  text_config.num_key_value_heads               32
+  text_config.num_nextn_predict_layers          0
+  text_config.o_groups                          1
+  text_config.o_lora_op                         none
+  text_config.output_router_logits              0
+  text_config.pad_token_id                      120002
+  text_config.q_lora_rank                       1024
+  text_config.qk_head_dim                       256
+  text_config.qk_nope_head_dim                  192
+  text_config.qk_norm                           1
+  text_config.qk_rope_head_dim                  64
+  text_config.return_bos_score                  1
+  text_config.return_max_logit                  1
+  text_config.rms_norm_eps                      1.0000000000000001e-05
+  text_config.rope_parameters.sliding_attention.mrope_interleaved  1
+  text_config.rope_parameters.sliding_attention.mrope_section  12 10 10
+  text_config.rope_parameters.sliding_attention.rope_theta  10000
+  text_config.rope_parameters.sliding_attention.rope_type  default
+  text_config.rope_parameters.deepseek_sparse_attention.mrope_interleaved  1
+  text_config.rope_parameters.deepseek_sparse_attention.mrope_section  12 10 10
+  text_config.rope_parameters.deepseek_sparse_attention.rope_theta  10000000
+  text_config.rope_parameters.deepseek_sparse_attention.rope_type  default
+  text_config.routed_expert_hidden_size         1536
+  text_config.routed_scaling_factor             3.9980000000000002
+  text_config.sandwich_norm                     1
+  text_config.sliding_window                    512
+  text_config.swa_num_attention_heads           64
+  text_config.swa_pattern                       0 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0
+  text_config.swa_qk_head_dim                   256
+  text_config.swa_qk_nope_head_dim              192
+  text_config.swa_qk_rope_head_dim              64
+  text_config.swa_v_head_dim                    256
+  text_config.swiglu_limit                      10
+  text_config.tie_word_embeddings               0
+  text_config.topk_group                        1
+  text_config.use_cache                         1
+  text_config.use_compressed_indexer            1
+  text_config.use_dsa                           1
+  text_config.use_grouped_mm                    0
+  text_config.use_mla                           1
+  text_config.v_head_dim                        256
+  text_config.vocab_size                        120832
+  text_config.window_size                       511 0
+  transformers_version                          5.23.0
+  video_end_token_id                            120123
+  video_start_token_id                          120122
+  video_token_id                                120124
+  vision_config.add_patchemb_bias               1
+  vision_config.anyres_vit_max_image_size       2048
+  vision_config.attention_backend               hf_align_sdpa
+  vision_config.attention_dropout               0
+  vision_config.bias_activation_fusion          1
+  vision_config.cat_extra_token                 0
+  vision_config.hidden_act                      gelu
+  vision_config.hidden_dropout                  0
+  vision_config.hidden_size                     1152
+  vision_config.img_max_token_num               4096
+  vision_config.intermediate_size               4304
+  vision_config.interpolate_mode                bilinear
+  vision_config.learnable_mlp_pooling_size      0
+  vision_config.max_image_size                  2048
+  vision_config.max_vit_seq_len                 16384
+  vision_config.min_image_size                  512
+  vision_config.model_type                      hy_v4_flash
+  vision_config.num_attention_heads             16
+  vision_config.num_channels                    3
+  vision_config.num_hidden_layers               27
+  vision_config.num_key_value_heads             16
+  vision_config.out_hidden_size                 3072
+  vision_config.packed_seq_alignment            128
+  vision_config.patch_size                      16
+  vision_config.perceive_post_norm              0
+  vision_config.perceive_pre_norm               1
+  vision_config.projector_type                  rmsnorm_mlp_adapter
+  vision_config.remove_prenorm                  1
+  vision_config.resize_resolution               2048
+  vision_config.rms_norm_eps                    1.0000000000000001e-05
+  vision_config.rope_2d_percent                 1
+  vision_config.rope_2d_theta                   10000
+  vision_config.spatial_merge_size              2
+  vision_config.spatial_patch_size              1
+  vision_config.temporal_patch_size             1
+  vision_config.text_hidden_size                3072
+  vision_config.video_max_image_size            768
+  vision_config.video_min_image_size            256
+  vision_config.video_spatial_compression       0
+  vision_config.video_temporal_compression      0
+  vision_config.vision_full_attention           0
+  vision_start_token_id                         120118
+  speculative_config.method                     dfly
+  speculative_config.model                      dfly
+  speculative_config.num_speculative_tokens     5
+  speculative_config.draft_sample_method        probabilistic
+  dfly_mtp_fusion                               slot0
+  dfly_target_index_topk                        2048
+  dfly_enable_hidden_correction                 1
+  dfly_num_hidden_layers                        5
+  dfly_mask_token_id                            120009
+  dfly_target_index_layer                       25 29 33 37 41
+  dfly_target_kv_layers                         25 29 33 37 41
+  attention_bias                                0
+  attention_dropout                             0
+  bitwise_backward_align                        1
+  bos_token_id                                  120000
+  compressed_indexer_candidate_topk             2048
+  compressed_indexer_compress_ratio             4
+  compressed_indexer_group_topk                 512
+  compressed_indexer_head_dim                   128
+  compressed_indexer_key_pooling                gated
+  compressed_indexer_num_attention_heads        16
+  compressed_indexer_reuse_fine_indexer         0
+  compressed_indexer_skip_fine_select           1
+  compressed_indexer_stage2_query_block_size    8192
+  compressed_indexer_teacher_pooling_type       max
+  compressed_indexer_triton_pooling_min_groups  1
+  compressed_indexer_use_triton_pooling         1
+  dsa_skip_attn_post_norm                       0
+  enable_ihc                                    1
+  enable_lm_head_fp32                           1
+  engram_embed_random_seed                      1234
+  engram_fp8_embedding                          1
+  engram_isolate_fffd_namespace                 0
+  engram_layer_head_vocab_sizes.12              10312277 10312283 10312301 10312343 10312373 10312397 10312409 10312453 10312457 10312483 10312507 10312513 10312531 103...
+  engram_layer_head_vocab_sizes.2               10312007 10312021 10312039 10312069 10312091 10312121 10312123 10312147 10312177 10312187 10312207 10312213 10312229 103...
+  engram_layer_head_vocab_sizes.22              10312613 10312619 10312633 10312657 10312681 10312699 10312723 10312747 10312759 10312789 10312811 10312823 10312867 103...
+  engram_layer_head_vocab_sizes.32              10312909 10312919 10312927 10312957 10312979 10313011 10313021 10313057 10313063 10313117 10313123 10313129 10313161 103...
+  engram_layer_ids                              2 12 22 32
+  engram_max_ngram_size                         3
+  engram_n_embed_per_ngram                      768
+  engram_n_head_per_ngram                       8
+  engram_pad_id                                 120002
+  engram_seed                                   0
+  engram_vocab_size                             10312000 10312000
+  eos_token_id                                  120025
+  fast_op_fp32_linear_gemm                      1
+  first_k_dense_replace                         1
+  full_nope                                     0
+  gate_groups                                   1
+  gate_lora_op                                  none
+  gated_mla                                     1
+  gating_type                                   elementwise
+  hc_eps                                        9.9999999999999995e-07
+  hc_magnitude                                  2
+  hc_mult                                       4
+  head_dim                                      64
+  hidden_act                                    silu
+  hidden_size                                   3072
+  ihc_kernel_backend                            naive
+  index_head_dim                                128
+  index_n_heads                                 16
+  index_topk                                    2048
+  indexer_types                                 full full full full full full full full full full full full full full full full full full full full full full full full ...
+  initializer_range                             0.0060000000000000001
+  intermediate_size                             13824
+  kv_lora_rank                                  512
+  layer_types                                   deepseek_sparse_attention deepseek_sparse_attention sliding_attention sliding_attention sliding_attention deepseek_spars...
+  learnable_sink                                1
+  learnable_sink_init                           0
+  max_position_embeddings                       1048576
+  mlp_layer_types                               dense sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sparse sp...
+  moe_aux_loss_coeff                            0
+  moe_intermediate_size                         1536
+  moe_router_enable_expert_bias                 1
+  moe_router_use_sigmoid                        1
+  n_group                                       1
+  n_routed_experts                              512
+  n_shared_experts                              1
+  norm_topk_prob                                1
+  num_attention_heads                           32
+  num_experts_per_tok                           16
+  num_hidden_layers                             42
+  num_key_value_heads                           32
+  num_nextn_predict_layers                      0
+  o_groups                                      1
+  o_lora_op                                     none
+  output_router_logits                          0
+  pad_token_id                                  120002
+  q_lora_rank                                   1024
+  qk_head_dim                                   256
+  qk_nope_head_dim                              192
+  qk_norm                                       1
+  qk_rope_head_dim                              64
+  return_bos_score                              1
+  return_max_logit                              1
+  rms_norm_eps                                  1.0000000000000001e-05
+  rope_parameters.sliding_attention.mrope_interleaved  1
+  rope_parameters.sliding_attention.mrope_section  12 10 10
+  rope_parameters.sliding_attention.rope_theta  10000
+  rope_parameters.sliding_attention.rope_type   default
+  rope_parameters.deepseek_sparse_attention.mrope_interleaved  1
+  rope_parameters.deepseek_sparse_attention.mrope_section  12 10 10
+  rope_parameters.deepseek_sparse_attention.rope_theta  10000000
+  rope_parameters.deepseek_sparse_attention.rope_type  default
+  routed_expert_hidden_size                     1536
+  routed_scaling_factor                         3.9980000000000002
+  sandwich_norm                                 1
+  sliding_window                                512
+  swa_num_attention_heads                       64
+  swa_pattern                                   0 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0 1 1 1 0
+  swa_qk_head_dim                               256
+  swa_qk_nope_head_dim                          192
+  swa_qk_rope_head_dim                          64
+  swa_v_head_dim                                256
+  swiglu_limit                                  10
+  tie_word_embeddings                           0
+  topk_group                                    1
+  use_cache                                     1
+  use_compressed_indexer                        1
+  use_dsa                                       1
+  use_grouped_mm                                0
+  use_mla                                       1
+  v_head_dim                                    256
+  vocab_size                                    120832
+  window_size                                   511 0
+  generation.bos_token_id                       120000
+  generation.do_sample                          1
+  generation.eos_token_id                       120025
+  generation.pad_token_id                       120002
+  generation.temperature                        0.90000000000000002
+  generation.top_k                              -1
+  generation.top_p                              1
+  generation.transformers_version               5.23.0
+  processor.image_processor.device              cpu
+  processor.image_processor.do_convert_rgb      1
+  processor.image_processor.do_normalize        1
+  processor.image_processor.do_rescale          1
+  processor.image_processor.do_resize           1
+  processor.image_processor.image_mean          0.5 0.5 0.5
+  processor.image_processor.image_processor_type  HYV4VLImageProcessor
+  processor.image_processor.image_std           0.5 0.5 0.5
+  processor.image_processor.max_frames          1024
+  processor.image_processor.max_pixels          4194304
+  processor.image_processor.merge_size          2
+  processor.image_processor.min_frames          2
+  processor.image_processor.min_pixels          4096
+  processor.image_processor.patch_size          16
+  processor.image_processor.resample            1
+  processor.image_processor.rescale_factor      0.0039215686274509803
+  processor.image_processor.size.longest_edge   4194304
+  processor.image_processor.size.shortest_edge  4096
+  processor.image_processor.spatial_patch_size  1
+  processor.image_processor.temporal_patch_size  1
+  processor.image_processor.timestamp_token_per_frame  6
+  processor.image_processor.timestamp_token_reserve  1000
+  processor.image_processor.video_max_image_size  1024
+  processor.processor_class                     HYV4FlashProcessor
+  processor.video_processor.do_convert_rgb      1
+  processor.video_processor.do_normalize        1
+  processor.video_processor.do_rescale          1
+  processor.video_processor.do_resize           1
+  processor.video_processor.do_sample_frames    0
+  processor.video_processor.fps                 2
+  processor.video_processor.image_mean          0.5 0.5 0.5
+  processor.video_processor.image_std           0.5 0.5 0.5
+  processor.video_processor.max_frames          2048
+  processor.video_processor.max_pixels          61440000
+  processor.video_processor.merge_size          2
+  processor.video_processor.min_frames          2
+  processor.video_processor.min_pixels          16384
+  processor.video_processor.patch_size          16
+  processor.video_processor.resample            1
+  processor.video_processor.rescale_factor      0.0039215686274509803
+  processor.video_processor.return_metadata     0
+  processor.video_processor.size.longest_edge   61440000
+  processor.video_processor.size.shortest_edge  16384
+  processor.video_processor.spatial_patch_size  1
+  processor.video_processor.temporal_patch_size  1
+  processor.video_processor.timestamp_token_per_frame  6
+  processor.video_processor.timestamp_token_reserve  1000
+  processor.video_processor.video_max_image_size  1024
+  processor.video_processor.video_processor_type  HYV4VLVideoProcessor
+  radiance.encoder                              vision
+
+weight directory (43657 entries, grouped by layer and movement unit)
+
+  model                 10 tensor(s)      61.28 GiB   unit: one tensor
+
+  layer 0               31 tensor(s)     161.62 MiB   unit: one tensor
+
+  layer 1               48 tensor(s)     135.98 MiB   unit: one tensor
+
+  layer 1              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 17607544832 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.1.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.1.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 2               26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 2              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 19331334144 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.2.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.2.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 3               26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 3              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 21055123456 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.3.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.3.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 4               26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 4              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 22778912768 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.4.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.4.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 5               35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 5              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 24446648320 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.5.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.5.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 6               26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 6              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 26170437632 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.6.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.6.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 7               26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 7              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 27894226944 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.7.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.7.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 8               26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 8              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 29618016256 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.8.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.8.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 9               35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 9              512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 31285751808 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.9.ffn_gate_up_exps.0.weight          trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.9.ffn_down_exps.0.weight             affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 10              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 10             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 33009541120 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.10.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.10.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 11              39 tensor(s)     189.45 MiB   unit: one tensor
+
+  layer 11             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 68951883776 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.11.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.11.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 12              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 12             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 70675673088 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.12.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.12.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 13              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 13             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 72343408640 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.13.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.13.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 14              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 14             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 74067197952 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.14.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.14.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 15              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 15             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 75790987264 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.15.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.15.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 16              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 16             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 77514776576 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.16.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.16.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 17              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 17             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 79182512128 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.17.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.17.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 18              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 18             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 80906301440 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.18.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.18.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 19              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 19             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 82630090752 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.19.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.19.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 20              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 20             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 84353880064 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.20.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.20.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 21              48 tensor(s)     135.98 MiB   unit: one tensor
+
+  layer 21             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 86069415936 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.21.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.21.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 22              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 22             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 103974367232 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.22.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.22.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 23              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 23             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 105698156544 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.23.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.23.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 24              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 24             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 107421945856 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.24.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.24.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 25              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 25             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 109089681408 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.25.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.25.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 26              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 26             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 110813470720 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.26.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.26.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 27              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 27             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 112537260032 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.27.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.27.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 28              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 28             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 114261049344 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.28.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.28.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 29              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 29             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 115928784896 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.29.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.29.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 30              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 30             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 117652574208 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.30.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.30.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 31              39 tensor(s)     189.45 MiB   unit: one tensor
+
+  layer 31             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 119424163840 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.31.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.31.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 32              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 32             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 121160790016 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.32.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.32.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 33              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 33             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 122828525568 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.33.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.33.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 34              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 34             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 124552314880 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.34.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.34.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 35              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 35             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 126276104192 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.35.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.35.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 36              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 36             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 127999893504 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.36.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.36.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 37              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 37             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 129667629056 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.37.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.37.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 38              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 38             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 131391418368 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.38.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.38.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 39              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 39             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 133115207680 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.39.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.39.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 40              26 tensor(s)     143.88 MiB   unit: one tensor
+
+  layer 40             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 134838996992 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.40.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.40.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 41              35 tensor(s)      90.41 MiB   unit: one tensor
+
+  layer 41             512 expert(s) x 2 slot(s)    1.46 GiB   unit: one expert
+      addressing  base 136506732544 + id * 3072000  (payload 2.93 MiB, 3.69 KiB of it padding)
+      slot 0  +0          blk.41.ffn_gate_up_exps.0.weight         trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128 3072x1536          1.76 MiB
+      slot 1  +1851392    blk.41.ffn_down_exps.0.weight            affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128 1536x1536          1.16 MiB
+
+  layer 42              14 tensor(s)     158.02 MiB   unit: one tensor
+
+  layer 43              14 tensor(s)     158.02 MiB   unit: one tensor
+
+  layer 44              14 tensor(s)     158.02 MiB   unit: one tensor
+
+  layer 45              14 tensor(s)     158.02 MiB   unit: one tensor
+
+  layer 46              14 tensor(s)     158.02 MiB   unit: one tensor
+
+  layer 47              12 tensor(s)      63.31 MiB   unit: one tensor
+
+  layer 48               3 tensor(s)      37.69 MiB   unit: one tensor
+
+  layer 49              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 50              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 51              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 52              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 53              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 54              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 55              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 56              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 57              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 58              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 59              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 60              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 61              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 62              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 63              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 64              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 65              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 66              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 67              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 68              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 69              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 70              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 71              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 72              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 73              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 74              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 75              12 tensor(s)      29.07 MiB   unit: one tensor
+
+  layer 76               6 tensor(s)      67.52 MiB   unit: one tensor
+
+  pool totals
+      planes             128.41 GiB
+      alignment pad      188.26 MiB   (4096 B per entry, 256 B per plane; the movement unit
+                                      never straddles a page needlessly)
+      data blob          128.59 GiB
+
+  by encoding
+      fp8_e4m3*bf16[1x*]                             4      60.24 GiB    46.8%
+      trellis:codes=u3[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128   20992      36.12 GiB    28.1%
+      affine:codes=u4[1x1],scale=fp8_e4m3[1x64],scale.1=f32[*x*],table=f32{1x16}/fwht128   20992      23.79 GiB    18.5%
+      bf16                                         856       3.12 GiB     2.4%
+      i8*bf16[1x128]/fwht128                       125       2.12 GiB     1.6%
+      trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128     251       1.89 GiB     1.5%
+      i8*u8[1x256]*bf16[1x*]/fwht128                34     766.40 MiB     0.6%
+      i8*bf16[1x128]                                 1     359.53 MiB     0.3%
+      f32                                          386      33.31 MiB     0.0%
+      i32                                            4       1.84 MiB     0.0%
+      i64                                           12       1.09 KiB     0.0%
+
+  by what made it
+      rtn block=1x*,codes=fp8_e4m3,rule=absmax,scale=bf16       4      60.24 GiB    46.8%
+      gptq block=1x*,calib=/mnt/archiv/hy4-flash/grams,codes=u3,damp=0.01,scale=f32,tcq=16,tcq_code=mad,tcq_gain=1.08,tcq_order=1,tcq_rows=128,transform=fwht128   20992      36.12 GiB    28.1%
+      gptq block2=*x*,calib=/mnt/archiv/hy4-flash/grams,cd=3,group=64,rule=search,scale=fp8_e4m3,scale2=f32,scale2_value=0.0001220703125,table=w4nl,transform=fwht128   20992      23.79 GiB    18.5%
+      checkpoint                                  1258       3.16 GiB     2.5%
+      gptq calib=/mnt/archiv/hy4-flash/grams,codes=i8,damp=0.01,group=128,scale=bf16,transform=fwht128     125       2.12 GiB     1.6%
+      gptq block=1x*,calib=/mnt/archiv/hy4-flash/grams,codes=u5,damp=0.01,scale=f32,tcq=16,tcq_code=mad,tcq_gain=1.16,tcq_order=1,tcq_rows=256,transform=fwht128     209       1.61 GiB     1.3%
+      rtn block2=1x*,clamp=sym,codes=i8,group=256,rule=search,scale=u8,scale2=bf16,transform=fwht128      34     766.40 MiB     0.6%
+      gptq calib=/mnt/archiv/hy4-flash/grams,codes=i8,damp=0.01,group=128,scale=bf16       1     359.53 MiB     0.3%
+      gptq block=1x*,calib=/mnt/archiv/hy4-flash/grams,codes=u5,damp=0.01,scale=f32,tcq=16,tcq_code=mad,tcq_gain=1.16,tcq_order=1,tcq_rows=128,transform=fwht128      42     284.48 MiB     0.2%
+
+vocab
+  kind          bpe
+  tokens        120832
+  merges        119744
+  specials      bos=120000 eos=120025 eot=120025 pad=120002 unk=-1 sep=-1  add_bos=0 add_eos=0
+  chat template 17249 bytes
+  chain (5 steps, in order)
+       0  pre.Split            flags=0x0  arg0="\p{N}{1,3}"  i=1
+       1  pre.Split            flags=0x0  arg0="[一-龥぀-ゟ゠-ヿ]+"  i=1
+       2  pre.Split            flags=0x0  arg0="[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~][A-Za-z]+|[^\x0d\n\p{L..."  i=1
+       3  pre.ByteLevel        flags=0x0
+       4  dec.ByteLevel        flags=0x0
+  token types   normal=120000 unknown=0 control=820 user=12 byte=0
+  control/user  (the tokens a turn can end on; eos/eot marked)
+      120000   control  "<｜hy_start:opensource｜>"
+      120001   control  "<｜hy_middle:opensource｜>"
+      120002   control  "<｜hy_pad:opensource｜>"
+      120003   control  "<｜hy_fim▁hole｜>"
+      120004   control  "<｜hy_fim▁begin｜>"
+      120005   control  "<｜hy_fim▁end｜>"
+      120006   control  "<｜hy_place▁holder▁no▁120006｜>"
+      120007   control  "<｜hy_place▁holder▁no▁120007｜>"
+      120008   control  "<｜hy_EOT｜>"
+      120009   control  "<｜hy_place▁holder▁no▁120009｜>"
+      120010   control  "<｜hy_place▁holder▁no▁120010｜>"
+      120011   control  "<｜hy_place▁holder▁no▁120011｜>"
+      120012   control  "<｜hy_place▁holder▁no▁120012｜>"
+      120013   control  "<｜hy_place▁holder▁no▁120013｜>"
+      120014   control  "<｜hy_place▁holder▁no▁120014｜>"
+      120015   control  "<｜hy_place▁holder▁no▁120015｜>"
+      120016   control  "<｜hy_place▁holder▁no▁120016｜>"
+      120017   control  "<｜hy_place▁holder▁no▁120017｜>"
+      120018   control  "<｜hy_place▁holder▁no▁0｜>"
+      120019   control  "<｜hy_place▁holder▁no▁1｜>"
+      120020   control  "<｜hy_place▁holder▁no▁2｜>"
+      120021   control  "<｜hy_place▁holder▁no▁3｜>"
+      120022   control  "<｜hy_place▁holder▁no▁4｜>"
+      120023   control  "<｜hy_place▁holder▁no▁5｜>"
+      120024   control  "<｜hy_place▁holder▁no▁6｜>"
+      120025   control  "<｜hy_end:opensource｜>" <- eos
+      120026   control  "<｜hy_place▁holder▁no▁8｜>"
+      120027   control  "<｜hy_place▁holder▁no▁9｜>"
+      120028   control  "<｜hy_place▁holder▁no▁10｜>"
+      120029   user     "<think:opensource>"
+      120030   user     "</think:opensource>"
+      120031   user     "<｜hy_place▁holder▁no▁13｜>"
+      120032   user     "<｜hy_place▁holder▁no▁14｜>"
+      120033   user     "<tool_call:opensource>"
+      120034   user     "</tool_call:opensource>"
+      120035   user     "<tool_calls:opensource>"
+      120036   user     "</tool_calls:opensource>"
+      120037   control  "<tool_response:opensource>"
+      120038   control  "</tool_response:opensource>"
+      120039   control  "<｜reasoning_mode:opensource｜>"
+      120040   user     "<arg_key:opensource>"
+      120041   user     "</arg_key:opensource>"
+      120042   user     "<arg_value:opensource>"
+      120043   user     "</arg_value:opensource>"
+      120044   control  "<｜hy_place▁holder▁no▁26｜>"
+      120045   control  "<｜hy_place▁holder▁no▁27｜>"
+      120046   control  "<｜hy_place▁holder▁no▁28｜>"
+      120047   control  "<｜hy_place▁holder▁no▁29｜>"
+      120048   control  "<｜hy_place▁holder▁no▁30｜>"
+      120049   control  "<｜hy_place▁holder▁no▁31｜>"
+      120050   control  "<｜hy_place▁holder▁no▁32｜>"
+      120051   control  "<｜hy_place▁holder▁no▁33｜>"
+      120052   control  "<｜hy_place▁holder▁no▁34｜>"
+      120053   control  "<｜hy_place▁holder▁no▁35｜>"
+      120054   control  "<｜hy_place▁holder▁no▁36｜>"
+      120055   control  "<｜hy_place▁holder▁no▁37｜>"
+      120056   control  "<｜hy_place▁holder▁no▁38｜>"
+      120057   control  "<｜hy_place▁holder▁no▁39｜>"
+      120058   control  "<｜hy_place▁holder▁no▁40｜>"
+      120059   control  "<｜hy_place▁holder▁no▁41｜>"
+      120060   control  "<｜hy_place▁holder▁no▁42｜>"
+      120061   control  "<｜hy_place▁holder▁no▁43｜>"
+      120062   control  "<｜hy_place▁holder▁no▁44｜>"
+      120063   control  "<｜hy_place▁holder▁no▁45｜>"
+      120064   control  "<｜hy_place▁holder▁no▁46｜>"
+      120065   control  "<｜hy_place▁holder▁no▁47｜>"
+      120066   control  "<｜hy_place▁holder▁no▁48｜>"
+      120067   control  "<｜hy_place▁holder▁no▁49｜>"
+      120068   control  "<｜hy_place▁holder▁no▁50｜>"
+      120069   control  "<｜hy_place▁holder▁no▁51｜>"
+      120070   control  "<｜hy_place▁holder▁no▁52｜>"
+      120071   control  "<｜hy_place▁holder▁no▁53｜>"
+      120072   control  "<｜hy_place▁holder▁no▁54｜>"
+      120073   control  "<｜hy_place▁holder▁no▁55｜>"
+      120074   control  "<｜hy_place▁holder▁no▁56｜>"
+      120075   control  "<｜hy_place▁holder▁no▁57｜>"
+      120076   control  "<｜hy_place▁holder▁no▁58｜>"
+      120077   control  "<｜hy_place▁holder▁no▁59｜>"
+      120078   control  "<｜hy_place▁holder▁no▁60｜>"
+      120079   control  "<｜hy_place▁holder▁no▁61｜>"
+      120080   control  "<｜hy_place▁holder▁no▁62｜>"
+      120081   control  "<｜hy_place▁holder▁no▁63｜>"
+      120082   control  "<｜hy_place▁holder▁no▁64｜>"
+      120083   control  "<｜hy_place▁holder▁no▁65｜>"
+      120084   control  "<｜hy_place▁holder▁no▁66｜>"
+      120085   control  "<｜hy_place▁holder▁no▁67｜>"
+      120086   control  "<｜hy_place▁holder▁no▁68｜>"
+      120087   control  "<｜hy_place▁holder▁no▁69｜>"
+      120088   control  "<｜hy_place▁holder▁no▁70｜>"
+      120089   control  "<｜hy_place▁holder▁no▁71｜>"
+      120090   control  "<｜hy_place▁holder▁no▁72｜>"
+      120091   control  "<｜hy_place▁holder▁no▁73｜>"
+      120092   control  "<｜hy_place▁holder▁no▁74｜>"
+      120093   control  "<｜hy_place▁holder▁no▁75｜>"
+      120094   control  "<｜hy_place▁holder▁no▁76｜>"
+      120095   control  "<｜hy_place▁holder▁no▁77｜>"
+      120096   control  "<｜hy_place▁holder▁no▁78｜>"
+      120097   control  "<｜hy_place▁holder▁no▁79｜>"
+      120098   control  "<｜hy_place▁holder▁no▁80｜>"
+      120099   control  "<｜hy_place▁holder▁no▁81｜>"
+      120100   control  "<｜hy_place▁holder▁no▁82｜>"
+      120101   control  "<｜hy_place▁holder▁no▁83｜>"
+      120102   control  "<｜hy_place▁holder▁no▁84｜>"
+      120103   control  "<｜hy_place▁holder▁no▁85｜>"
+      120104   control  "<｜hy_place▁holder▁no▁86｜>"
+      120105   control  "<｜hy_place▁holder▁no▁87｜>"
+      120106   control  "<｜hy_place▁holder▁no▁88｜>"
+      120107   control  "<｜hy_place▁holder▁no▁89｜>"
+      120108   control  "<｜hy_place▁holder▁no▁90｜>"
+      120109   control  "<｜hy_place▁holder▁no▁91｜>"
+      120110   control  "<｜hy_place▁holder▁no▁92｜>"
+      120111   control  "<｜hy_place▁holder▁no▁93｜>"
+      120112   control  "<｜hy_place▁holder▁no▁94｜>"
+      120113   control  "<｜hy_place▁holder▁no▁95｜>"
+      120114   control  "<｜hy_place▁holder▁no▁96｜>"
+      120115   control  "<｜hy_place▁holder▁no▁97｜>"
+      120116   control  "<｜hy_place▁holder▁no▁98｜>"
+      120117   control  "<｜hy_place▁holder▁no▁99｜>"
+      120118   control  "<｜hy_image▁start:opensource｜>"
+      120119   control  "<｜hy_image▁end:opensource｜>"
+      120120   control  "<｜hy_image▁pad:opensource｜>"
+      120121   control  "<｜hy_image▁newline:opensource｜>"
+      120122   control  "<｜hy_video▁start:opensource｜>"
+      120123   control  "<｜hy_video▁end:opensource｜>"
+      120124   control  "<｜hy_video▁pad:opensource｜>"
+      120125   control  "<｜hy_place▁holder▁no▁107｜>"
+      120126   control  "<｜hy_place▁holder▁no▁108｜>"
+      120127   control  "<｜hy_place▁holder▁no▁109｜>"
+      120128   control  "<｜hy_place▁holder▁no▁110｜>"
+      120129   control  "<｜hy_place▁holder▁no▁111｜>"
+      120130   control  "<｜hy_place▁holder▁no▁112｜>"
+      120131   control  "<｜hy_place▁holder▁no▁113｜>"
+      120132   control  "<｜hy_place▁holder▁no▁114｜>"
+      120133   control  "<｜hy_place▁holder▁no▁115｜>"
+      120134   control  "<｜hy_place▁holder▁no▁116｜>"
+      120135   control  "<｜hy_place▁holder▁no▁117｜>"
+      120136   control  "<｜hy_place▁holder▁no▁118｜>"
+      120137   control  "<｜hy_place▁holder▁no▁119｜>"
+      120138   control  "<｜hy_place▁holder▁no▁120｜>"
+      120139   control  "<｜hy_place▁holder▁no▁121｜>"
+      120140   control  "<｜hy_place▁holder▁no▁122｜>"
+      120141   control  "<｜hy_place▁holder▁no▁123｜>"
+      120142   control  "<｜hy_place▁holder▁no▁124｜>"
+      120143   control  "<｜hy_place▁holder▁no▁125｜>"
+      120144   control  "<｜hy_place▁holder▁no▁126｜>"
+      120145   control  "<｜hy_place▁holder▁no▁127｜>"
+      120146   control  "<｜hy_place▁holder▁no▁128｜>"
+      120147   control  "<｜hy_place▁holder▁no▁129｜>"
+      120148   control  "<｜hy_place▁holder▁no▁130｜>"
+      120149   control  "<｜hy_place▁holder▁no▁131｜>"
+      120150   control  "<｜hy_place▁holder▁no▁132｜>"
+      120151   control  "<｜hy_place▁holder▁no▁133｜>"
+      120152   control  "<｜hy_place▁holder▁no▁134｜>"
+      120153   control  "<｜hy_place▁holder▁no▁135｜>"
+      120154   control  "<｜hy_place▁holder▁no▁136｜>"
+      120155   control  "<｜hy_place▁holder▁no▁137｜>"
+      120156   control  "<｜hy_place▁holder▁no▁138｜>"
+      120157   control  "<｜hy_place▁holder▁no▁139｜>"
+      120158   control  "<｜hy_place▁holder▁no▁140｜>"
+      120159   control  "<｜hy_place▁holder▁no▁141｜>"
+      120160   control  "<｜hy_place▁holder▁no▁142｜>"
+      120161   control  "<｜hy_place▁holder▁no▁143｜>"
+      120162   control  "<｜hy_place▁holder▁no▁144｜>"
+      120163   control  "<｜hy_place▁holder▁no▁145｜>"
+      120164   control  "<｜hy_place▁holder▁no▁146｜>"
+      120165   control  "<｜hy_place▁holder▁no▁147｜>"
+      120166   control  "<｜hy_place▁holder▁no▁148｜>"
+      120167   control  "<｜hy_place▁holder▁no▁149｜>"
+      120168   control  "<｜hy_place▁holder▁no▁150｜>"
+      120169   control  "<｜hy_place▁holder▁no▁151｜>"
+      120170   control  "<｜hy_place▁holder▁no▁152｜>"
+      120171   control  "<｜hy_place▁holder▁no▁153｜>"
+      120172   control  "<｜hy_place▁holder▁no▁154｜>"
+      120173   control  "<｜hy_place▁holder▁no▁155｜>"
+      120174   control  "<｜hy_place▁holder▁no▁156｜>"
+      120175   control  "<｜hy_place▁holder▁no▁157｜>"
+      120176   control  "<｜hy_place▁holder▁no▁158｜>"
+      120177   control  "<｜hy_place▁holder▁no▁159｜>"
+      120178   control  "<｜hy_place▁holder▁no▁160｜>"
+      120179   control  "<｜hy_place▁holder▁no▁161｜>"
+      120180   control  "<｜hy_place▁holder▁no▁162｜>"
+      120181   control  "<｜hy_place▁holder▁no▁163｜>"
+      120182   control  "<｜hy_place▁holder▁no▁164｜>"
+      120183   control  "<｜hy_place▁holder▁no▁165｜>"
+      120184   control  "<｜hy_place▁holder▁no▁166｜>"
+      120185   control  "<｜hy_place▁holder▁no▁167｜>"
+      120186   control  "<｜hy_place▁holder▁no▁168｜>"
+      120187   control  "<｜hy_place▁holder▁no▁169｜>"
+      120188   control  "<｜hy_place▁holder▁no▁170｜>"
+      120189   control  "<｜hy_place▁holder▁no▁171｜>"
+      120190   control  "<｜hy_place▁holder▁no▁172｜>"
+      120191   control  "<｜hy_place▁holder▁no▁173｜>"
+      120192   control  "<｜hy_place▁holder▁no▁174｜>"
+      120193   control  "<｜hy_place▁holder▁no▁175｜>"
+      120194   control  "<｜hy_place▁holder▁no▁176｜>"
+      120195   control  "<｜hy_place▁holder▁no▁177｜>"
+      120196   control  "<｜hy_place▁holder▁no▁178｜>"
+      120197   control  "<｜hy_place▁holder▁no▁179｜>"
+      120198   control  "<｜hy_place▁holder▁no▁180｜>"
+      120199   control  "<｜hy_place▁holder▁no▁181｜>"
+      120200   control  "<｜hy_place▁holder▁no▁182｜>"
+      120201   control  "<｜hy_place▁holder▁no▁183｜>"
+      120202   control  "<｜hy_place▁holder▁no▁184｜>"
+      120203   control  "<｜hy_place▁holder▁no▁185｜>"
+      120204   control  "<｜hy_place▁holder▁no▁186｜>"
+      120205   control  "<｜hy_place▁holder▁no▁187｜>"
+      120206   control  "<｜hy_place▁holder▁no▁188｜>"
+      120207   control  "<｜hy_place▁holder▁no▁189｜>"
+      120208   control  "<｜hy_place▁holder▁no▁190｜>"
+      120209   control  "<｜hy_place▁holder▁no▁191｜>"
+      120210   control  "<｜hy_place▁holder▁no▁192｜>"
+      120211   control  "<｜hy_place▁holder▁no▁193｜>"
+      120212   control  "<｜hy_place▁holder▁no▁194｜>"
+      120213   control  "<｜hy_place▁holder▁no▁195｜>"
+      120214   control  "<｜hy_place▁holder▁no▁196｜>"
+      120215   control  "<｜hy_place▁holder▁no▁197｜>"
+      120216   control  "<｜hy_place▁holder▁no▁198｜>"
+      120217   control  "<｜hy_place▁holder▁no▁199｜>"
+      120218   control  "<｜hy_place▁holder▁no▁200｜>"
+      120219   control  "<｜hy_place▁holder▁no▁201｜>"
+      120220   control  "<｜hy_place▁holder▁no▁202｜>"
+      120221   control  "<｜hy_place▁holder▁no▁203｜>"
+      120222   control  "<｜hy_place▁holder▁no▁204｜>"
+      120223   control  "<｜hy_place▁holder▁no▁205｜>"
+      120224   control  "<｜hy_place▁holder▁no▁206｜>"
+      120225   control  "<｜hy_place▁holder▁no▁207｜>"
+      120226   control  "<｜hy_place▁holder▁no▁208｜>"
+      120227   control  "<｜hy_place▁holder▁no▁209｜>"
+      120228   control  "<｜hy_place▁holder▁no▁210｜>"
+      120229   control  "<｜hy_place▁holder▁no▁211｜>"
+      120230   control  "<｜hy_place▁holder▁no▁212｜>"
+      120231   control  "<｜hy_place▁holder▁no▁213｜>"
+      120232   control  "<｜hy_place▁holder▁no▁214｜>"
+      120233   control  "<｜hy_place▁holder▁no▁215｜>"
+      120234   control  "<｜hy_place▁holder▁no▁216｜>"
+      120235   control  "<｜hy_place▁holder▁no▁217｜>"
+      120236   control  "<｜hy_place▁holder▁no▁218｜>"
+      120237   control  "<｜hy_place▁holder▁no▁219｜>"
+      120238   control  "<｜hy_place▁holder▁no▁220｜>"
+      120239   control  "<｜hy_place▁holder▁no▁221｜>"
+      120240   control  "<｜hy_place▁holder▁no▁222｜>"
+      120241   control  "<｜hy_place▁holder▁no▁223｜>"
+      120242   control  "<｜hy_place▁holder▁no▁224｜>"
+      120243   control  "<｜hy_place▁holder▁no▁225｜>"
+      120244   control  "<｜hy_place▁holder▁no▁226｜>"
+      120245   control  "<｜hy_place▁holder▁no▁227｜>"
+      120246   control  "<｜hy_place▁holder▁no▁228｜>"
+      120247   control  "<｜hy_place▁holder▁no▁229｜>"
+      120248   control  "<｜hy_place▁holder▁no▁230｜>"
+      120249   control  "<｜hy_place▁holder▁no▁231｜>"
+      120250   control  "<｜hy_place▁holder▁no▁232｜>"
+      120251   control  "<｜hy_place▁holder▁no▁233｜>"
+      120252   control  "<｜hy_place▁holder▁no▁234｜>"
+      120253   control  "<｜hy_place▁holder▁no▁235｜>"
+      120254   control  "<｜hy_place▁holder▁no▁236｜>"
+      120255   control  "<｜hy_place▁holder▁no▁237｜>"
+      120256   control  "<｜hy_place▁holder▁no▁238｜>"
+      120257   control  "<｜hy_place▁holder▁no▁239｜>"
+      120258   control  "<｜hy_place▁holder▁no▁240｜>"
+      120259   control  "<｜hy_place▁holder▁no▁241｜>"
+      120260   control  "<｜hy_place▁holder▁no▁242｜>"
+      120261   control  "<｜hy_place▁holder▁no▁243｜>"
+      120262   control  "<｜hy_place▁holder▁no▁244｜>"
+      120263   control  "<｜hy_place▁holder▁no▁245｜>"
+      120264   control  "<｜hy_place▁holder▁no▁246｜>"
+      120265   control  "<｜hy_place▁holder▁no▁247｜>"
+      120266   control  "<｜hy_place▁holder▁no▁248｜>"
+      120267   control  "<｜hy_place▁holder▁no▁249｜>"
+      120268   control  "<｜hy_place▁holder▁no▁250｜>"
+      120269   control  "<｜hy_place▁holder▁no▁251｜>"
+      120270   control  "<｜hy_place▁holder▁no▁252｜>"
+      120271   control  "<｜hy_place▁holder▁no▁253｜>"
+      120272   control  "<｜hy_place▁holder▁no▁254｜>"
+      120273   control  "<｜hy_place▁holder▁no▁255｜>"
+      120274   control  "<｜hy_place▁holder▁no▁256｜>"
+      120275   control  "<｜hy_place▁holder▁no▁257｜>"
+      120276   control  "<｜hy_place▁holder▁no▁258｜>"
+      120277   control  "<｜hy_place▁holder▁no▁259｜>"
+      120278   control  "<｜hy_place▁holder▁no▁260｜>"
+      120279   control  "<｜hy_place▁holder▁no▁261｜>"
+      120280   control  "<｜hy_place▁holder▁no▁262｜>"
+      120281   control  "<｜hy_place▁holder▁no▁263｜>"
+      120282   control  "<｜hy_place▁holder▁no▁264｜>"
+      120283   control  "<｜hy_place▁holder▁no▁265｜>"
+      120284   control  "<｜hy_place▁holder▁no▁266｜>"
+      120285   control  "<｜hy_place▁holder▁no▁267｜>"
+      120286   control  "<｜hy_place▁holder▁no▁268｜>"
+      120287   control  "<｜hy_place▁holder▁no▁269｜>"
+      120288   control  "<｜hy_place▁holder▁no▁270｜>"
+      120289   control  "<｜hy_place▁holder▁no▁271｜>"
+      120290   control  "<｜hy_place▁holder▁no▁272｜>"
+      120291   control  "<｜hy_place▁holder▁no▁273｜>"
+      120292   control  "<｜hy_place▁holder▁no▁274｜>"
+      120293   control  "<｜hy_place▁holder▁no▁275｜>"
+      120294   control  "<｜hy_place▁holder▁no▁276｜>"
+      120295   control  "<｜hy_place▁holder▁no▁277｜>"
+      120296   control  "<｜hy_place▁holder▁no▁278｜>"
+      120297   control  "<｜hy_place▁holder▁no▁279｜>"
+      120298   control  "<｜hy_place▁holder▁no▁280｜>"
+      120299   control  "<｜hy_place▁holder▁no▁281｜>"
+      120300   control  "<｜hy_place▁holder▁no▁282｜>"
+      120301   control  "<｜hy_place▁holder▁no▁283｜>"
+      120302   control  "<｜hy_place▁holder▁no▁284｜>"
+      120303   control  "<｜hy_place▁holder▁no▁285｜>"
+      120304   control  "<｜hy_place▁holder▁no▁286｜>"
+      120305   control  "<｜hy_place▁holder▁no▁287｜>"
+      120306   control  "<｜hy_place▁holder▁no▁288｜>"
+      120307   control  "<｜hy_place▁holder▁no▁289｜>"
+      120308   control  "<｜hy_place▁holder▁no▁290｜>"
+      120309   control  "<｜hy_place▁holder▁no▁291｜>"
+      120310   control  "<｜hy_place▁holder▁no▁292｜>"
+      120311   control  "<｜hy_place▁holder▁no▁293｜>"
+      120312   control  "<｜hy_place▁holder▁no▁294｜>"
+      120313   control  "<｜hy_place▁holder▁no▁295｜>"
+      120314   control  "<｜hy_place▁holder▁no▁296｜>"
+      120315   control  "<｜hy_place▁holder▁no▁297｜>"
+      120316   control  "<｜hy_place▁holder▁no▁298｜>"
+      120317   control  "<｜hy_place▁holder▁no▁299｜>"
+      120318   control  "<｜hy_place▁holder▁no▁300｜>"
+      120319   control  "<｜hy_place▁holder▁no▁301｜>"
+      120320   control  "<｜hy_place▁holder▁no▁302｜>"
+      120321   control  "<｜hy_place▁holder▁no▁303｜>"
+      120322   control  "<｜hy_place▁holder▁no▁304｜>"
+      120323   control  "<｜hy_place▁holder▁no▁305｜>"
+      120324   control  "<｜hy_place▁holder▁no▁306｜>"
+      120325   control  "<｜hy_place▁holder▁no▁307｜>"
+      120326   control  "<｜hy_place▁holder▁no▁308｜>"
+      120327   control  "<｜hy_place▁holder▁no▁309｜>"
+      120328   control  "<｜hy_place▁holder▁no▁310｜>"
+      120329   control  "<｜hy_place▁holder▁no▁311｜>"
+      120330   control  "<｜hy_place▁holder▁no▁312｜>"
+      120331   control  "<｜hy_place▁holder▁no▁313｜>"
+      120332   control  "<｜hy_place▁holder▁no▁314｜>"
+      120333   control  "<｜hy_place▁holder▁no▁315｜>"
+      120334   control  "<｜hy_place▁holder▁no▁316｜>"
+      120335   control  "<｜hy_place▁holder▁no▁317｜>"
+      120336   control  "<｜hy_place▁holder▁no▁318｜>"
+      120337   control  "<｜hy_place▁holder▁no▁319｜>"
+      120338   control  "<｜hy_place▁holder▁no▁320｜>"
+      120339   control  "<｜hy_place▁holder▁no▁321｜>"
+      120340   control  "<｜hy_place▁holder▁no▁322｜>"
+      120341   control  "<｜hy_place▁holder▁no▁323｜>"
+      120342   control  "<｜hy_place▁holder▁no▁324｜>"
+      120343   control  "<｜hy_place▁holder▁no▁325｜>"
+      120344   control  "<｜hy_place▁holder▁no▁326｜>"
+      120345   control  "<｜hy_place▁holder▁no▁327｜>"
+      120346   control  "<｜hy_place▁holder▁no▁328｜>"
+      120347   control  "<｜hy_place▁holder▁no▁329｜>"
+      120348   control  "<｜hy_place▁holder▁no▁330｜>"
+      120349   control  "<｜hy_place▁holder▁no▁331｜>"
+      120350   control  "<｜hy_place▁holder▁no▁332｜>"
+      120351   control  "<｜hy_place▁holder▁no▁333｜>"
+      120352   control  "<｜hy_place▁holder▁no▁334｜>"
+      120353   control  "<｜hy_place▁holder▁no▁335｜>"
+      120354   control  "<｜hy_place▁holder▁no▁336｜>"
+      120355   control  "<｜hy_place▁holder▁no▁337｜>"
+      120356   control  "<｜hy_place▁holder▁no▁338｜>"
+      120357   control  "<｜hy_place▁holder▁no▁339｜>"
+      120358   control  "<｜hy_place▁holder▁no▁340｜>"
+      120359   control  "<｜hy_place▁holder▁no▁341｜>"
+      120360   control  "<｜hy_place▁holder▁no▁342｜>"
+      120361   control  "<｜hy_place▁holder▁no▁343｜>"
+      120362   control  "<｜hy_place▁holder▁no▁344｜>"
+      120363   control  "<｜hy_place▁holder▁no▁345｜>"
+      120364   control  "<｜hy_place▁holder▁no▁346｜>"
+      120365   control  "<｜hy_place▁holder▁no▁347｜>"
+      120366   control  "<｜hy_place▁holder▁no▁348｜>"
+      120367   control  "<｜hy_place▁holder▁no▁349｜>"
+      120368   control  "<｜hy_place▁holder▁no▁350｜>"
+      120369   control  "<｜hy_place▁holder▁no▁351｜>"
+      120370   control  "<｜hy_place▁holder▁no▁352｜>"
+      120371   control  "<｜hy_place▁holder▁no▁353｜>"
+      120372   control  "<｜hy_place▁holder▁no▁354｜>"
+      120373   control  "<｜hy_place▁holder▁no▁355｜>"
+      120374   control  "<｜hy_place▁holder▁no▁356｜>"
+      120375   control  "<｜hy_place▁holder▁no▁357｜>"
+      120376   control  "<｜hy_place▁holder▁no▁358｜>"
+      120377   control  "<｜hy_place▁holder▁no▁359｜>"
+      120378   control  "<｜hy_place▁holder▁no▁360｜>"
+      120379   control  "<｜hy_place▁holder▁no▁361｜>"
+      120380   control  "<｜hy_place▁holder▁no▁362｜>"
+      120381   control  "<｜hy_place▁holder▁no▁363｜>"
+      120382   control  "<｜hy_place▁holder▁no▁364｜>"
+      120383   control  "<｜hy_place▁holder▁no▁365｜>"
+      120384   control  "<｜hy_place▁holder▁no▁366｜>"
+      120385   control  "<｜hy_place▁holder▁no▁367｜>"
+      120386   control  "<｜hy_place▁holder▁no▁368｜>"
+      120387   control  "<｜hy_place▁holder▁no▁369｜>"
+      120388   control  "<｜hy_place▁holder▁no▁370｜>"
+      120389   control  "<｜hy_place▁holder▁no▁371｜>"
+      120390   control  "<｜hy_place▁holder▁no▁372｜>"
+      120391   control  "<｜hy_place▁holder▁no▁373｜>"
+      120392   control  "<｜hy_place▁holder▁no▁374｜>"
+      120393   control  "<｜hy_place▁holder▁no▁375｜>"
+      120394   control  "<｜hy_place▁holder▁no▁376｜>"
+      120395   control  "<｜hy_place▁holder▁no▁377｜>"
+      120396   control  "<｜hy_place▁holder▁no▁378｜>"
+      120397   control  "<｜hy_place▁holder▁no▁379｜>"
+      120398   control  "<｜hy_place▁holder▁no▁380｜>"
+      120399   control  "<｜hy_place▁holder▁no▁381｜>"
+      120400   control  "<｜hy_place▁holder▁no▁382｜>"
+      120401   control  "<｜hy_place▁holder▁no▁383｜>"
+      120402   control  "<｜hy_place▁holder▁no▁384｜>"
+      120403   control  "<｜hy_place▁holder▁no▁385｜>"
+      120404   control  "<｜hy_place▁holder▁no▁386｜>"
+      120405   control  "<｜hy_place▁holder▁no▁387｜>"
+      120406   control  "<｜hy_place▁holder▁no▁388｜>"
+      120407   control  "<｜hy_place▁holder▁no▁389｜>"
+      120408   control  "<｜hy_place▁holder▁no▁390｜>"
+      120409   control  "<｜hy_place▁holder▁no▁391｜>"
+      120410   control  "<｜hy_place▁holder▁no▁392｜>"
+      120411   control  "<｜hy_place▁holder▁no▁393｜>"
+      120412   control  "<｜hy_place▁holder▁no▁394｜>"
+      120413   control  "<｜hy_place▁holder▁no▁395｜>"
+      120414   control  "<｜hy_place▁holder▁no▁396｜>"
+      120415   control  "<｜hy_place▁holder▁no▁397｜>"
+      120416   control  "<｜hy_place▁holder▁no▁398｜>"
+      120417   control  "<｜hy_place▁holder▁no▁399｜>"
+      120418   control  "<｜hy_place▁holder▁no▁400｜>"
+      120419   control  "<｜hy_place▁holder▁no▁401｜>"
+      120420   control  "<｜hy_place▁holder▁no▁402｜>"
+      120421   control  "<｜hy_place▁holder▁no▁403｜>"
+      120422   control  "<｜hy_place▁holder▁no▁404｜>"
+      120423   control  "<｜hy_place▁holder▁no▁405｜>"
+      120424   control  "<｜hy_place▁holder▁no▁406｜>"
+      120425   control  "<｜hy_place▁holder▁no▁407｜>"
+      120426   control  "<｜hy_place▁holder▁no▁408｜>"
+      120427   control  "<｜hy_place▁holder▁no▁409｜>"
+      120428   control  "<｜hy_place▁holder▁no▁410｜>"
+      120429   control  "<｜hy_place▁holder▁no▁411｜>"
+      120430   control  "<｜hy_place▁holder▁no▁412｜>"
+      120431   control  "<｜hy_place▁holder▁no▁413｜>"
+      120432   control  "<｜hy_place▁holder▁no▁414｜>"
+      120433   control  "<｜hy_place▁holder▁no▁415｜>"
+      120434   control  "<｜hy_place▁holder▁no▁416｜>"
+      120435   control  "<｜hy_place▁holder▁no▁417｜>"
+      120436   control  "<｜hy_place▁holder▁no▁418｜>"
+      120437   control  "<｜hy_place▁holder▁no▁419｜>"
+      120438   control  "<｜hy_place▁holder▁no▁420｜>"
+      120439   control  "<｜hy_place▁holder▁no▁421｜>"
+      120440   control  "<｜hy_place▁holder▁no▁422｜>"
+      120441   control  "<｜hy_place▁holder▁no▁423｜>"
+      120442   control  "<｜hy_place▁holder▁no▁424｜>"
+      120443   control  "<｜hy_place▁holder▁no▁425｜>"
+      120444   control  "<｜hy_place▁holder▁no▁426｜>"
+      120445   control  "<｜hy_place▁holder▁no▁427｜>"
+      120446   control  "<｜hy_place▁holder▁no▁428｜>"
+      120447   control  "<｜hy_place▁holder▁no▁429｜>"
+      120448   control  "<｜hy_place▁holder▁no▁430｜>"
+      120449   control  "<｜hy_place▁holder▁no▁431｜>"
+      120450   control  "<｜hy_place▁holder▁no▁432｜>"
+      120451   control  "<｜hy_place▁holder▁no▁433｜>"
+      120452   control  "<｜hy_place▁holder▁no▁434｜>"
+      120453   control  "<｜hy_place▁holder▁no▁435｜>"
+      120454   control  "<｜hy_place▁holder▁no▁436｜>"
+      120455   control  "<｜hy_place▁holder▁no▁437｜>"
+      120456   control  "<｜hy_place▁holder▁no▁438｜>"
+      120457   control  "<｜hy_place▁holder▁no▁439｜>"
+      120458   control  "<｜hy_place▁holder▁no▁440｜>"
+      120459   control  "<｜hy_place▁holder▁no▁441｜>"
+      120460   control  "<｜hy_place▁holder▁no▁442｜>"
+      120461   control  "<｜hy_place▁holder▁no▁443｜>"
+      120462   control  "<｜hy_place▁holder▁no▁444｜>"
+      120463   control  "<｜hy_place▁holder▁no▁445｜>"
+      120464   control  "<｜hy_place▁holder▁no▁446｜>"
+      120465   control  "<｜hy_place▁holder▁no▁447｜>"
+      120466   control  "<｜hy_place▁holder▁no▁448｜>"
+      120467   control  "<｜hy_place▁holder▁no▁449｜>"
+      120468   control  "<｜hy_place▁holder▁no▁450｜>"
+      120469   control  "<｜hy_place▁holder▁no▁451｜>"
+      120470   control  "<｜hy_place▁holder▁no▁452｜>"
+      120471   control  "<｜hy_place▁holder▁no▁453｜>"
+      120472   control  "<｜hy_place▁holder▁no▁454｜>"
+      120473   control  "<｜hy_place▁holder▁no▁455｜>"
+      120474   control  "<｜hy_place▁holder▁no▁456｜>"
+      120475   control  "<｜hy_place▁holder▁no▁457｜>"
+      120476   control  "<｜hy_place▁holder▁no▁458｜>"
+      120477   control  "<｜hy_place▁holder▁no▁459｜>"
+      120478   control  "<｜hy_place▁holder▁no▁460｜>"
+      120479   control  "<｜hy_place▁holder▁no▁461｜>"
+      120480   control  "<｜hy_place▁holder▁no▁462｜>"
+      120481   control  "<｜hy_place▁holder▁no▁463｜>"
+      120482   control  "<｜hy_place▁holder▁no▁464｜>"
+      120483   control  "<｜hy_place▁holder▁no▁465｜>"
+      120484   control  "<｜hy_place▁holder▁no▁466｜>"
+      120485   control  "<｜hy_place▁holder▁no▁467｜>"
+      120486   control  "<｜hy_place▁holder▁no▁468｜>"
+      120487   control  "<｜hy_place▁holder▁no▁469｜>"
+      120488   control  "<｜hy_place▁holder▁no▁470｜>"
+      120489   control  "<｜hy_place▁holder▁no▁471｜>"
+      120490   control  "<｜hy_place▁holder▁no▁472｜>"
+      120491   control  "<｜hy_place▁holder▁no▁473｜>"
+      120492   control  "<｜hy_place▁holder▁no▁474｜>"
+      120493   control  "<｜hy_place▁holder▁no▁475｜>"
+      120494   control  "<｜hy_place▁holder▁no▁476｜>"
+      120495   control  "<｜hy_place▁holder▁no▁477｜>"
+      120496   control  "<｜hy_place▁holder▁no▁478｜>"
+      120497   control  "<｜hy_place▁holder▁no▁479｜>"
+      120498   control  "<｜hy_place▁holder▁no▁480｜>"
+      120499   control  "<｜hy_place▁holder▁no▁481｜>"
+      120500   control  "<｜hy_place▁holder▁no▁482｜>"
+      120501   control  "<｜hy_place▁holder▁no▁483｜>"
+      120502   control  "<｜hy_place▁holder▁no▁484｜>"
+      120503   control  "<｜hy_place▁holder▁no▁485｜>"
+      120504   control  "<｜hy_place▁holder▁no▁486｜>"
+      120505   control  "<｜hy_place▁holder▁no▁487｜>"
+      120506   control  "<｜hy_place▁holder▁no▁488｜>"
+      120507   control  "<｜hy_place▁holder▁no▁489｜>"
+      120508   control  "<｜hy_place▁holder▁no▁490｜>"
+      120509   control  "<｜hy_place▁holder▁no▁491｜>"
+      120510   control  "<｜hy_place▁holder▁no▁492｜>"
+      120511   control  "<｜hy_place▁holder▁no▁493｜>"
+      120512   control  "<｜hy_place▁holder▁no▁494｜>"
+      120513   control  "<｜hy_place▁holder▁no▁495｜>"
+      120514   control  "<｜hy_place▁holder▁no▁496｜>"
+      120515   control  "<｜hy_place▁holder▁no▁497｜>"
+      120516   control  "<｜hy_place▁holder▁no▁498｜>"
+      120517   control  "<｜hy_place▁holder▁no▁499｜>"
+      120518   control  "<｜hy_place▁holder▁no▁500｜>"
+      120519   control  "<｜hy_place▁holder▁no▁501｜>"
+      120520   control  "<｜hy_place▁holder▁no▁502｜>"
+      120521   control  "<｜hy_place▁holder▁no▁503｜>"
+      120522   control  "<｜hy_place▁holder▁no▁504｜>"
+      120523   control  "<｜hy_place▁holder▁no▁505｜>"
+      120524   control  "<｜hy_place▁holder▁no▁506｜>"
+      120525   control  "<｜hy_place▁holder▁no▁507｜>"
+      120526   control  "<｜hy_place▁holder▁no▁508｜>"
+      120527   control  "<｜hy_place▁holder▁no▁509｜>"
+      120528   control  "<｜hy_place▁holder▁no▁510｜>"
+      120529   control  "<｜hy_place▁holder▁no▁511｜>"
+      120530   control  "<｜hy_place▁holder▁no▁512｜>"
+      120531   control  "<｜hy_place▁holder▁no▁513｜>"
+      120532   control  "<｜hy_place▁holder▁no▁514｜>"
+      120533   control  "<｜hy_place▁holder▁no▁515｜>"
+      120534   control  "<｜hy_place▁holder▁no▁516｜>"
+      120535   control  "<｜hy_place▁holder▁no▁517｜>"
+      120536   control  "<｜hy_place▁holder▁no▁518｜>"
+      120537   control  "<｜hy_place▁holder▁no▁519｜>"
+      120538   control  "<｜hy_place▁holder▁no▁520｜>"
+      120539   control  "<｜hy_place▁holder▁no▁521｜>"
+      120540   control  "<｜hy_place▁holder▁no▁522｜>"
+      120541   control  "<｜hy_place▁holder▁no▁523｜>"
+      120542   control  "<｜hy_place▁holder▁no▁524｜>"
+      120543   control  "<｜hy_place▁holder▁no▁525｜>"
+      120544   control  "<｜hy_place▁holder▁no▁526｜>"
+      120545   control  "<｜hy_place▁holder▁no▁527｜>"
+      120546   control  "<｜hy_place▁holder▁no▁528｜>"
+      120547   control  "<｜hy_place▁holder▁no▁529｜>"
+      120548   control  "<｜hy_place▁holder▁no▁530｜>"
+      120549   control  "<｜hy_place▁holder▁no▁531｜>"
+      120550   control  "<｜hy_place▁holder▁no▁532｜>"
+      120551   control  "<｜hy_place▁holder▁no▁533｜>"
+      120552   control  "<｜hy_place▁holder▁no▁534｜>"
+      120553   control  "<｜hy_place▁holder▁no▁535｜>"
+      120554   control  "<｜hy_place▁holder▁no▁536｜>"
+      120555   control  "<｜hy_place▁holder▁no▁537｜>"
+      120556   control  "<｜hy_place▁holder▁no▁538｜>"
+      120557   control  "<｜hy_place▁holder▁no▁539｜>"
+      120558   control  "<｜hy_place▁holder▁no▁540｜>"
+      120559   control  "<｜hy_place▁holder▁no▁541｜>"
+      120560   control  "<｜hy_place▁holder▁no▁542｜>"
+      120561   control  "<｜hy_place▁holder▁no▁543｜>"
+      120562   control  "<｜hy_place▁holder▁no▁544｜>"
+      120563   control  "<｜hy_place▁holder▁no▁545｜>"
+      120564   control  "<｜hy_place▁holder▁no▁546｜>"
+      120565   control  "<｜hy_place▁holder▁no▁547｜>"
+      120566   control  "<｜hy_place▁holder▁no▁548｜>"
+      120567   control  "<｜hy_place▁holder▁no▁549｜>"
+      120568   control  "<｜hy_place▁holder▁no▁550｜>"
+      120569   control  "<｜hy_place▁holder▁no▁551｜>"
+      120570   control  "<｜hy_place▁holder▁no▁552｜>"
+      120571   control  "<｜hy_place▁holder▁no▁553｜>"
+      120572   control  "<｜hy_place▁holder▁no▁554｜>"
+      120573   control  "<｜hy_place▁holder▁no▁555｜>"
+      120574   control  "<｜hy_place▁holder▁no▁556｜>"
+      120575   control  "<｜hy_place▁holder▁no▁557｜>"
+      120576   control  "<｜hy_place▁holder▁no▁558｜>"
+      120577   control  "<｜hy_place▁holder▁no▁559｜>"
+      120578   control  "<｜hy_place▁holder▁no▁560｜>"
+      120579   control  "<｜hy_place▁holder▁no▁561｜>"
+      120580   control  "<｜hy_place▁holder▁no▁562｜>"
+      120581   control  "<｜hy_place▁holder▁no▁563｜>"
+      120582   control  "<｜hy_place▁holder▁no▁564｜>"
+      120583   control  "<｜hy_place▁holder▁no▁565｜>"
+      120584   control  "<｜hy_place▁holder▁no▁566｜>"
+      120585   control  "<｜hy_place▁holder▁no▁567｜>"
+      120586   control  "<｜hy_place▁holder▁no▁568｜>"
+      120587   control  "<｜hy_place▁holder▁no▁569｜>"
+      120588   control  "<｜hy_place▁holder▁no▁570｜>"
+      120589   control  "<｜hy_place▁holder▁no▁571｜>"
+      120590   control  "<｜hy_place▁holder▁no▁572｜>"
+      120591   control  "<｜hy_place▁holder▁no▁573｜>"
+      120592   control  "<｜hy_place▁holder▁no▁574｜>"
+      120593   control  "<｜hy_place▁holder▁no▁575｜>"
+      120594   control  "<｜hy_place▁holder▁no▁576｜>"
+      120595   control  "<｜hy_place▁holder▁no▁577｜>"
+      120596   control  "<｜hy_place▁holder▁no▁578｜>"
+      120597   control  "<｜hy_place▁holder▁no▁579｜>"
+      120598   control  "<｜hy_place▁holder▁no▁580｜>"
+      120599   control  "<｜hy_place▁holder▁no▁581｜>"
+      120600   control  "<｜hy_place▁holder▁no▁582｜>"
+      120601   control  "<｜hy_place▁holder▁no▁583｜>"
+      120602   control  "<｜hy_place▁holder▁no▁584｜>"
+      120603   control  "<｜hy_place▁holder▁no▁585｜>"
+      120604   control  "<｜hy_place▁holder▁no▁586｜>"
+      120605   control  "<｜hy_place▁holder▁no▁587｜>"
+      120606   control  "<｜hy_place▁holder▁no▁588｜>"
+      120607   control  "<｜hy_place▁holder▁no▁589｜>"
+      120608   control  "<｜hy_place▁holder▁no▁590｜>"
+      120609   control  "<｜hy_place▁holder▁no▁591｜>"
+      120610   control  "<｜hy_place▁holder▁no▁592｜>"
+      120611   control  "<｜hy_place▁holder▁no▁593｜>"
+      120612   control  "<｜hy_place▁holder▁no▁594｜>"
+      120613   control  "<｜hy_place▁holder▁no▁595｜>"
+      120614   control  "<｜hy_place▁holder▁no▁596｜>"
+      120615   control  "<｜hy_place▁holder▁no▁597｜>"
+      120616   control  "<｜hy_place▁holder▁no▁598｜>"
+      120617   control  "<｜hy_place▁holder▁no▁599｜>"
+      120618   control  "<｜hy_place▁holder▁no▁600｜>"
+      120619   control  "<｜hy_place▁holder▁no▁601｜>"
+      120620   control  "<｜hy_place▁holder▁no▁602｜>"
+      120621   control  "<｜hy_place▁holder▁no▁603｜>"
+      120622   control  "<｜hy_place▁holder▁no▁604｜>"
+      120623   control  "<｜hy_place▁holder▁no▁605｜>"
+      120624   control  "<｜hy_place▁holder▁no▁606｜>"
+      120625   control  "<｜hy_place▁holder▁no▁607｜>"
+      120626   control  "<｜hy_place▁holder▁no▁608｜>"
+      120627   control  "<｜hy_place▁holder▁no▁609｜>"
+      120628   control  "<｜hy_place▁holder▁no▁610｜>"
+      120629   control  "<｜hy_place▁holder▁no▁611｜>"
+      120630   control  "<｜hy_place▁holder▁no▁612｜>"
+      120631   control  "<｜hy_place▁holder▁no▁613｜>"
+      120632   control  "<｜hy_place▁holder▁no▁614｜>"
+      120633   control  "<｜hy_place▁holder▁no▁615｜>"
+      120634   control  "<｜hy_place▁holder▁no▁616｜>"
+      120635   control  "<｜hy_place▁holder▁no▁617｜>"
+      120636   control  "<｜hy_place▁holder▁no▁618｜>"
+      120637   control  "<｜hy_place▁holder▁no▁619｜>"
+      120638   control  "<｜hy_place▁holder▁no▁620｜>"
+      120639   control  "<｜hy_place▁holder▁no▁621｜>"
+      120640   control  "<｜hy_place▁holder▁no▁622｜>"
+      120641   control  "<｜hy_place▁holder▁no▁623｜>"
+      120642   control  "<｜hy_place▁holder▁no▁624｜>"
+      120643   control  "<｜hy_place▁holder▁no▁625｜>"
+      120644   control  "<｜hy_place▁holder▁no▁626｜>"
+      120645   control  "<｜hy_place▁holder▁no▁627｜>"
+      120646   control  "<｜hy_place▁holder▁no▁628｜>"
+      120647   control  "<｜hy_place▁holder▁no▁629｜>"
+      120648   control  "<｜hy_place▁holder▁no▁630｜>"
+      120649   control  "<｜hy_place▁holder▁no▁631｜>"
+      120650   control  "<｜hy_place▁holder▁no▁632｜>"
+      120651   control  "<｜hy_place▁holder▁no▁633｜>"
+      120652   control  "<｜hy_place▁holder▁no▁634｜>"
+      120653   control  "<｜hy_place▁holder▁no▁635｜>"
+      120654   control  "<｜hy_place▁holder▁no▁636｜>"
+      120655   control  "<｜hy_place▁holder▁no▁637｜>"
+      120656   control  "<｜hy_place▁holder▁no▁638｜>"
+      120657   control  "<｜hy_place▁holder▁no▁639｜>"
+      120658   control  "<｜hy_place▁holder▁no▁640｜>"
+      120659   control  "<｜hy_place▁holder▁no▁641｜>"
+      120660   control  "<｜hy_place▁holder▁no▁642｜>"
+      120661   control  "<｜hy_place▁holder▁no▁643｜>"
+      120662   control  "<｜hy_place▁holder▁no▁644｜>"
+      120663   control  "<｜hy_place▁holder▁no▁645｜>"
+      120664   control  "<｜hy_place▁holder▁no▁646｜>"
+      120665   control  "<｜hy_place▁holder▁no▁647｜>"
+      120666   control  "<｜hy_place▁holder▁no▁648｜>"
+      120667   control  "<｜hy_place▁holder▁no▁649｜>"
+      120668   control  "<｜hy_place▁holder▁no▁650｜>"
+      120669   control  "<｜hy_place▁holder▁no▁651｜>"
+      120670   control  "<｜hy_place▁holder▁no▁652｜>"
+      120671   control  "<｜hy_place▁holder▁no▁653｜>"
+      120672   control  "<｜hy_place▁holder▁no▁654｜>"
+      120673   control  "<｜hy_place▁holder▁no▁655｜>"
+      120674   control  "<｜hy_place▁holder▁no▁656｜>"
+      120675   control  "<｜hy_place▁holder▁no▁657｜>"
+      120676   control  "<｜hy_place▁holder▁no▁658｜>"
+      120677   control  "<｜hy_place▁holder▁no▁659｜>"
+      120678   control  "<｜hy_place▁holder▁no▁660｜>"
+      120679   control  "<｜hy_place▁holder▁no▁661｜>"
+      120680   control  "<｜hy_place▁holder▁no▁662｜>"
+      120681   control  "<｜hy_place▁holder▁no▁663｜>"
+      120682   control  "<｜hy_place▁holder▁no▁664｜>"
+      120683   control  "<｜hy_place▁holder▁no▁665｜>"
+      120684   control  "<｜hy_place▁holder▁no▁666｜>"
+      120685   control  "<｜hy_place▁holder▁no▁667｜>"
+      120686   control  "<｜hy_place▁holder▁no▁668｜>"
+      120687   control  "<｜hy_place▁holder▁no▁669｜>"
+      120688   control  "<｜hy_place▁holder▁no▁670｜>"
+      120689   control  "<｜hy_place▁holder▁no▁671｜>"
+      120690   control  "<｜hy_place▁holder▁no▁672｜>"
+      120691   control  "<｜hy_place▁holder▁no▁673｜>"
+      120692   control  "<｜hy_place▁holder▁no▁674｜>"
+      120693   control  "<｜hy_place▁holder▁no▁675｜>"
+      120694   control  "<｜hy_place▁holder▁no▁676｜>"
+      120695   control  "<｜hy_place▁holder▁no▁677｜>"
+      120696   control  "<｜hy_place▁holder▁no▁678｜>"
+      120697   control  "<｜hy_place▁holder▁no▁679｜>"
+      120698   control  "<｜hy_place▁holder▁no▁680｜>"
+      120699   control  "<｜hy_place▁holder▁no▁681｜>"
+      120700   control  "<｜hy_place▁holder▁no▁682｜>"
+      120701   control  "<｜hy_place▁holder▁no▁683｜>"
+      120702   control  "<｜hy_place▁holder▁no▁684｜>"
+      120703   control  "<｜hy_place▁holder▁no▁685｜>"
+      120704   control  "<｜hy_place▁holder▁no▁686｜>"
+      120705   control  "<｜hy_place▁holder▁no▁687｜>"
+      120706   control  "<｜hy_place▁holder▁no▁688｜>"
+      120707   control  "<｜hy_place▁holder▁no▁689｜>"
+      120708   control  "<｜hy_place▁holder▁no▁690｜>"
+      120709   control  "<｜hy_place▁holder▁no▁691｜>"
+      120710   control  "<｜hy_place▁holder▁no▁692｜>"
+      120711   control  "<｜hy_place▁holder▁no▁693｜>"
+      120712   control  "<｜hy_place▁holder▁no▁694｜>"
+      120713   control  "<｜hy_place▁holder▁no▁695｜>"
+      120714   control  "<｜hy_place▁holder▁no▁696｜>"
+      120715   control  "<｜hy_place▁holder▁no▁697｜>"
+      120716   control  "<｜hy_place▁holder▁no▁698｜>"
+      120717   control  "<｜hy_place▁holder▁no▁699｜>"
+      120718   control  "<｜hy_place▁holder▁no▁700｜>"
+      120719   control  "<｜hy_place▁holder▁no▁701｜>"
+      120720   control  "<｜hy_place▁holder▁no▁702｜>"
+      120721   control  "<｜hy_place▁holder▁no▁703｜>"
+      120722   control  "<｜hy_place▁holder▁no▁704｜>"
+      120723   control  "<｜hy_place▁holder▁no▁705｜>"
+      120724   control  "<｜hy_place▁holder▁no▁706｜>"
+      120725   control  "<｜hy_place▁holder▁no▁707｜>"
+      120726   control  "<｜hy_place▁holder▁no▁708｜>"
+      120727   control  "<｜hy_place▁holder▁no▁709｜>"
+      120728   control  "<｜hy_place▁holder▁no▁710｜>"
+      120729   control  "<｜hy_place▁holder▁no▁711｜>"
+      120730   control  "<｜hy_place▁holder▁no▁712｜>"
+      120731   control  "<｜hy_place▁holder▁no▁713｜>"
+      120732   control  "<｜hy_place▁holder▁no▁714｜>"
+      120733   control  "<｜hy_place▁holder▁no▁715｜>"
+      120734   control  "<｜hy_place▁holder▁no▁716｜>"
+      120735   control  "<｜hy_place▁holder▁no▁717｜>"
+      120736   control  "<｜hy_place▁holder▁no▁718｜>"
+      120737   control  "<｜hy_place▁holder▁no▁719｜>"
+      120738   control  "<｜hy_place▁holder▁no▁720｜>"
+      120739   control  "<｜hy_place▁holder▁no▁721｜>"
+      120740   control  "<｜hy_place▁holder▁no▁722｜>"
+      120741   control  "<｜hy_place▁holder▁no▁723｜>"
+      120742   control  "<｜hy_place▁holder▁no▁724｜>"
+      120743   control  "<｜hy_place▁holder▁no▁725｜>"
+      120744   control  "<｜hy_place▁holder▁no▁726｜>"
+      120745   control  "<｜hy_place▁holder▁no▁727｜>"
+      120746   control  "<｜hy_place▁holder▁no▁728｜>"
+      120747   control  "<｜hy_place▁holder▁no▁729｜>"
+      120748   control  "<｜hy_place▁holder▁no▁730｜>"
+      120749   control  "<｜hy_place▁holder▁no▁731｜>"
+      120750   control  "<｜hy_place▁holder▁no▁732｜>"
+      120751   control  "<｜hy_place▁holder▁no▁733｜>"
+      120752   control  "<｜hy_place▁holder▁no▁734｜>"
+      120753   control  "<｜hy_place▁holder▁no▁735｜>"
+      120754   control  "<｜hy_place▁holder▁no▁736｜>"
+      120755   control  "<｜hy_place▁holder▁no▁737｜>"
+      120756   control  "<｜hy_place▁holder▁no▁738｜>"
+      120757   control  "<｜hy_place▁holder▁no▁739｜>"
+      120758   control  "<｜hy_place▁holder▁no▁740｜>"
+      120759   control  "<｜hy_place▁holder▁no▁741｜>"
+      120760   control  "<｜hy_place▁holder▁no▁742｜>"
+      120761   control  "<｜hy_place▁holder▁no▁743｜>"
+      120762   control  "<｜hy_place▁holder▁no▁744｜>"
+      120763   control  "<｜hy_place▁holder▁no▁745｜>"
+      120764   control  "<｜hy_place▁holder▁no▁746｜>"
+      120765   control  "<｜hy_place▁holder▁no▁747｜>"
+      120766   control  "<｜hy_place▁holder▁no▁748｜>"
+      120767   control  "<｜hy_place▁holder▁no▁749｜>"
+      120768   control  "<｜hy_place▁holder▁no▁750｜>"
+      120769   control  "<｜hy_place▁holder▁no▁751｜>"
+      120770   control  "<｜hy_place▁holder▁no▁752｜>"
+      120771   control  "<｜hy_place▁holder▁no▁753｜>"
+      120772   control  "<｜hy_place▁holder▁no▁754｜>"
+      120773   control  "<｜hy_place▁holder▁no▁755｜>"
+      120774   control  "<｜hy_place▁holder▁no▁756｜>"
+      120775   control  "<｜hy_place▁holder▁no▁757｜>"
+      120776   control  "<｜hy_place▁holder▁no▁758｜>"
+      120777   control  "<｜hy_place▁holder▁no▁759｜>"
+      120778   control  "<｜hy_place▁holder▁no▁760｜>"
+      120779   control  "<｜hy_place▁holder▁no▁761｜>"
+      120780   control  "<｜hy_place▁holder▁no▁762｜>"
+      120781   control  "<｜hy_place▁holder▁no▁763｜>"
+      120782   control  "<｜hy_place▁holder▁no▁764｜>"
+      120783   control  "<｜hy_place▁holder▁no▁765｜>"
+      120784   control  "<｜hy_place▁holder▁no▁766｜>"
+      120785   control  "<｜hy_place▁holder▁no▁767｜>"
+      120786   control  "<｜hy_place▁holder▁no▁768｜>"
+      120787   control  "<｜hy_place▁holder▁no▁769｜>"
+      120788   control  "<｜hy_place▁holder▁no▁770｜>"
+      120789   control  "<｜hy_place▁holder▁no▁771｜>"
+      120790   control  "<｜hy_place▁holder▁no▁772｜>"
+      120791   control  "<｜hy_place▁holder▁no▁773｜>"
+      120792   control  "<｜hy_place▁holder▁no▁774｜>"
+      120793   control  "<｜hy_place▁holder▁no▁775｜>"
+      120794   control  "<｜hy_place▁holder▁no▁776｜>"
+      120795   control  "<｜hy_place▁holder▁no▁777｜>"
+      120796   control  "<｜hy_place▁holder▁no▁778｜>"
+      120797   control  "<｜hy_place▁holder▁no▁779｜>"
+      120798   control  "<｜hy_place▁holder▁no▁780｜>"
+      120799   control  "<｜hy_place▁holder▁no▁781｜>"
+      120800   control  "<｜hy_place▁holder▁no▁782｜>"
+      120801   control  "<｜hy_place▁holder▁no▁783｜>"
+      120802   control  "<｜hy_place▁holder▁no▁784｜>"
+      120803   control  "<｜hy_place▁holder▁no▁785｜>"
+      120804   control  "<｜hy_place▁holder▁no▁786｜>"
+      120805   control  "<｜hy_place▁holder▁no▁787｜>"
+      120806   control  "<｜hy_place▁holder▁no▁788｜>"
+      120807   control  "<｜hy_place▁holder▁no▁789｜>"
+      120808   control  "<｜hy_place▁holder▁no▁790｜>"
+      120809   control  "<｜hy_place▁holder▁no▁791｜>"
+      120810   control  "<｜hy_place▁holder▁no▁792｜>"
+      120811   control  "<｜hy_place▁holder▁no▁793｜>"
+      120812   control  "<｜hy_place▁holder▁no▁794｜>"
+      120813   control  "<｜hy_place▁holder▁no▁795｜>"
+      120814   control  "<｜hy_place▁holder▁no▁796｜>"
+      120815   control  "<｜hy_place▁holder▁no▁797｜>"
+      120816   control  "<｜hy_place▁holder▁no▁798｜>"
+      120817   control  "<｜hy_place▁holder▁no▁799｜>"
+      120818   control  "<｜hy_place▁holder▁no▁800｜>"
+      120819   control  "<｜hy_place▁holder▁no▁801｜>"
+      120820   control  "<｜hy_place▁holder▁no▁802｜>"
+      120821   control  "<｜hy_place▁holder▁no▁803｜>"
+      120822   control  "<｜hy_place▁holder▁no▁804｜>"
+      120823   control  "<｜hy_place▁holder▁no▁805｜>"
+      120824   control  "<｜hy_place▁holder▁no▁806｜>"
+      120825   control  "<｜hy_place▁holder▁no▁807｜>"
+      120826   control  "<｜hy_place▁holder▁no▁808｜>"
+      120827   control  "<｜hy_place▁holder▁no▁809｜>"
+      120828   control  "<｜hy_place▁holder▁no▁810｜>"
+      120829   control  "<｜hy_place▁holder▁no▁811｜>"
+      120830   control  "<｜hy_place▁holder▁no▁812｜>"
+      120831   control  "<｜hy_place▁holder▁no▁813｜>"
+  first 8       "!" """ "#" "$" "%" "&" "'" "("
+
+expert profile: none. The placement planner will start cold and the heat
+engine will rank from real routing within a few dispatches (spec §5.3).

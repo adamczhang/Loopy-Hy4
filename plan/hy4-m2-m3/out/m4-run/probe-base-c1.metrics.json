@@ -1,0 +1,95 @@
+{
+  "scorer_sha256": "0d41acdadf7c4e20d9535344848d6310c9b3c81800b38913a77fd8e2eddccf26",
+  "outcomes": {
+    "all": {
+      "wrong": 30,
+      "correct": 124,
+      "length": 3,
+      "unparsed": 1
+    },
+    "math": {
+      "correct": 45,
+      "wrong": 1,
+      "length": 1,
+      "unparsed": 1
+    },
+    "code": {
+      "wrong": 15,
+      "correct": 13,
+      "length": 2
+    },
+    "reasoning": {
+      "correct": 66,
+      "wrong": 14
+    }
+  },
+  "by_difficulty": {
+    "code/MEDIUM": {
+      "wrong": 4,
+      "correct": 1,
+      "length": 1
+    },
+    "code/HARD": {
+      "correct": 2,
+      "wrong": 4
+    },
+    "code/EASY": {
+      "correct": 5,
+      "wrong": 1
+    },
+    "code/MEDIUM_HARD": {
+      "wrong": 2,
+      "correct": 4
+    },
+    "code/VERY_HARD": {
+      "correct": 1,
+      "wrong": 4,
+      "length": 1
+    },
+    "math/Level 3": {
+      "correct": 16
+    },
+    "math/Level 4": {
+      "correct": 15,
+      "wrong": 1
+    },
+    "math/Level 5": {
+      "correct": 14,
+      "length": 1,
+      "unparsed": 1
+    },
+    "reasoning/boolean_expressions": {
+      "correct": 8
+    },
+    "reasoning/dyck_languages": {
+      "correct": 1,
+      "wrong": 7
+    },
+    "reasoning/formal_fallacies": {
+      "correct": 8
+    },
+    "reasoning/geometric_shapes": {
+      "wrong": 6,
+      "correct": 2
+    },
+    "reasoning/navigate": {
+      "correct": 8
+    },
+    "reasoning/object_counting": {
+      "correct": 8
+    },
+    "reasoning/penguins_in_a_table": {
+      "correct": 8
+    },
+    "reasoning/reasoning_about_colored_objects": {
+      "correct": 8
+    },
+    "reasoning/temporal_sequences": {
+      "correct": 8
+    },
+    "reasoning/word_sorting": {
+      "correct": 7,
+      "wrong": 1
+    }
+  }
+}

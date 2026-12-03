@@ -1,0 +1,268 @@
+{
+ "title": "M1: Hy4 serves here",
+ "objective": "Serve u3 with our loop: build Code000's engine fork in our own tree, confirm it reproduces the reference greedy outputs, port our loop code onto its hyv4flash, and show the \u03bb=0 check is exact.",
+ "updated": "6:22 AM CT \u00b7 Ubuntu 42\u00b0C, SERVE 41\u00b0C, Windows 40\u00b0C",
+ "criteria": [
+  [
+   "Gate 1",
+   "u3 serves on stock + r3.1 with sane greedy output and quality close to Code000's engine"
+  ],
+  [
+   "Exact",
+   "\u03bb=0 two-pass output bit-identical to one pass"
+  ]
+ ],
+ "decisions": [
+  {
+   "question": "Start M1",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: execute M1, coordinate with the Code000 thread."
+  },
+  {
+   "question": "Code000 thread: lane, reference outputs, r3.1 notes",
+   "status": "decided",
+   "note": "Lanes ours; no saved texts, only hashes; use fork binary read-only for fresh reference; leave stock libr4d out of our home; retry startup SIGSEGV."
+  },
+  {
+   "question": "Gate 1 failed: which engine/container?",
+   "status": "decided",
+   "note": "Owner: B, build the loop into Code000's engine fork; u3 stays the model."
+  },
+  {
+   "question": "Fork commit to pin",
+   "status": "decided",
+   "note": "Code000 PM: reproduce at 855f2b6b (known u3 hashes), then smoke-test c9e93c74; port onto c9e93c74 if u3 serves there (the tree upstream takes), else 855f2b6b."
+  },
+  {
+   "question": "Fork build toolchain",
+   "status": "decided",
+   "note": "ROCm 10.1 (owner's rule: no 10.2 baseline for the fork); gcc-14; gfx1201; their cmake recipe."
+  },
+  {
+   "question": "Private fork-of-the-fork",
+   "status": "decided",
+   "note": "Code000 PM: fine; clone at hy4-loop-adapter/engine, new local branches only, never push to their branches."
+  }
+ ],
+ "objectives": [
+  {
+   "name": "Coordinate with Code000",
+   "status": "done",
+   "owner": "me",
+   "lane": "cpu",
+   "start": "4:09 AM",
+   "detail": "Lane use, reference outputs from Code000's engine, r3.1 caveats",
+   "items": [
+    {
+     "name": "Message sent",
+     "status": "done"
+    },
+    {
+     "name": "Reply received",
+     "status": "done",
+     "note": "Lanes released; HIP 0,2 (HIP 0 = gaming card, check idle; never HIP 4); fork binary read-only for reference texts"
+    }
+   ],
+   "end": "4:10 AM"
+  },
+  {
+   "name": "CPU setup",
+   "status": "done",
+   "owner": "m1-runner (Opus)",
+   "lane": "cpu",
+   "start": "4:09 AM",
+   "detail": "Own Radiance home with r3.1 registered; rad-info plugins check",
+   "items": [
+    {
+     "name": "Home + registration",
+     "status": "done",
+     "note": "home OK; HIP 0,2 = buses 03, 09; synthetic adapters 716 tensors"
+    }
+   ],
+   "end": "4:15 AM"
+  },
+  {
+   "name": "Reference outputs from the fork binary",
+   "status": "done",
+   "owner": "m1-runner",
+   "lane": "gpu",
+   "start": "4:45 AM",
+   "detail": "Code000 fork binary read-only on u3, TP2; greedy texts + hash match vs their 17 runs",
+   "items": [
+    {
+     "name": "stock+r3.1 on u3",
+     "status": "loss",
+     "note": "refused: no u3 expert kernel"
+    },
+    {
+     "name": "Fork reference texts + hashes",
+     "status": "done",
+     "note": "fork binary reproduces the reference greedy hashes"
+    }
+   ],
+   "end": "5:05 AM"
+  },
+  {
+   "name": "Fork in our tree: pin, build, baseline",
+   "status": "done",
+   "owner": "m1-runner",
+   "lane": "heavy",
+   "detail": "Clone at the commit Code000 PM recommends; build; greedy hashes reproduce",
+   "items": [
+    {
+     "name": "Clone fork to engine/",
+     "status": "done",
+     "note": "engine/ at 855f2b6b"
+    },
+    {
+     "name": "Build 855f2b6b (ROCm 10.1)",
+     "status": "done",
+     "note": "engine/build/bin populated"
+    },
+    {
+     "name": "Reproduce reference hashes",
+     "status": "done",
+     "note": "4/4 greedy hashes match; 80 tok/s; 107.5 GiB host RAM peak"
+    },
+    {
+     "name": "Build c9e93c74 + u3 smoke",
+     "status": "done",
+     "note": "u3 serves; hashes identical; 1-client 70 tok/s (one sample); config kernels: libr4d_hy4flash"
+    }
+   ],
+   "start": "5:05 AM",
+   "end": "5:18 AM"
+  },
+  {
+   "name": "Port loop code onto the fork + \u03bb=0 check",
+   "status": "done",
+   "owner": "porter (Codex) + m1-runner",
+   "lane": "gpu",
+   "detail": "Port target c9e93c74 (serves u3, identical outputs, what upstream takes). Codex porter on branch hy4-loop/port-c9e93c74 in engine/.worktrees/c9e9; then Opus review, GPU exactness by m1-runner.",
+   "items": [
+    {
+     "name": "Port + CPU build/tests (m1-porter, Codex)",
+     "status": "done",
+     "note": "16 files +940/-38 uncommitted; build OK; CPU 160 pass, 1 unrelated fail (/root fixture), 1 card skip; synthetic adapters parse (716 tensors)"
+    },
+    {
+     "name": "Opus review",
+     "status": "done",
+     "note": "1 blocker (\u03bb=0 turned the loop off, so Gate 1 tested nothing), 5 should-fix, 4 nits"
+    },
+    {
+     "name": "Fix round 2 (porter): \u03bb=0 runs repeats + controls-only reference; S1-S5",
+     "status": "done",
+     "note": "17 files +1,079/-40; \u03bb=0 runs repeats; controls-only T=1 graph parity on CPU; CTest 160 pass / 1 unrelated fail / 1 card skip"
+    },
+    {
+     "name": "Opus re-check of fixes",
+     "status": "done",
+     "note": "0 blockers; 3 runbook should-fix (R1-R3) folded into the GPU run"
+    },
+    {
+     "name": "T=1 hashes, T=2 \u03bb=0 exact, adapter parse (GPU)",
+     "status": "done",
+     "note": "Gate 1 PASS: (a) T=1=stock 4/4+5/5; (b) controls-T=1 = T=2 \u03bb=0 4/4+5/5; \u03bb>0 deterministic; T=2 56 tok/s (-19%), T=3 48 (-31%)"
+    }
+   ],
+   "start": "5:18 AM",
+   "end": "6:52 AM"
+  },
+  {
+   "name": "u3-native training: research",
+   "status": "done",
+   "owner": "u3-native (Opus)",
+   "lane": "cpu",
+   "start": "6:22 AM",
+   "detail": "Owner decision: train on u3 (frozen base + KL teacher), not FP8. Desk research: PyTorch u3 decoder, MI300X fit/speed, local feasibility, plan changes.",
+   "items": [
+    {
+     "name": "REPORT.md + plan-changes.md",
+     "status": "done",
+     "note": "feasible: engine has a host decoder to check against; ~6 agent-days trainer work; +~$5 storage; plan.md a3a31a5"
+    }
+   ],
+   "end": "6:33 AM"
+  },
+  {
+   "name": "Gate 1",
+   "status": "done",
+   "owner": "user",
+   "lane": "user",
+   "detail": "Owner reviews G0 and exactness results",
+   "items": [],
+   "note": "passed on u3 (a,b) and m350 (b); m350 (a) ~15 min left"
+  },
+  {
+   "name": "Inkling looping research",
+   "status": "done",
+   "owner": "inkling-research (Opus)",
+   "lane": "cpu",
+   "start": "6:41 AM",
+   "detail": "Owner: check whether Inkling's looping tech should change our design (block choice, frozen-base adapter vs pretrained loop, halting, objective, expected gain).",
+   "items": [
+    {
+     "name": "REPORT.md",
+     "status": "done",
+     "note": "Thinking Machines Inkling 2 Mini: no plan change; adopt reasoning-weighted eval + T=3 scoring"
+    }
+   ],
+   "end": "6:45 AM"
+  },
+  {
+   "name": "Decision: u3 or EXL3 m-series",
+   "status": "done",
+   "owner": "mseries-serve + mseries-train (Opus)",
+   "lane": "gpu",
+   "start": "6:54 AM",
+   "detail": "Owner: m-series looks like the natural successor; research the full impact for a decision now. Serve side runs a ~45 min GPU smoke of m350 on our loop build; train side is desk only.",
+   "items": [
+    {
+     "name": "Serving: engines, GPU smoke of m350, quality, durability",
+     "status": "done",
+     "note": "fork serves m350/m410/m450 (+exl3i); Gate 1(b) PASS on m350; 55.9/43.9 tok/s T=1/2"
+    },
+    {
+     "name": "Training: EXL3 decoder, fit, plan impact",
+     "status": "done",
+     "note": "m350: numpy decoder bit-exact vs keptn C ref; trunk identical to u3; ~5.5 agent-days; HF public download (no upload/bucket); recommend train+serve same tier"
+    },
+    {
+     "name": "Decision brief to owner",
+     "status": "done",
+     "note": "owner chose m350; plan.md 79b9367"
+    }
+   ],
+   "end": "7:15 AM"
+  }
+ ],
+ "log": [
+  "M1 done (Gate 1 passed; base moved to m350); the m350 loop-off check continues in plan hy4-m2-m3",
+  "7:15 AM: OWNER DECISION: base model = EXL3-V3 m350 (train + serve); plan.md 79b9367",
+  "7:02 AM: mseries-train done: m350 easier on the trainer side; waiting on mseries-serve",
+  "6:54 AM: owner: research u3 \u2192 m-series switch; two Opus agents started",
+  "6:53 AM: owner: STOP ALL. Everything halted; nothing running; next step (u3 vs EXL3 m-series) awaits owner",
+  "6:52 AM: GATE 1 PASS (a and b); lock released; owner asked about EXL3 m-series",
+  "6:45 AM: Inkling research done; plan.md updated",
+  "6:41 AM: owner asked for Inkling looping research; Opus agent started",
+  "6:35 AM: re-check clean (0 blockers); port committed de153052; Gate 1 GPU run started",
+  "6:33 AM: u3-native research done; plan.md updated (a3a31a5); 3 owner questions",
+  "6:25 AM: porter round 2 done; Opus re-check started; GPU run needs owner's go",
+  "6:22 AM: owner: train u3-native; research started; porter resumed",
+  "6:13 AM: porter round 2 interrupted by a session restart; resumed at the full CPU suite",
+  "6:06 AM: review: B1 blocker (vacuous \u03bb=0 gate) + 5 should-fix; porter fixing",
+  "5:56 AM: porter done; Opus review started",
+  "5:35 AM: heartbeat \u2014 porter deliverables written (PORT.md, tests, gpu-check.md); awaiting its report",
+  "5:25 AM: heartbeat \u2014 porter at +335/-37 in 9 files, building",
+  "5:18 AM: c9e93c74 serves u3 (identical outputs); port target chosen; Codex porter started; Code000 PM informed",
+  "5:16 AM: 855f2b6b reproduces Code000 hashes; runner building c9e93c74 + u3 smoke; plan.md updated (fc59b32)",
+  "5:15 AM: 855f2b6b build done; runner on baseline hashes / c9e93c74 config",
+  "5:05 AM: reference texts recorded, hashes match Code000's runs; fork cloned to engine/ at 855f2b6b, configured; build running",
+  "4:45 AM: Code000 PM: pin 855f2b6b first, then try c9e93c74; ROCm 10.1 recipe; private clone OK; queued to m1-runner",
+  "4:45 AM: owner chose B (Code000 fork); asked Code000 PM for pin commit + build recipe; runner recording fork reference outputs",
+  "4:15 AM: Gate 1 FAILED: stock 2.4.1 + r3.1 cannot serve u3 (no u3 expert kernel); lock released; owner decision needed",
+  "4:10 AM: Code000 PM released lanes and shared r3.1 setup notes; lane go sent to m1-runner",
+  "4:09 AM: M1 started; lock free, GPUs idle, no radiance server; Code000 thread messaged; build plan archived"
+ ]
+}

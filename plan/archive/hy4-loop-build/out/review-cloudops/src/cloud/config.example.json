@@ -1,0 +1,15 @@
+{
+  "region": "atl1",
+  "size": "gpu-mi300x1-192gb",
+  "image": "gpu-amd-base",
+  "hourly_rate": 2.59,
+  "volume_hourly_rate": 0,
+  "cap": 50,
+  "deadline_hours": 13.5,
+  "scratch_min_bytes": 600000000000,
+  "tokenizer_dir": "/absolute/path/to/approved/hy4-tokenizer",
+  "shards": "/absolute/path/to/approved.shards",
+  "stop_after": 150,
+  "resume_run": null,
+  "resume_checkpoint": null
+}

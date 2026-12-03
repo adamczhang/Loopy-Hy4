@@ -1,0 +1,144 @@
+{
+  "selection_salt": "hy4-m4-eval-v1",
+  "input_sha256": {
+    "math.parquet": "7dca8d6e41af88ecf82f2b5f36eb5530e083aaaa86ee325f62bd5c31535178c6",
+    "taco.parquet": "5d99adc603500c05751aff9f61bed7bbd54a9ad5ea569d108b645346655aae44",
+    "bbh.tar.gz": "0bb15e11935747f7cfa42ef2e02254b70f9c9e545f6dabfd374dec3b6ba95bbc"
+  },
+  "blocklist_sha256": {
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m2-runner/probes.jsonl": "855304fe7e199d8799ee57b0649e590d895a86caa3994062d638634ea323f384"
+  },
+  "splits": {
+    "heldout": {
+      "rows": 5599,
+      "by_bucket": {
+        "code": 478,
+        "math": 2805,
+        "reasoning": 2316
+      },
+      "by_difficulty": {
+        "math": {
+          "Level 3": 891,
+          "Level 4": 925,
+          "Level 5": 989
+        },
+        "code": {
+          "EASY": 80,
+          "HARD": 109,
+          "MEDIUM": 101,
+          "MEDIUM_HARD": 92,
+          "VERY_HARD": 96
+        },
+        "reasoning": {
+          "boolean_expressions": 242,
+          "dyck_languages": 242,
+          "formal_fallacies": 242,
+          "geometric_shapes": 242,
+          "navigate": 242,
+          "object_counting": 242,
+          "penguins_in_a_table": 138,
+          "reasoning_about_colored_objects": 242,
+          "temporal_sequences": 242,
+          "word_sorting": 242
+        }
+      },
+      "sha256": "82087bd8e20fd5eef8ae7d3f55fc798587c3857d5f2e2611eba35220c7b741a3"
+    },
+    "probe": {
+      "rows": 158,
+      "by_bucket": {
+        "code": 30,
+        "math": 48,
+        "reasoning": 80
+      },
+      "by_difficulty": {
+        "math": {
+          "Level 3": 16,
+          "Level 4": 16,
+          "Level 5": 16
+        },
+        "code": {
+          "EASY": 6,
+          "HARD": 6,
+          "MEDIUM": 6,
+          "MEDIUM_HARD": 6,
+          "VERY_HARD": 6
+        },
+        "reasoning": {
+          "boolean_expressions": 8,
+          "dyck_languages": 8,
+          "formal_fallacies": 8,
+          "geometric_shapes": 8,
+          "navigate": 8,
+          "object_counting": 8,
+          "penguins_in_a_table": 8,
+          "reasoning_about_colored_objects": 8,
+          "temporal_sequences": 8,
+          "word_sorting": 8
+        }
+      },
+      "sha256": "a4117b6ab5beceb63add4d19d02bf0d1bc9c6f9e20560444a3997d1fc91ecff8"
+    },
+    "m8-half-a": {
+      "rows": 2799,
+      "by_bucket": {
+        "code": 239,
+        "math": 1402,
+        "reasoning": 1158
+      },
+      "by_difficulty": {
+        "math": {
+          "Level 3": 445,
+          "Level 4": 462,
+          "Level 5": 495
+        },
+        "code": {
+          "EASY": 40,
+          "HARD": 55,
+          "MEDIUM": 50,
+          "MEDIUM_HARD": 46,
+          "VERY_HARD": 48
+        },
+        "reasoning": {
+          "boolean_expressions": 121,
+          "dyck_languages": 121,
+          "formal_fallacies": 121,
+          "geometric_shapes": 121,
+          "navigate": 121,
+          "object_counting": 121,
+          "penguins_in_a_table": 69,
+          "reasoning_about_colored_objects": 121,
+          "temporal_sequences": 121,
+          "word_sorting": 121
+        }
+      },
+      "sha256": "d5bfd75a5936e4a11f62707df71f8dbad3af445277a448a87d9ef3f6390d5c6f"
+    }
+  },
+  "paired_power_design": {
+    "alpha_two_sided": 0.05,
+    "delta": 0.02,
+    "power": 0.8,
+    "n80_by_discordance": {
+      "0.10": 1960,
+      "0.15": 2941,
+      "0.25": 4903
+    },
+    "assumption": "independent paired items, normal approximation"
+  },
+  "excluded": {
+    "outside_math_levels": 1331,
+    "non_numeric_math_gold": 675,
+    "ambiguous_math_gold": 141,
+    "unsupported_code_cases": 145,
+    "no_passing_reference": 182,
+    "ambiguous_or_tolerance_code": 155,
+    "numeric_float_code": 9,
+    "duplicate": 1,
+    "external_overlap_or_length": 500
+  },
+  "drop_log": {
+    "path": "evaluation-drops.jsonl",
+    "sha256": "1bd78b7ca059b473c6c68609bd810a3dc6af1251367a60258e223606e4fbcc80"
+  }
+}

@@ -1,0 +1,298 @@
+{
+ "title": "Hy4-flash loop adapter: what it would take",
+ "objective": "A same-day costed report: serving plugin work, training data, training compute (rent vs local vs flat-fee plans, real prices, GPU-hours) and risks, for learning the training stack on a small model first, then a Hy4 pilot within $100.",
+ "updated": "7:13 AM CT \u00b7 Ubuntu 44\u00b0C, SERVE 48\u00b0C, Windows 43\u00b0C",
+ "criteria": [
+  [
+   "Report",
+   "Every price cited with URL and date; every estimate shows its arithmetic"
+  ],
+  [
+   "Budget fit",
+   "A concrete Hy4 pilot that fits $100, or a clear statement that none does"
+  ],
+  [
+   "Explainer",
+   "A plain-language page the owner can follow"
+  ]
+ ],
+ "decisions": [
+  {
+   "question": "Goal",
+   "status": "decided",
+   "note": "Learn the training stack; Hy4 is the vehicle, a gain is a bonus."
+  },
+  {
+   "question": "Route",
+   "status": "decided",
+   "note": "Learn small locally (free), then one short rented Hy4 pilot; full training only on later approval."
+  },
+  {
+   "question": "Budget",
+   "status": "decided",
+   "note": "$100 rental total; Claude agents do desk work; compare flat-fee GPU plans with hourly rental."
+  },
+  {
+   "question": "Quality bar",
+   "status": "decided",
+   "note": "Clear paired gain (~+2 pts held-out, T=2 vs T=1, no BetterBench regression)."
+  },
+  {
+   "question": "Timeline",
+   "status": "decided",
+   "note": "Report today; later phases paced around GPU availability."
+  },
+  {
+   "question": "Involvement",
+   "status": "decided",
+   "note": "Plain explainer per phase; owner approves rentals and phase changes."
+  },
+  {
+   "question": "OpenAI credits (~20k, subscription not API)",
+   "status": "decided",
+   "note": "Research stays Opus/Fable. Codex gpt-6.2-sol high for coding work later. Pricer checks whether the credits can pay for any GPU work."
+  },
+  {
+   "question": "May the warm-up later download Moonlight-16B-A3B (32 GB) to SERVE/models/hf?",
+   "status": "decided",
+   "note": "Owner: \"download what you need\" (7:2x AM). Qwen2.5-0.5B-Instruct + Moonlight-16B-A3B-Instruct to SERVE/models/hf; Hy4 weights go to the rented machine only."
+  },
+  {
+   "question": "GPU use",
+   "status": "decided",
+   "note": "Owner, 7:18 AM: no GPU use by this plan right now. Ask before any GPU step."
+  },
+  {
+   "question": "D1 Pilot card",
+   "status": "decided",
+   "note": "Owner: MI300X 192 GB (AMD credit, else DigitalOcean $2.59/h)."
+  },
+  {
+   "question": "D2 Apply for AMD Developer Cloud $100 credit",
+   "status": "decided",
+   "note": "Owner: apply now (owner's own sign-up; 30-day expiry noted)."
+  },
+  {
+   "question": "D3 Loop core",
+   "status": "decided",
+   "note": "Follows D1: 11-20 (fits MI300X, ~112 GB; Engram at 11 added once at entry). Untrained sweep confirms."
+  },
+  {
+   "question": "D4 Pilot size and stops",
+   "status": "decided",
+   "note": "Owner: 150 steps, $100 cap (est. 7-13 h on MI300X, ~$18-34; stop rules kept: <200 tok/s, not training in 3 h)."
+  },
+  {
+   "question": "D7 Untrained serving test (path A) before pilot",
+   "status": "decided",
+   "note": "Owner: yes, before the pilot (when GPU use is allowed again)."
+  },
+  {
+   "question": "D8 Full 1,200-step run",
+   "status": "decided",
+   "note": "Defer until pilot measures step time. -> carried to plan hy4-loop-build"
+  },
+  {
+   "question": "D6 GPU lane schedule (~22-30 h total)",
+   "status": "decided",
+   "note": "Blocked: owner said no GPU now. -> carried to plan hy4-loop-build"
+  }
+ ],
+ "objectives": [
+  {
+   "name": "Interview and plan",
+   "status": "done",
+   "owner": "me",
+   "lane": "cpu",
+   "end": "7:01 AM",
+   "detail": "Two question rounds; 6 decisions recorded",
+   "items": [
+    {
+     "name": "Interview",
+     "status": "done"
+    },
+    {
+     "name": "brief-common.md",
+     "status": "done"
+    }
+   ]
+  },
+  {
+   "name": "Compute and prices",
+   "status": "done",
+   "owner": "pricer",
+   "lane": "cpu",
+   "eta": "8:00 AM",
+   "detail": "Hourly rental, flat-fee plans, AMD clouds, storage and download costs; pilot GPU-hours",
+   "items": [
+    {
+     "name": "Hourly providers (H200/H100/B200/MI300X/RTX PRO 6000)",
+     "status": "done",
+     "note": "H200 $3.59/h RunPod Community; MI300X $2.59/h DigitalOcean"
+    },
+    {
+     "name": "Flat-fee plans (Colab, Paperspace, Lightning, Kaggle)",
+     "status": "done",
+     "note": "No flat-fee plan >96 GB/GPU; AMD Dev Cloud $100 credit (1x MI300X, application, 30 days)"
+    },
+    {
+     "name": "Weights transfer + disk costs",
+     "status": "done",
+     "note": "FP8 repo 287 GB (127 GB Engram); bf16 441 GB; 8-38 min download"
+    },
+    {
+     "name": "Pilot fits $100?",
+     "status": "done",
+     "note": "~15.8 H200-h training in $100 with 25% margin: plan 150 steps at 2k"
+    },
+    {
+     "name": "Can OpenAI subscription credits pay for GPU work?",
+     "status": "done",
+     "note": "No GPU access; Codex desk work only"
+    }
+   ],
+   "start": "7:03 AM",
+   "end": "7:09 AM"
+  },
+  {
+   "name": "Training stack and warm-up model",
+   "status": "done",
+   "owner": "trainer-scout",
+   "lane": "cpu",
+   "eta": "8:00 AM",
+   "detail": "Trainer port to Hy4, PR 50903, data plan, PyTorch on ROCm gfx1201, small local model",
+   "items": [
+    {
+     "name": "loopedqwen-next trainer: what porting means",
+     "status": "done",
+     "note": "~1,400-2,000 new lines on ~3,000 reused; 5-7 agent-days + 1-2 GPU days; adapter ~69M params"
+    },
+    {
+     "name": "Hy4 PyTorch forward + FP8 weights",
+     "status": "done",
+     "note": "PR 50903 open, not released; eager attention only; FP8 load untested; Engram tables bf16"
+    },
+    {
+     "name": "PyTorch on ROCm for R9700",
+     "status": "done",
+     "note": "Yes: AMD whl-next torch 2.15.0+rocm10.2 for py3.14 gfx1201; avoid expandable_segments (#204212)"
+    },
+    {
+     "name": "Small warm-up model for local training",
+     "status": "done",
+     "note": "Moonlight-16B-A3B, after a 1-day Qwen2.5-0.5B smoke test"
+    },
+    {
+     "name": "Training data plan",
+     "status": "done",
+     "note": "Distil Hy4's own T=1 outputs; details in data.md"
+    }
+   ],
+   "start": "7:03 AM",
+   "end": "7:16 AM"
+  },
+  {
+   "name": "Serving plugin work",
+   "status": "done",
+   "owner": "plugin-scout",
+   "lane": "cpu",
+   "eta": "7:45 AM",
+   "detail": "Fork keptn's hyv4flash r3.1; G0 gate; adapter loading; size and steps",
+   "items": [
+    {
+     "name": "keptn plugin status vs u3",
+     "status": "done",
+     "note": "Codeberg r3.1 (09d77fc) on stock 2.4.1 has a u3 expert path, never run on u3; pin r3.1 (r4 drops IQR)"
+    },
+    {
+     "name": "Work breakdown + reuse from Qwen port",
+     "status": "done",
+     "note": "G0 0.5 day/45-75 min GPU; A ~1,100 lines 2-3 days; B-serving ~1,900 new lines 3-5 days; adapter ~74M params F32"
+    }
+   ],
+   "start": "7:03 AM",
+   "end": "7:10 AM"
+  },
+  {
+   "name": "Write the report and explainer",
+   "status": "done",
+   "owner": "writer",
+   "lane": "cpu",
+   "start": "7:16 AM",
+   "eta": "8:45 AM",
+   "detail": "REPORT.md + plain-language explainer page",
+   "items": [
+    {
+     "name": "REPORT.md",
+     "status": "done",
+     "note": "out/writer/REPORT.md, 7 sections, decisions D1-D8"
+    },
+    {
+     "name": "Explainer",
+     "status": "done",
+     "note": "out/writer/explainer.html, 825 words"
+    }
+   ],
+   "end": "7:22 AM"
+  },
+  {
+   "name": "Download warm-up models",
+   "status": "done",
+   "owner": "me",
+   "lane": "cpu",
+   "start": "7:18 AM",
+   "detail": "Qwen2.5-0.5B-Instruct (~1 GB) then Moonlight-16B-A3B-Instruct (~32 GB) to SERVE; catalog after",
+   "items": [
+    {
+     "name": "Qwen/Qwen2.5-0.5B-Instruct",
+     "status": "done",
+     "note": "0.9 GiB"
+    },
+    {
+     "name": "moonshotai/Moonlight-16B-A3B-Instruct",
+     "status": "done",
+     "note": "29.7 GiB, 45 files"
+    },
+    {
+     "name": "model_library.md rows, count, total, date",
+     "status": "done",
+     "note": "38 repos, 2,541.3 GiB"
+    }
+   ],
+   "end": "7:25 AM"
+  },
+  {
+   "name": "Owner decides next phase",
+   "status": "done",
+   "owner": "user",
+   "lane": "user",
+   "detail": "Approve local warm-up (needs GPU lane) and/or the Hy4 pilot rental",
+   "items": [
+    {
+     "name": "D1, D2, D4, D7 answered",
+     "status": "done"
+    },
+    {
+     "name": "Start next plan (trainer port on Codex, desk only)?",
+     "status": "done",
+     "note": "Owner: start desk coding now -> plan hy4-loop-build"
+    }
+   ],
+   "start": "7:25 AM",
+   "end": "7:28 AM"
+  }
+ ],
+ "log": [
+  "7:28 AM: report plan complete; archived; next plan hy4-loop-build (desk coding on Codex)",
+  "7:25 AM: owner: MI300X, apply for AMD credit now, 150 steps/$100 cap, untrained test first; downloads cataloged (38 repos)",
+  "7:22 AM: writer done: REPORT.md + explainer; pilot 100 steps on 1x MI300X est. $12-22; full run est. $43-80 central; core 11-20",
+  "7:18 AM: owner: no GPU use now (none in use: only the download runs); Qwen2.5-0.5B done, Moonlight downloading",
+  "7:18 AM: owner approved downloads; warm-up models downloading to SERVE (one at a time, 4 workers)",
+  "7:16 AM: trainer-scout done: port 5-7 days; ROCm torch for gfx1201 exists; warm-up Moonlight-16B-A3B; step est. 37 s (H200, central); writer launched",
+  "7:10 AM: plugin-scout done: r3.1 has u3 path (unrun); G0 0.5 d, A 2-3 d, B-serving 3-5 d; core choice open (Engram)",
+  "7:09 AM: pricer done: H200 $3.59/h, MI300X $2.59/h; $100 = ~150-step pilot; OpenAI credits give no GPU",
+  "7:04 AM: owner has ~20k OpenAI subscription credits; pricer told to check GPU use; Codex gpt-6.2-sol for later coding",
+  "7:03 AM: owner approved; pricer, trainer-scout, plugin-scout launched (desk only)",
+  "7:01 AM: plan written; 6 decisions recorded from the interview"
+ ]
+}

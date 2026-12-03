@@ -1,0 +1,82 @@
+# M2 probe set (80 items, seed 20261203, built 2026-12-03 by m2-runner). M4 must exclude these.
+# id<TAB>source (HF dataset, config, split)<TAB>row index
+gsm8k/test/72	openai/gsm8k main test	72
+gsm8k/test/77	openai/gsm8k main test	77
+gsm8k/test/91	openai/gsm8k main test	91
+gsm8k/test/175	openai/gsm8k main test	175
+gsm8k/test/191	openai/gsm8k main test	191
+gsm8k/test/257	openai/gsm8k main test	257
+gsm8k/test/267	openai/gsm8k main test	267
+gsm8k/test/269	openai/gsm8k main test	269
+gsm8k/test/308	openai/gsm8k main test	308
+gsm8k/test/358	openai/gsm8k main test	358
+gsm8k/test/551	openai/gsm8k main test	551
+gsm8k/test/555	openai/gsm8k main test	555
+gsm8k/test/628	openai/gsm8k main test	628
+gsm8k/test/633	openai/gsm8k main test	633
+gsm8k/test/635	openai/gsm8k main test	635
+gsm8k/test/744	openai/gsm8k main test	744
+gsm8k/test/806	openai/gsm8k main test	806
+gsm8k/test/807	openai/gsm8k main test	807
+gsm8k/test/866	openai/gsm8k main test	866
+gsm8k/test/871	openai/gsm8k main test	871
+gsm8k/test/903	openai/gsm8k main test	903
+gsm8k/test/945	openai/gsm8k main test	945
+gsm8k/test/1059	openai/gsm8k main test	1059
+gsm8k/test/1075	openai/gsm8k main test	1075
+gsm8k/test/1098	openai/gsm8k main test	1098
+gsm8k/test/1113	openai/gsm8k main test	1113
+gsm8k/test/1141	openai/gsm8k main test	1141
+gsm8k/test/1151	openai/gsm8k main test	1151
+gsm8k/test/1297	openai/gsm8k main test	1297
+gsm8k/test/1313	openai/gsm8k main test	1313
+bbh/logical_deduction_five_objects/0	lukaemon/bbh logical_deduction_five_objects test	0
+bbh/logical_deduction_five_objects/112	lukaemon/bbh logical_deduction_five_objects test	112
+bbh/logical_deduction_five_objects/115	lukaemon/bbh logical_deduction_five_objects test	115
+bbh/logical_deduction_five_objects/147	lukaemon/bbh logical_deduction_five_objects test	147
+bbh/logical_deduction_five_objects/225	lukaemon/bbh logical_deduction_five_objects test	225
+bbh/logical_deduction_five_objects/234	lukaemon/bbh logical_deduction_five_objects test	234
+bbh/tracking_shuffled_objects_five_objects/42	lukaemon/bbh tracking_shuffled_objects_five_objects test	42
+bbh/tracking_shuffled_objects_five_objects/64	lukaemon/bbh tracking_shuffled_objects_five_objects test	64
+bbh/tracking_shuffled_objects_five_objects/75	lukaemon/bbh tracking_shuffled_objects_five_objects test	75
+bbh/tracking_shuffled_objects_five_objects/76	lukaemon/bbh tracking_shuffled_objects_five_objects test	76
+bbh/tracking_shuffled_objects_five_objects/147	lukaemon/bbh tracking_shuffled_objects_five_objects test	147
+bbh/tracking_shuffled_objects_five_objects/203	lukaemon/bbh tracking_shuffled_objects_five_objects test	203
+bbh/date_understanding/67	lukaemon/bbh date_understanding test	67
+bbh/date_understanding/70	lukaemon/bbh date_understanding test	70
+bbh/date_understanding/84	lukaemon/bbh date_understanding test	84
+bbh/date_understanding/106	lukaemon/bbh date_understanding test	106
+bbh/date_understanding/222	lukaemon/bbh date_understanding test	222
+bbh/date_understanding/234	lukaemon/bbh date_understanding test	234
+bbh/multistep_arithmetic_two/17	lukaemon/bbh multistep_arithmetic_two test	17
+bbh/multistep_arithmetic_two/28	lukaemon/bbh multistep_arithmetic_two test	28
+bbh/multistep_arithmetic_two/30	lukaemon/bbh multistep_arithmetic_two test	30
+bbh/multistep_arithmetic_two/47	lukaemon/bbh multistep_arithmetic_two test	47
+bbh/multistep_arithmetic_two/110	lukaemon/bbh multistep_arithmetic_two test	110
+bbh/multistep_arithmetic_two/218	lukaemon/bbh multistep_arithmetic_two test	218
+bbh/web_of_lies/23	lukaemon/bbh web_of_lies test	23
+bbh/web_of_lies/76	lukaemon/bbh web_of_lies test	76
+bbh/web_of_lies/83	lukaemon/bbh web_of_lies test	83
+bbh/web_of_lies/152	lukaemon/bbh web_of_lies test	152
+bbh/web_of_lies/191	lukaemon/bbh web_of_lies test	191
+bbh/web_of_lies/193	lukaemon/bbh web_of_lies test	193
+HumanEval/0	openai/openai_humaneval test	0
+HumanEval/5	openai/openai_humaneval test	5
+HumanEval/10	openai/openai_humaneval test	10
+HumanEval/19	openai/openai_humaneval test	19
+HumanEval/21	openai/openai_humaneval test	21
+HumanEval/28	openai/openai_humaneval test	28
+HumanEval/35	openai/openai_humaneval test	35
+HumanEval/41	openai/openai_humaneval test	41
+HumanEval/56	openai/openai_humaneval test	56
+HumanEval/72	openai/openai_humaneval test	72
+HumanEval/75	openai/openai_humaneval test	75
+HumanEval/100	openai/openai_humaneval test	100
+HumanEval/107	openai/openai_humaneval test	107
+HumanEval/118	openai/openai_humaneval test	118
+HumanEval/124	openai/openai_humaneval test	124
+HumanEval/126	openai/openai_humaneval test	126
+HumanEval/144	openai/openai_humaneval test	144
+HumanEval/151	openai/openai_humaneval test	151
+HumanEval/152	openai/openai_humaneval test	152
+HumanEval/156	openai/openai_humaneval test	156

@@ -1,0 +1,71 @@
+# keptn-port CPU tests, 2026-12-03 09:12 CST, branch hy4-loop/port-r3.2 (uncommitted on exl3-2.4.1-r3.2 / 6e3f284)
+# build: ninja -C build-hy4loop -j32 (ROCm core-10.2, gfx1201, SDK prefix keptn/.sdk from stock v2.4.1 build), 220/220, 0 warnings in changed files
+# run: ctest --test-dir build-hy4loop -j16 -LE device  (heavy lock held; no GPU, no server)
+
+8/41 Test  #1: exl3_arch_m1_test ................   Passed    0.00 sec
+26/41 Test  #2: exl3_recipe_check_test ...........   Passed    0.28 sec
+9/41 Test  #3: exl3i_plan_test ..................   Passed    0.01 sec
+11/41 Test  #4: exl3i_plan_tab_test ..............   Passed    0.00 sec
+10/41 Test  #5: exl3i_slot_test ..................   Passed    0.00 sec
+25/41 Test  #6: exl3i_twopass_host_test ..........   Passed    0.14 sec
+27/41 Test  #7: exl3i_rerank_host_test ...........   Passed    0.49 sec
+30/41 Test  #8: embed_exl3i_test .................   Passed    2.40 sec
+29/41 Test  #9: exl3i_moe_host_test ..............   Passed    1.51 sec
+12/41 Test #10: exl3i_moe_schema_test ............   Passed    0.00 sec
+39/41 Test #11: exl3i_gpu_test ...................   Passed    4.54 sec
+33/41 Test #12: exl3i_twopass ....................   Passed   28.86 sec
+34/41 Test #13: exl3i_twopass_nofuse .............   Passed   28.82 sec
+41/41 Test #14: exl3i_ks .........................   Passed    1.56 sec
+40/41 Test #15: exl3i_r16 ........................   Passed    3.00 sec
+35/41 Test #16: exl3i_aq .........................   Passed   22.84 sec
+37/41 Test #17: exl3i_rerank .....................   Passed   15.86 sec
+38/41 Test #18: exl3i_moe ........................   Passed   12.80 sec
+36/41 Test #19: embed_exl3i_gpu_test .............   Passed   21.58 sec
+23/41 Test #20: exl3quant_test ...................   Passed    0.13 sec
+24/41 Test #21: qwen35_exl3_test .................   Passed    0.13 sec
+17/41 Test #22: qwen35_exl3_claim_test ...........   Passed    0.00 sec
+28/41 Test #23: gemma4_exl3_test .................   Passed    0.98 sec
+13/41 Test #24: gemma4_exl3_claim_test ...........   Passed    0.00 sec
+21/41 Test #25: gemma4_exl3_embed_test ...........***Skipped   0.00 sec
+32/41 Test #26: bailing_exl3_test ................   Passed   10.82 sec
+16/41 Test #27: bailing_exl3_claim_test ..........   Passed    0.00 sec
+31/41 Test #28: nemotronh_exl3_test ..............   Passed    3.81 sec
+14/41 Test #29: nemotronh_exl3_claim_test ........   Passed    0.00 sec
+6/41 Test #30: hyv4flash_test ...................   Passed    0.04 sec
+19/41 Test #31: hyv4flash_claim_test .............   Passed    0.00 sec
+7/41 Test #32: hy4_ngram_host_test ..............   Passed    0.01 sec
+22/41 Test #33: hy4_loop_graph_test ..............   Passed    0.10 sec
+4/41 Test #34: hy4_loop_off_matches_stock .......   Passed    0.02 sec
+3/41 Test #35: hy4_loop_math ....................   Passed    0.03 sec
+2/41 Test #36: hy4_loop_adapter_parse ...........   Passed    0.02 sec
+1/41 Test #37: hy4_loop_lerp_host ...............   Passed    0.01 sec
+15/41 Test #39: ricursive_exl3_test ..............   Passed    0.02 sec
+18/41 Test #40: ricursive_exl3_claim_test ........   Passed    0.00 sec
+20/41 Test #41: libr4d_ricursive_host_test .......   Passed    0.00 sec
+5/41 Test #42: libr4d_ricursive_claim_test ......   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 41
+Skipped: gemma4_exl3_embed_test returns 77 by its own design (untouched upstream test).
+Not run: hy4_loop_lerp_device (label device, GPU) — PM's GPU lane.
+
+# loop-off fingerprint, pristine exl3-2.4.1-r3.2 vs port (hy4_loop_off_matches_stock): identical
+TP1 rank 0 bf16 graph=0ddf5eb81abd0436 trace=1a311b2ec8bdf5c6
+TP1 rank 0 exl3i trace=67b61e3075c68d6a
+TP2 rank 0 bf16 graph=064da71bc7469bb5 trace=a23dec3f8d581d60
+TP2 rank 0 exl3i trace=cc8e05f22bcc5b48
+TP2 rank 1 bf16 graph=f4d6d167aebbcf85 trace=5a0cca162c76f5a0
+TP2 rank 1 exl3i trace=cc8e05f22bcc5b48
+TP4 rank 0 bf16 graph=4811e52df4587ab7 trace=93e3928ac7a78978
+TP4 rank 0 exl3i trace=51e4f9852ed4b944
+TP4 rank 1 bf16 graph=7fcf67e2e39dc427 trace=3fa469036b209298
+TP4 rank 1 exl3i trace=51e4f9852ed4b944
+TP4 rank 2 bf16 graph=63ece172cea677cf trace=c9a66c0009783238
+TP4 rank 2 exl3i trace=51e4f9852ed4b944
+TP4 rank 3 bf16 graph=139e3182357fe0bf trace=2e45ef8cd308f198
+TP4 rank 3 exl3i trace=51e4f9852ed4b944
+
+# adapter parse (hy4_loop_adapter_parse, fixtures .worktrees/m1/.cache/adapters)
+zero.safetensors: 716 F32 tensors, 64948288 parameters, core 11-20
+random.safetensors: 716 F32 tensors, 64948288 parameters, core 11-20
+
+# rad-info --plugins (GPUs hidden): .home vs .home-stock differ only by hy4loop (rad-info.txt, rad-info-stock.txt)

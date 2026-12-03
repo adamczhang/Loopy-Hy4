@@ -1,0 +1,28 @@
+# mseries-serve: m1-runner/code000-tp2-nospec-u3-c9e9.yaml with only the model path changed to m350; kernels + exl3i (EXL3-V3 MoE ops)
+# m1-runner copy: port 8041 -> 18381; kernels libr4d -> libr4d_hy4flash (renamed at c9e93c74, as its scripts/backlog/nospec.yaml)
+# measure-308: = measure-329/tp2-nospec-u3.yaml (upstream scripts/backlog/nospec.yaml, model path local u3, prefix-cache-mib 16384 -> 4096, the host-memory fix; host-pool 39000 kept)
+# (the pinned 60 GiB n-gram table + 39000 MiB host pool + 16 GiB prefix tier was 7.5 GiB short on this 121 GiB host, measure-328 runs/try1-oom).
+server:
+  log: trace
+  host: 127.0.0.1
+  port: 18381
+  kernels: libr4d_hy4flash,libavx,exl3i
+memory:
+  gpu-headroom-mib: 128
+models:
+  hy4-flash:
+    model: /run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad
+    tp: 2
+    placement: expert_tiered
+    host-pool-mib: 39000
+    ngram-placement: ram
+    max-model-len: 65536
+    max-num-batched-tokens: 1024
+    checkpoint-interval: 0
+    max-num-seqs: 1
+    mm-max-patches: 0
+    busy-prefill-chunk: auto
+
+    no-prefix-cache: true
+    kld-record: "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m3-triton/desk-round2-swa/kld"
+    kld-corpus: "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m3-triton/desk-round2-swa/corpus.jsonl"

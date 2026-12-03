@@ -1,0 +1,137 @@
+{
+ "phases": [
+  {
+   "name": "c1",
+   "clients": 1,
+   "wall": 3.668208122253418,
+   "gen": 256,
+   "prompt": [
+    73
+   ],
+   "ttft": [
+    0.062
+   ],
+   "agg_tps": 69.78884279955646,
+   "sum_req_dec_tps": 70.71606437593383,
+   "decode_steps": 255.0,
+   "ms_step": 14.141058454326554,
+   "tok_per_step": 1.003921568627451,
+   "mono_ns": [
+    10548851268529,
+    10552519480399
+   ],
+   "all_decoding_s": [
+    0.06214427947998047,
+    3.668114185333252
+   ],
+   "stats": {
+    "n_layers": 0,
+    "n_experts": 0,
+    "n_units": 0,
+    "bytes": 0,
+    "movable": 0,
+    "heat": 0,
+    "early_published": 3,
+    "paced_units": 562,
+    "paced_marks": 562,
+    "paced_late": 0,
+    "promotions": 559,
+    "demotions": 571,
+    "distinct_promoted": 533,
+    "readmits": 195,
+    "readmit_16": 10,
+    "readmit_128": 98,
+    "readmit_1024": 195,
+    "heat_steps": 256,
+    "routed": 177606,
+    "routed_res": 175275,
+    "dispatches": 10496,
+    "refused": 256,
+    "no_candidate": 0,
+    "no_record": 0,
+    "starved_slab": 0,
+    "flex_bytes": -42090496.0,
+    "flex_capacity": -18038784.0,
+    "starved_pool": 0,
+    "quarantined": 1131,
+    "stage_layers": 0,
+    "staged_units": 0,
+    "staged_bytes": 0.0,
+    "stage_overflow": 0,
+    "stage_copies": 0,
+    "link_world": 0,
+    "link_ar_calls": 0,
+    "link_ar_bytes": 0,
+    "link_h2d_bytes": 1745888256,
+    "link_d2h_bytes": 986936832,
+    "link_ssd_reads": 0,
+    "link_ssd_bytes": 0,
+    "link_ssd_staging_bytes": 0,
+    "link_ssd_promoted_bytes": 0,
+    "link_ssd_deposits": 0,
+    "link_ssd_deposit_bytes": 0,
+    "link_pool_evictions": 0,
+    "link_prefetched": 0,
+    "link_prefetch_bytes": 0,
+    "link_staged_bytes": 0,
+    "link_stream_bytes": 7277534208,
+    "link_kv_stream_bytes": 0,
+    "link_kv_streaming": 0,
+    "link_kv_stream_active": 0
+   },
+   "metrics": {
+    "prefill_tokens_per_second": -62.64187264442444,
+    "decode_tokens_per_second": 10.006362915039062,
+    "decode_step_seconds_best": -5.053500000000086e-05,
+    "decode_step_seconds_recent": -2.9563000000001546e-05,
+    "engine_steps_total": 256.0,
+    "engine_steps_prefill_total": 1.0,
+    "engine_steps_decode_total": 255.0,
+    "engine_steps_ahead_total": 255.0,
+    "decode_rows_unspeculated_total": 255.0,
+    "engine_step_seconds_total": 3.660521497,
+    "engine_step_seconds_decode_total": 3.599637187000001,
+    "prefill_tokens_total": 73.0,
+    "decode_tokens_total": 255.0,
+    "attn_cached_tokens_total": 16.0,
+    "prefix_hit_cuts_total": 1.0,
+    "prefix_hit_cut_tokens_total": 16.0,
+    "http_responses_total": 1.0
+   },
+   "stage_layers": 0,
+   "hit": 0.9868754433971825,
+   "routed_per_step": 696.4941176470588,
+   "miss_units_per_step": 9.141176470588235
+  },
+  {
+   "name": "greedy",
+   "texts": [
+    {
+     "gen": 256,
+     "chars": 1059,
+     "sha256": "d6da4fb33eed29de799b81279721e990b1cc5458d5dd780a5e824373a7435ba6",
+     "text": "Below is a complete Python module implementing an **LRU Cache** with:\n\n- `get` / `put`\n- Per-entry **TTL expiry**\n- **Thread safety** via `threading.RLock`\n- Full **type hints**\n- **Docstrings**\n- Followed by a **pytest** test suite covering:\n  - LRU eviction order\n  - TTL expiry\n  - Concurrent access\n\n---\n\n## `lru_cache.py`\n\n```python\n\"\"\"\nThread-safe LRU cache with per-entry TTL expiration.\n\nUses OrderedDict to maintain insertion / access order and an RLock\nto guarantee atomicity of compound operations.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Generic, Hashable, Optional, TypeVar\n\nK = TypeVar(\"K\", bound=Hashable)\nV = TypeVar(\"V\")\n\n\nclass LRUCache(Generic[K, V]):\n    \"\"\"\n    A thread-safe Least Recently Used (LRU) cache with TTL support.\n\n    Entries expire individually based on the TTL provided at insertion time.\n    Expired entries are treated as missing and are removed lazily on access.\n\n    Parameters\n    ----------\n    capacity : int\n        Maximum number"
+    },
+    {
+     "gen": 256,
+     "chars": 862,
+     "sha256": "0699709c4be2911589a34d9f85274ca1d5686482a04ef3611ea125792b1a5eac",
+     "text": "You want an O(n) rewrite of a function that finds all **unique ordered pairs** `(nums[i], nums[j])` with `i != j` and `nums[i] + nums[j] == target`, excluding duplicates by reversed pair.\n\nKey observations:\n- The original returns **ordered pairs** `(a, b)` where `a + b == target`.\n- It avoids including both `(a, b)` and `(b, a)` by checking `(nums[j], nums[i]) not in out`.\n- It also avoids `(x, x)` when there's only one occurrence of `x` (since `i != j`), but **does** include `(x, x)` if there are at least two indices with value `x`.\n- Output order: the original iterates `i` from 0..n-1, `j` from 0..n-1, so the first time a pair `(a, b)` is appended is at the smallest `i` with value `a` and smallest `j` with value `b` (with `i != j`). The output list order follows that discovery order.\n\nWe can achieve O(n) by:\n1. Counting frequencies of each value.\n2"
+    },
+    {
+     "gen": 102,
+     "chars": 284,
+     "sha256": "e7a23c5d9a2f3a45a8e9976590318c2e0670e5aa4494b268911817d23a0bce60",
+     "text": "The function has two bugs:\n\n1. `s` is not initialized before use.\n2. The loop uses `i <= n`, which accesses `a[n]` out of bounds for an array of size `n`.\n\nCorrected code:\n\n```c\nint sum(int *a, int n) {\n  int s = 0;\n  for (int i = 0; i < n; i++) {\n    s += a[i];\n  }\n  return s;\n}\n```"
+    },
+    {
+     "gen": 64,
+     "chars": 265,
+     "sha256": "d21e722efd0c907f1db4277878f87ab142e57b3b43927779c37fea1d40c422ff",
+     "text": "The snippet is truncated in the middle of `attn_paged_prefill`, so the review below is necessarily limited to the code shown. I\u2019ll first list concrete bugs/issues, then summarize the design.\n\n## Review / bugs and correctness concerns\n\n### `avx_planes.cpp`\n\n1. **E4M",
+     "name": "arrival5.7K"
+    }
+   ]
+  }
+ ]
+}

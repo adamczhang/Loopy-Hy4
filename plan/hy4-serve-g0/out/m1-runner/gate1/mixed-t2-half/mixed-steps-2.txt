@@ -1,0 +1,1 @@
+I step 195 MIXED n_seq=4 n_tok=1968  [0] slot=0 q=1 ctx=38  [1] slot=3 q=11 ctx=2544 ck=2  [2] slot=2 q=1954 ctx=0  [3] slot=1 q=2 ctx=3392 ck=3

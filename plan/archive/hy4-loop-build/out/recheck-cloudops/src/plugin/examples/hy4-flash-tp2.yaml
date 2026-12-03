@@ -1,0 +1,36 @@
+# Tencent Hy4-flash EXL3-V3 on 2x RDNA 4 (32 GiB VRAM each) with stock Radiance v2.4.1.
+# Run with:
+#   RADIANCE_HY4_ENGRAM_EPS=f32 RADIANCE_HOME=/path/to/radiance_home radiance --config examples/hy4-flash-tp2.yaml
+#
+# Notes on stock Radiance v2.4.1:
+#   - `override-chat-template` uses examples/hy4-chat-template.jinja (replaces str.format() with Jinja ~).
+#   - `mm-max-patches: 0` disables vision on stock v2.4.1 until upstream Radiance adds the Hy4 vision processor.
+#   - Remove `mm-max-patches: 0` when running on a Radiance binary with the Hy4 vision processor enabled.
+#   - `ngram-placement: disk` is supported starting with exl3-2.4.1-r3 (OOT per-row RowScale embed_lookup_q).
+
+server:
+  host: 127.0.0.1
+  port: 8080
+  kernels: "libr4d_hy4flash,libavx,exl3i"
+
+models:
+  hy4-flash-exl3:
+    model: /path/to/hy4-flash-exl3-v3-m350.rad
+    tp: 2
+    p2p: on
+    tp-wire: wht6
+    num-speculative-tokens: 5
+    draft-coupling: on
+    draft-window: adaptive
+    max-model-len: 131072
+    max-num-seqs: 16
+    max-num-batched-tokens: 4096
+    prefill-span: 2
+    ngram-placement: ram
+    embedding-placement: ram
+    kv-cache-dtype: bf16
+    mm-max-patches: 0
+    override-chat-template: examples/hy4-chat-template.jinja
+    expert-profile: /path/to/expert-profile.json
+    expert-pin-top: 0.65
+    host-pool-mib: 22500

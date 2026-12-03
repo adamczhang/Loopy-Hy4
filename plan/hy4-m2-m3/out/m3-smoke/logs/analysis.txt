@@ -1,0 +1,18 @@
+steps A 400 B1 205 B2 201 - 400
+A   1- 50 loss 0.0679 ce 0.0648 kl 0.00560 s/step 0.649 tok/s 3735
+A  51-100 loss 0.0117 ce 0.0059 kl 0.00618 s/step 0.621 tok/s 3823
+A 101-150 loss 0.0361 ce 0.0295 kl 0.01563 s/step 0.653 tok/s 3797
+A 151-200 loss 0.0332 ce 0.0267 kl 0.01568 s/step 0.627 tok/s 3847
+A 201-250 loss 0.0111 ce 0.0052 kl 0.00904 s/step 0.656 tok/s 3695
+A 251-300 loss 0.0421 ce 0.0357 kl 0.02364 s/step 0.633 tok/s 3828
+A 301-350 loss 0.0053 ce 0.0016 kl 0.00473 s/step 0.618 tok/s 3837
+A 351-400 loss 0.0254 ce 0.0187 kl 0.02540 s/step 0.672 tok/s 3690
+T=2: 203 steps, mean s/step 0.563, tok/s 4327
+T=3: 197 steps, mean s/step 0.722, tok/s 3341
+B1 vs A steps 1-200 max abs diff 0; B2 (resumed 201-400) vs A max rel diff 0; same T draw True
+B2 first steps: [(201, 0.0101, 0.0101), (202, 0.0027, 0.0027), (203, 0.0076, 0.0076)]
+Traceback (most recent call last):
+  File "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m3-smoke/scripts/analyze.py", line 23, in <module>
+    print("VRAM used peak GiB (rocm-smi, card 2):", round(max(int(r[-1]) for r in rows) / 2**30, 2), "samples", len(rows))
+                                                          ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: max() iterable argument is empty

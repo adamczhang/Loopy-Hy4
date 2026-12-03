@@ -1,0 +1,5 @@
+layers 0-10          experts packed  14.60 GiB (bf16   72.5 GB, FP8   36.2 GB) | non-routed packed  1.45 GiB (bf16   3.3 GB) | Engram tables 15.06 GiB
+layers 11-41         experts packed  45.26 GiB (bf16  224.7 GB, FP8  112.3 GB) | non-routed packed  4.07 GiB (bf16   9.2 GB) | Engram tables 45.18 GiB
+layers 11-20 (core)  experts packed  14.60 GiB (bf16   72.5 GB, FP8   36.2 GB) | non-routed packed  1.35 GiB (bf16   3.0 GB) | Engram tables 15.06 GiB
+layers 21-41         experts packed  30.66 GiB (bf16  152.2 GB, FP8   76.1 GB) | non-routed packed  2.73 GiB (bf16   6.2 GB) | Engram tables 30.12 GiB
+head (output.weight) packed 1.04 GiB incl. token_embd; per MoE layer experts bf16 7.25 GB, packed 1.460 GiB

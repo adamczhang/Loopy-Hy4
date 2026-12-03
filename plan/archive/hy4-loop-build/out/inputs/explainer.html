@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hy4 Loop Adapter</title>
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#1f2328; --muted:#5c6370; --card:#ffffff; --line:#d9dce1;
+  --accent:#2f6fb3; --accent-soft:#e3eef9; --warm:#b4602a; --warm-soft:#f8eadf; --ok:#2e7d4f;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171a; --fg:#e6e8eb; --muted:#9aa3ae; --card:#1d2024; --line:#343a42;
+    --accent:#7fb2e8; --accent-soft:#1f3347; --warm:#e8a172; --warm-soft:#3a2a1f; --ok:#6cc495;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171a; --fg:#e6e8eb; --muted:#9aa3ae; --card:#1d2024; --line:#343a42;
+  --accent:#7fb2e8; --accent-soft:#1f3347; --warm:#e8a172; --warm-soft:#3a2a1f; --ok:#6cc495;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.7rem;line-height:1.25;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 28px}
+h2{font-size:1.2rem;margin:36px 0 8px}
+p{margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+.key{background:var(--accent-soft);border-color:transparent}
+svg{display:block;width:100%;height:auto}
+svg text{font:13px system-ui,sans-serif;fill:var(--fg)}
+svg .small{font-size:11px;fill:var(--muted)}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .core{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
+svg .gate{fill:var(--warm-soft);stroke:var(--warm);stroke-width:2}
+svg .arrow{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .loop{stroke:var(--accent);stroke-width:2;fill:none;stroke-dasharray:5 4}
+ol.timeline{list-style:none;padding:0;margin:0;border-left:2px solid var(--line)}
+ol.timeline li{position:relative;padding:0 0 14px 18px}
+ol.timeline li::before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--accent)}
+ol.timeline li.paid::before{background:var(--warm);border-color:var(--warm)}
+ol.timeline li.later::before{border-style:dashed;border-color:var(--muted)}
+.tag{font-size:.8rem;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.num{white-space:nowrap}
+.note{color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Teaching Hy4-flash to think twice</h1>
+<p class="sub">A plain-language guide to the loop adapter plan, 2 December 2026. Numbers marked "about" are estimates; none has been measured on Hy4 yet.</p>
+
+<h2>What a loop is</h2>
+<p>Hy4-flash is a stack of 42 layers. Each word it writes passes through every layer once. A <b>loop</b> sends each word through a block in the middle a second time. The model gets more thinking per word without adding any weights.</p>
+<p>The catch: the model never learned to see its own layers twice. Repeat a block untrained and it can get confused. So we add a small <b>adapter</b> that teaches it how to use the second pass.</p>
+
+<div class="card">
+<svg viewBox="0 0 340 430" role="img" aria-labelledby="dtitle" style="max-width:400px;margin:0 auto">
+  <title id="dtitle">Loop diagram: layers 0 to 10 run once, a gate feeds layers 11 to 20, which run twice, then layers 21 to 41 produce the answer.</title>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" style="fill:var(--muted)"/>
+    </marker>
+  </defs>
+  <text x="130" y="18" text-anchor="middle" class="small">a word comes in</text>
+  <path class="arrow" d="M130 24 V40" marker-end="url(#ah)"/>
+  <rect class="box" x="40" y="42" width="180" height="56" rx="8"/>
+  <text x="130" y="66" text-anchor="middle">Layers 0-10</text>
+  <text x="130" y="86" text-anchor="middle" class="small">run once, result saved</text>
+  <path class="arrow" d="M130 98 V122" marker-end="url(#ah)"/>
+  <rect class="gate" x="60" y="124" width="140" height="50" rx="8"/>
+  <text x="130" y="146" text-anchor="middle">Entry gate</text>
+  <text x="130" y="164" text-anchor="middle" class="small">adapter</text>
+  <path class="arrow" d="M130 174 V198" marker-end="url(#ah)"/>
+  <rect class="core" x="40" y="200" width="180" height="62" rx="8"/>
+  <text x="130" y="226" text-anchor="middle">Layers 11-20</text>
+  <text x="130" y="246" text-anchor="middle" class="small">the loop core + adapter</text>
+  <path class="loop" d="M220 231 H285 V149 H202" marker-end="url(#ah)"/>
+  <text x="292" y="186" class="small">pass 2</text>
+  <path class="arrow" d="M130 262 V286" marker-end="url(#ah)"/>
+  <rect class="box" x="40" y="288" width="180" height="56" rx="8"/>
+  <text x="130" y="312" text-anchor="middle">Layers 21-41</text>
+  <text x="130" y="332" text-anchor="middle" class="small">read the result</text>
+  <path class="arrow" d="M130 344 V362" marker-end="url(#ah)"/>
+  <text x="130" y="378" text-anchor="middle" class="small">next word</text>
+  <text x="170" y="406" text-anchor="middle" class="small">Gray: the frozen original model.</text>
+  <text x="170" y="422" text-anchor="middle" class="small">Colored: where the adapter acts.</text>
+</svg>
+</div>
+
+<h2>What the adapter is</h2>
+<p>The adapter is tiny: about 70 million numbers, against about 155 billion in the model (0.05%). It has three parts. The <b>entry gate</b> blends the first pass's result with the original input. <b>Mixers</b> let each core layer see what it did last pass. Small <b>LoRA</b> corrections nudge each layer differently on each pass.</p>
+<p>Every part starts at zero. On day one the looped model gives exactly the same answers as the normal model. Training only moves it away from that if doing so helps.</p>
+
+<h2>What training does</h2>
+<div class="card key">
+<p><b>The original model is frozen.</b> Not one of its 155 billion numbers changes. Only the adapter learns.</p>
+<p style="margin:0">We show the looped model text that Hy4 wrote itself, keeping only answers we can check are correct. It learns from two signals: predict the next word of that good answer, and stay close to what the normal one-pass model would say. Learning from the model's own answers is called <b>self-distillation</b>.</p>
+</div>
+<p>Each training step reads about 32,000 to 49,000 words of text, scores the adapter, and adjusts it a little. A full run is 1,200 steps.</p>
+
+<h2>Why it needs a big rented GPU</h2>
+<p>To train, the layers from the loop onward must sit in one GPU's memory at once, along with working space. That is about 130 to 165 GB. Our four cards have 32 GB each. Splitting the model across them would make training slow and fragile.</p>
+<p>One trick helps: layers 0-10 never change and never loop, so we run them once over the training text and save the result. They don't need to be on the card. Even so, the rest needs a single card with 141 GB (NVIDIA H200) or 192 GB (AMD MI300X). We recommend the <b>MI300X</b>: it has the most room, it is cheaper per hour, and it runs the same AMD software we use at home.</p>
+
+<h2>The plan, step by step</h2>
+<ol class="timeline">
+<li><b>Smoke test on a tiny model</b> (Qwen 0.5B, at home). Check the trainer works end to end. <span class="tag">free · 1-2 days</span></li>
+<li><b>Warm-up on Moonlight-16B</b> (at home). A small model built like Hy4. Learn the whole stack where mistakes cost nothing. <span class="tag">free · 2-3 days</span></li>
+<li><b>Write the Hy4 trainer</b> and test it on a toy-sized Hy4. <span class="tag">free · 5-7 days</span></li>
+<li><b>Test the loop in our server</b> (Radiance), untrained, on four candidate loop blocks. Shows whether looping helps at all. <span class="tag">free · 2-3 days</span></li>
+<li><b>Make training data</b>: Hy4 answers questions at home; keep the correct ones. <span class="tag">free · 1-2 days</span></li>
+<li class="paid"><b>Rented Hy4 pilot</b>: 100 training steps on one MI300X. Measures the real speed and whether the loss falls. <span class="tag">about $12-22, or $0 with AMD's free credit · 5-9 hours</span></li>
+<li><b>Serve the adapter</b> in Radiance and compare one pass vs two. <span class="tag">free · 3-5 days</span></li>
+<li class="later"><b>Full 1,200-step run</b>, only with your approval after the pilot. <span class="tag">about $43-80 if the pilot speed matches the estimate</span></li>
+</ol>
+<p class="note">Days are agent working days. Coding goes to Codex; research and write-ups to Claude. Each phase ends with a short explainer like this one.</p>
+
+<h2>What $100 buys</h2>
+<table>
+<tr><th>Item</th><th>Cost</th></tr>
+<tr><td>The pilot on an MI300X ($2.59 an hour at DigitalOcean)</td><td class="num">about $12-22</td></tr>
+<tr><td>Same pilot if AMD grants its $100 developer credit</td><td class="num">$0</td></tr>
+<tr><td>A second attempt if the first one fails</td><td class="num">fits</td></tr>
+<tr><td>Full run, if speed is as estimated</td><td class="num">about $43-80</td></tr>
+<tr><td>Full run, if speed is at the slow end</td><td class="num">$108-210 (needs approval)</td></tr>
+</table>
+<p class="note" style="margin-top:10px">The OpenAI credits cannot rent a GPU. They pay for the coding work instead, which is most of the effort.</p>
+
+<h2>Decisions for you</h2>
+<table>
+<tr><th>Question</th><th>Recommendation</th></tr>
+<tr><td>Which card for the pilot?</td><td>One MI300X; an H200 if the AMD route fails</td></tr>
+<tr><td>Apply for AMD's free $100 credit?</td><td>Yes, once the trainer passes its tests (it expires after 30 days)</td></tr>
+<tr><td>Which layers loop?</td><td>11-20, confirmed by the untrained server test</td></tr>
+<tr><td>How big a pilot?</td><td>100 steps, $40 cap, stop early if it runs slow</td></tr>
+<tr><td>Warm-up models (1 GB + 32 GB download)?</td><td>Qwen 0.5B, then Moonlight-16B</td></tr>
+<tr><td>Test the untrained loop first?</td><td>Yes: it is free and picks the layers</td></tr>
+<tr><td>Full run?</td><td>Decide after the pilot's measured speed</td></tr>
+</table>
+<p class="note" style="margin-top:16px">The goal is to learn the training stack. A pilot that shows no gain still meets it. The quality bar for later phases is about +2 points on held-out questions with two passes, and no loss elsewhere.</p>
+</main>
+</body>
+</html>

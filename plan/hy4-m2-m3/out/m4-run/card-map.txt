@@ -1,0 +1,1 @@
+HIP_VISIBLE_DEVICES=0,2 -> buses: 03 09

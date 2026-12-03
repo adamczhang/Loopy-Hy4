@@ -1,0 +1,14 @@
+2026-12-03 · RED-LINUX · c9e93c74 + uncommitted round-two port
+
+ROCm core-10.1 Release build with g++-14 and gfx1201 passed under heavy.lock.
+Full CPU rerun under heavy.lock: ctest -j16 -LE '^gpu$' with ROCR_VISIBLE_DEVICES=99.
+160 passed, 1 failed, 1 skipped in 127.78 s. All five focused loop tests passed.
+Hy4 fake ABI observed T=2 λ=0 run the repeat and lerp. Its physical graph matched controls-only T=1.
+The reentrant operand liveness, environment validation, EXL3i shared-up replay, scalar math, lerp emulator and schema checks passed.
+Failure: unchanged cvec_test receives EACCES on its hard-coded /root/.gemini fixture.
+Skip: r4d_bf16_capacity_test requires a card.
+Both synthetic fixtures parsed as 716 F32 tensors and 64,948,288 parameters. An invalid t_max was refused.
+All 57 patch hunks are marked and mapped. The patch matches the worktree and applies to the unchanged index.
+GPU runbook Bash and Python syntax checks passed. Its scorer passed a dry run on recorded data. Live TP2 verification remains pending.
+
+Raw logs: build-r2.log, loop-tests-r2.log, cpu-ctest-r2.log, adapter-parse-r2.log

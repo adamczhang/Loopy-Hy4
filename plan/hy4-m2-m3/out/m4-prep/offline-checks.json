@@ -1,0 +1,195 @@
+{
+  "scorer_sha256": "0d41acdadf7c4e20d9535344848d6310c9b3c81800b38913a77fd8e2eddccf26",
+  "pool_sha256": "1a740ea5cef565f0031890b4fe4daa3ec819dd4338c02df5207eec9176b6eef9",
+  "heldout": 5599,
+  "probe": 158,
+  "m8_half_a": 2799,
+  "pool_rows_checked": 13392,
+  "training_rows": 12322,
+  "training_mix": {
+    "source": {
+      "HuggingFaceH4/ultrachat_200k": 2464,
+      "allenai/qasc": 1848,
+      "nvidia/OpenMathInstruct-2": 4929,
+      "BAAI/TACO": 2853,
+      "codeparrot/apps": 228
+    },
+    "difficulty": {
+      "chat_unrated": 2464,
+      "science_unrated": 1848,
+      "math_competition_style": 4174,
+      "code_easy": 638,
+      "math_gsm8k_style": 755,
+      "code_unknown_difficulty": 737,
+      "code_hard": 515,
+      "code_very_hard": 384,
+      "code_competition": 224,
+      "code_medium": 261,
+      "code_medium_hard": 318,
+      "code_interview": 4
+    },
+    "mode": {
+      "direct": 6161,
+      "think": 6161
+    },
+    "bucket": {
+      "chat": 2464,
+      "science": 1848,
+      "math": 4929,
+      "code": 3081
+    }
+  },
+  "prefix_mix": {
+    "500": {
+      "source": {
+        "HuggingFaceH4/ultrachat_200k": 104,
+        "allenai/qasc": 80,
+        "nvidia/OpenMathInstruct-2": 201,
+        "BAAI/TACO": 108,
+        "codeparrot/apps": 7
+      },
+      "difficulty": {
+        "chat_unrated": 104,
+        "science_unrated": 80,
+        "math_competition_style": 174,
+        "code_easy": 19,
+        "math_gsm8k_style": 27,
+        "code_unknown_difficulty": 28,
+        "code_hard": 22,
+        "code_very_hard": 19,
+        "code_competition": 7,
+        "code_medium": 12,
+        "code_medium_hard": 8
+      },
+      "mode": {
+        "direct": 249,
+        "think": 251
+      },
+      "bucket": {
+        "chat": 104,
+        "science": 80,
+        "math": 201,
+        "code": 115
+      }
+    },
+    "2000": {
+      "source": {
+        "HuggingFaceH4/ultrachat_200k": 405,
+        "allenai/qasc": 339,
+        "nvidia/OpenMathInstruct-2": 790,
+        "BAAI/TACO": 430,
+        "codeparrot/apps": 36
+      },
+      "difficulty": {
+        "chat_unrated": 405,
+        "science_unrated": 339,
+        "math_competition_style": 666,
+        "code_easy": 96,
+        "math_gsm8k_style": 124,
+        "code_unknown_difficulty": 109,
+        "code_hard": 86,
+        "code_very_hard": 64,
+        "code_competition": 36,
+        "code_medium": 36,
+        "code_medium_hard": 39
+      },
+      "mode": {
+        "direct": 1002,
+        "think": 998
+      },
+      "bucket": {
+        "chat": 405,
+        "science": 339,
+        "math": 790,
+        "code": 466
+      }
+    },
+    "4000": {
+      "source": {
+        "HuggingFaceH4/ultrachat_200k": 833,
+        "allenai/qasc": 618,
+        "nvidia/OpenMathInstruct-2": 1565,
+        "BAAI/TACO": 918,
+        "codeparrot/apps": 66
+      },
+      "difficulty": {
+        "chat_unrated": 833,
+        "science_unrated": 618,
+        "math_competition_style": 1308,
+        "code_easy": 195,
+        "math_gsm8k_style": 257,
+        "code_unknown_difficulty": 231,
+        "code_hard": 178,
+        "code_very_hard": 129,
+        "code_competition": 64,
+        "code_medium": 89,
+        "code_medium_hard": 96,
+        "code_interview": 2
+      },
+      "mode": {
+        "direct": 2000,
+        "think": 2000
+      },
+      "bucket": {
+        "chat": 833,
+        "science": 618,
+        "math": 1565,
+        "code": 984
+      }
+    }
+  },
+  "prefix_max_gap_percentage_points": {
+    "500": {
+      "source": 1.554,
+      "difficulty": 1.378,
+      "mode": 0.2,
+      "bucket": 2.004
+    },
+    "2000": {
+      "source": 1.952,
+      "difficulty": 1.952,
+      "mode": 0.1,
+      "bucket": 1.952
+    },
+    "4000": {
+      "source": 0.877,
+      "difficulty": 1.174,
+      "mode": 0.0,
+      "bucket": 0.877
+    }
+  },
+  "eval_prefix_tokens": {
+    "heldout": {
+      "p50": 93,
+      "p90": 280,
+      "p95": 552,
+      "max": 1530
+    },
+    "probe": {
+      "p50": 128,
+      "p90": 585,
+      "p95": 692,
+      "max": 935
+    },
+    "m8-half-a": {
+      "p50": 93,
+      "p90": 284,
+      "p95": 536,
+      "max": 1530
+    }
+  },
+  "eval_generation_cap": 3072,
+  "code_and_math_gold_drops_verified": {
+    "outside_math_levels": 1331,
+    "non_numeric_math_gold": 675,
+    "ambiguous_math_gold": 141,
+    "unsupported_code_cases": 145,
+    "no_passing_reference": 182,
+    "ambiguous_or_tolerance_code": 155,
+    "numeric_float_code": 9,
+    "duplicate": 1,
+    "external_overlap_or_length": 500
+  },
+  "pool_overlap_count": 0,
+  "v2_procedural_candidates_checked_in_memory": 1396
+}

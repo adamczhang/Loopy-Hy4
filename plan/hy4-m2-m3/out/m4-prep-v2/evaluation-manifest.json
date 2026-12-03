@@ -1,0 +1,152 @@
+{
+  "selection_salt": "hy4-m4-v2",
+  "replaced_families": [
+    "boolean_expressions",
+    "navigate",
+    "object_counting",
+    "penguins_in_a_table",
+    "reasoning_about_colored_objects",
+    "temporal_sequences"
+  ],
+  "input_sha256": {
+    "v1_manifest": "7eeb0b98e05a50be4c331bc0d43e305fd084187876006e86a234373b44825f6a"
+  },
+  "blocklist_sha256": {
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m2-runner/probes.jsonl": "855304fe7e199d8799ee57b0649e590d895a86caa3994062d638634ea323f384",
+    "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/m4-prep/betterbench-exclusions.jsonl": "797423f3d3bf4b2b5a7275519c32e089c5160c7fecccb228f75a402d77b943ff"
+  },
+  "splits": {
+    "heldout": {
+      "rows": 5599,
+      "by_bucket": {
+        "code": 478,
+        "math": 2805,
+        "reasoning": 2316
+      },
+      "by_difficulty": {
+        "math": {
+          "Level 3": 891,
+          "Level 5": 989,
+          "Level 4": 925
+        },
+        "code": {
+          "MEDIUM": 101,
+          "VERY_HARD": 96,
+          "MEDIUM_HARD": 92,
+          "HARD": 109,
+          "EASY": 80
+        },
+        "reasoning": {
+          "dyck_languages": 242,
+          "formal_fallacies": 242,
+          "geometric_shapes": 242,
+          "word_sorting": 242,
+          "modular_trace": 242,
+          "route_rotation": 242,
+          "inventory_queries": 242,
+          "deduction_order": 138,
+          "tracking_swaps": 242,
+          "bracket_completion": 242
+        }
+      },
+      "sha256": "c03e01dd017148390bc4440cf61e84660bd7264ace37694eff1f0c6d0e86b4f2"
+    },
+    "probe": {
+      "rows": 158,
+      "by_bucket": {
+        "code": 30,
+        "math": 48,
+        "reasoning": 80
+      },
+      "by_difficulty": {
+        "math": {
+          "Level 3": 16,
+          "Level 4": 16,
+          "Level 5": 16
+        },
+        "code": {
+          "MEDIUM": 6,
+          "HARD": 6,
+          "EASY": 6,
+          "MEDIUM_HARD": 6,
+          "VERY_HARD": 6
+        },
+        "reasoning": {
+          "dyck_languages": 8,
+          "formal_fallacies": 8,
+          "geometric_shapes": 8,
+          "word_sorting": 8,
+          "modular_trace": 8,
+          "route_rotation": 8,
+          "inventory_queries": 8,
+          "deduction_order": 8,
+          "tracking_swaps": 8,
+          "bracket_completion": 8
+        }
+      },
+      "sha256": "844da3a6801bd0c07273a16ea292586ddf73a4a3ddd8cdfe403af1780afa5850"
+    },
+    "m8-half-a": {
+      "rows": 2799,
+      "by_bucket": {
+        "code": 239,
+        "math": 1402,
+        "reasoning": 1158
+      },
+      "by_difficulty": {
+        "math": {
+          "Level 3": 445,
+          "Level 4": 462,
+          "Level 5": 495
+        },
+        "code": {
+          "EASY": 40,
+          "HARD": 55,
+          "MEDIUM": 50,
+          "MEDIUM_HARD": 46,
+          "VERY_HARD": 48
+        },
+        "reasoning": {
+          "bracket_completion": 121,
+          "deduction_order": 69,
+          "dyck_languages": 121,
+          "formal_fallacies": 121,
+          "geometric_shapes": 121,
+          "inventory_queries": 121,
+          "modular_trace": 121,
+          "route_rotation": 121,
+          "tracking_swaps": 121,
+          "word_sorting": 121
+        }
+      },
+      "sha256": "8305ce4f3d0181ff6579eccd58ff0ed9b62cbb7d5b8d56a334965b27f0cec16d"
+    }
+  },
+  "paired_power_design": {
+    "alpha_two_sided": 0.05,
+    "delta": 0.02,
+    "power": 0.8,
+    "n80_by_discordance": {
+      "0.10": 1960,
+      "0.15": 2941,
+      "0.25": 4903
+    },
+    "assumption": "independent paired items, normal approximation"
+  },
+  "excluded": {
+    "ambiguous_or_tolerance_code": 155,
+    "no_passing_reference": 182,
+    "unsupported_code_cases": 145,
+    "numeric_float_code": 9,
+    "duplicate": 1,
+    "outside_math_levels": 1331,
+    "non_numeric_math_gold": 675,
+    "ambiguous_math_gold": 141,
+    "external_overlap_or_length": 500,
+    "v2_family_swap": 1396
+  },
+  "drop_log": {
+    "path": "evaluation-drops.jsonl",
+    "sha256": "b26cbb50b031724c5c7639e562e1fbde94723bc39693f180237da72f14c2f99c"
+  }
+}

@@ -1,0 +1,5 @@
+What is 17 times 23? Give the integer first and one sentence explaining the multiplication.
+Lucy has seven red and five green beads. She gives away three red beads. How many beads are left? Answer in one sentence.
+Translate "The train arrives at noon." into French. Output only the translation.
+Write a Python function named reverse_words that reverses the word order of a string using whitespace splitting. Include no dependencies.
+Which is heavier, a kilogram of steel or a kilogram of feathers? Explain in one short sentence.

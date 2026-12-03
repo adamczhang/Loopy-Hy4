@@ -1,0 +1,29 @@
+# Tencent Hy4-flash EXL3-V3 on 4x RDNA 4 (32 GiB VRAM each, 100% VRAM) with stock Radiance v2.4.1.
+# Run with:
+#   RADIANCE_HY4_ENGRAM_EPS=f32 RADIANCE_HOME=/path/to/radiance_home radiance --config examples/hy4-flash-tp4.yaml
+
+server:
+  host: 127.0.0.1
+  port: 8080
+  kernels: "libr4d_hy4flash,libavx,exl3i"
+
+models:
+  hy4-flash-exl3:
+    model: /path/to/hy4-flash-exl3-v3-m410.rad
+    tp: 4
+    p2p: on
+    tp-wire: wht6
+    placement: all_vram
+    host-pool-mib: 0
+    ngram-placement: ram
+    embedding-placement: vram
+    kv-cache-dtype: bf16
+    num-speculative-tokens: 5
+    draft-coupling: on
+    draft-window: adaptive
+    max-model-len: 200000
+    max-num-seqs: 32
+    max-num-batched-tokens: 4096
+    prefill-span: 2
+    mm-max-patches: 0
+    override-chat-template: examples/hy4-chat-template.jinja

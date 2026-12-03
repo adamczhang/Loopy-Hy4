@@ -1,0 +1,48 @@
+== G0: pristine r3.2 plugin on stock 2.4.1 (hashes recorded in stock/)
+stock greedy sha256: 808b529e7d4b 39f712355a1e eb420f92a3fd 47cda450f0ac
+stock G0 traces: 5b5268a3d546 89e72ee222bd 7f9f31f7ae72 b6235525adea 4066216a5967
+== gate (a): the port with the loop off reproduces the pristine plugin
+stock -> port, no loop variable: 4/4 greedy, 5/5 traces
+stock -> port, RADIANCE_LOOP_PASSES=1: 4/4 greedy, 5/5 traces
+== gate (b): controls T=1 vs T=2 lambda=0
+t1-controls -> t2-zero: 4/4 greedy, 5/5 traces
+t2-zero loop line: present: Hy4 loop: layers 11-20, 2 passes, block, damping 0, route fresh, Engram anchor
+== informational
+stock -> t1-controls (graph controls cost): 4/4 greedy, 5/5 traces
+determinism stock: identical (5 prompts x2)
+determinism t2-half: identical (5 prompts x2)
+determinism t2-one: identical (5 prompts x2)
+determinism t3-half: identical (5 prompts x2)
+resume t1-controls: {"prompt_tokens": 5386, "cached_2": 4096, "cache_hit_2": true, "identical": false}
+resume t2-half: {"prompt_tokens": 5386, "cached_2": 4096, "cache_hit_2": true, "identical": false}
+refeed t1-controls: 39/39 agree, misses []
+refeed t2-half: 40/40 agree, misses []
+R3 (T=2 within one miss of controls): yes (0 vs 0)
+mixed mixed-controls: FAIL ['mixed-controls:mixed']
+mixed mixed-t2-half: FAIL ['mixed-t2-half:mixed']
+variant variant-layer: pass 'Here are three well-known rivers:  \n\n1. **Nile River**'
+variant variant-reuse: pass 'Here are three well-known rivers:  \n\n1. **Nile River**'
+variant variant-every: pass 'Here are three well-known rivers:  \n\n1. **Nile River**'
+== tok/s, one client
+stock: probe c1 (256 tok) 69.6 | 1-client 128 tok 70.39
+off: probe c1 (256 tok) 69.5 | 1-client 128 tok 69.43
+t1-controls: probe c1 (256 tok) 66.6 | 1-client 128 tok 66.82
+t2-zero: probe c1 (256 tok) 54.8 | 1-client 128 tok 54.73
+t2-half: probe c1 (256 tok) None | 1-client 128 tok 54.91
+t3-half: probe c1 (256 tok) None | 1-client 128 tok 47.16
+== peak host RSS (VmHWM) and min free VRAM per case
+mixed-controls: VmHWM 90.6 GiB, max card VRAM used 32409 MiB
+mixed-t2-half: VmHWM 91.1 GiB, max card VRAM used 32412 MiB
+off: VmHWM 90.7 GiB, max card VRAM used 32391 MiB
+stock: VmHWM 90.7 GiB, max card VRAM used 32398 MiB
+t1: VmHWM 90.7 GiB, max card VRAM used 32391 MiB
+t1-controls: VmHWM 90.6 GiB, max card VRAM used 32395 MiB
+t2-half: VmHWM 91.1 GiB, max card VRAM used 32394 MiB
+t2-one: VmHWM 91.1 GiB, max card VRAM used 32391 MiB
+t2-zero: VmHWM 91.1 GiB, max card VRAM used 32395 MiB
+t3-half: VmHWM 91.6 GiB, max card VRAM used 32404 MiB
+variant-every: VmHWM 91.1 GiB, max card VRAM used 32406 MiB
+variant-layer: VmHWM 91.1 GiB, max card VRAM used 32407 MiB
+variant-reuse: VmHWM 91.1 GiB, max card VRAM used 32405 MiB
+== failed steps (2): ['mixed-controls:mixed', 'mixed-t2-half:mixed']
+GATE 1: (a) PASS  (b) PASS

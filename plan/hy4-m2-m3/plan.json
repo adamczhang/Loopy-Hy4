@@ -1,0 +1,411 @@
+{
+ "title": "Hy4 loop adapter: M0-M10",
+ "objective": "Baseline 1 by ~3:30 PM CT: finish what is in flight (Gate S, M3 exit, M4 calibration + collection, merges), start nothing new, then stop and plan. Full critical path: plan.md.",
+ "updated": "2026-12-03 10:50 AM",
+ "criteria": [
+  [
+   "Baseline 1",
+   "Gate S run; M3 exit (parity + T=3 check); M4 v2 calibrated + ~2,600 rows; branches merged; GPUs idle; one-page report"
+  ],
+  [
+   "Gate 1 (M1)",
+   "loop off = keptn plugin, controls-T=1 = T=2 λ=0, bit for bit — PASSED 9:38 AM"
+  ],
+  [
+   "Gate S (M1b)",
+   "greedy spec-on = spec-off at T=1/2/3; acceptance + tok/s measured; before Gate 3"
+  ],
+  [
+   "M3 exit",
+   "layer-wise parity passes (negative controls fail); T=3 train step fits one card; loss falls on m350"
+  ],
+  [
+   "Gate 2 (M4)",
+   "~2,600 kept rows, drop rates, samples, probe baseline ≤75%; owner OK"
+  ],
+  [
+   "Gate 3 (M5)",
+   "all of the above + rehearsal clean + cleanup done + ledger $0; owner approves the pilot"
+  ],
+  [
+   "Gate 4 (M6)",
+   "projected full run under $350; M8 data options decided"
+  ]
+ ],
+ "decisions": [
+  {
+   "question": "Base model",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: EXL3-V3 m350, trained and served (replaces u3)."
+  },
+  {
+   "question": "Resume after Stop all",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: resume; overlap M2 (GPU) with M3 decoder (desk)."
+  },
+  {
+   "question": "M2 size",
+   "status": "decided",
+   "note": "Owner: short (~2 h GPU)."
+  },
+  {
+   "question": "GPU cards",
+   "status": "decided",
+   "note": "Owner: no gaming card; x8,x8,x4,x4 → TP1/TP2 on HIP 0+2 (his GPU1+GPU3), TP4 on all."
+  },
+  {
+   "question": "Gate 2 target and held-out staging",
+   "status": "decided",
+   "note": "PM: ~2,600 kept rows for the pilot (~2.6-3.9 GPU h); held-out staged: probe → fixed half (M8) → full set once (M10)."
+  },
+  {
+   "question": "Parity location; batched experts",
+   "status": "decided",
+   "note": "PM: parity is a local M3 exit gate (layer-wise mode on one x8 card); batched expert decode before M6."
+  },
+  {
+   "question": "Engine",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: stop everything; move to stock Radiance + keptn's repo (radiance-exl3-oot r3.2). Code000 fork retired to reference."
+  },
+  {
+   "question": "Agent model",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: Opus for everything; no more Codex."
+  },
+  {
+   "question": "Plan regenerated",
+   "status": "decided",
+   "note": "PM, 2026-12-03: plan.md rewritten as the going-forward critical path; this plan's objectives reordered to the next steps."
+  },
+  {
+   "question": "Speculative decoding",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: required before any cloud work. Gate S (spec-on = spec-off with the loop) before Gate 3."
+  },
+  {
+   "question": "AMD credit + other credits",
+   "status": "decided",
+   "note": "Owner, 2026-12-03: sign up for the AMD credit and look for other compute credit deals; prepare M5 now."
+  }
+ ],
+ "objectives": [
+  {
+   "name": "M0 · Desk prep",
+   "status": "done",
+   "owner": "PM",
+   "lane": "desk",
+   "detail": "Report, trainer port, data scripts, plugin path A, cloud scripts; merged 2026-12-02.",
+   "items": [
+    {
+     "name": "Reviewed and merged",
+     "status": "done"
+    }
+   ],
+   "end": "Dec 2"
+  },
+  {
+   "name": "M1 · Hy4 serves here with the loop (+ speculation)",
+   "status": "running",
+   "owner": "loop-spec-fix (Opus)",
+   "lane": "desk",
+   "detail": "Gate 1 passed 9:38 AM on stock 2.4.1 + keptn r3.2 (8452620): bit-exact checks, deterministic; 69.4 / 54.7 / 47.2 tok/s at T=1/2/3 (fork 55.9/43.9). M1b: speculation with the loop (owner: required before cloud). M1b built on keptn branch hy4-loop/spec (4 hunks, no stock edits; DFly2 reads layers outside the core); 8/8 CPU tests; review running; Gate S 35-60 min GPU.",
+   "items": [
+    {
+     "name": "Port loop onto keptn r3.2 + Opus review",
+     "status": "done"
+    },
+    {
+     "name": "Gate 1 on m350 TP2 (HIP 0+2)",
+     "status": "done"
+    },
+    {
+     "name": "M1b design + build speculation with the loop",
+     "status": "done"
+    },
+    {
+     "name": "Opus review of M1b: plugin sound; fix Gate S driver (B1, B2, per-prompt verdict)",
+     "status": "done"
+    },
+    {
+     "name": "Fix Gate S driver (loop-spec-fix)",
+     "status": "running"
+    },
+    {
+     "name": "Gate S on GPU",
+     "status": "pending"
+    },
+    {
+     "name": "Refuse or test loop + i8 KV (review S3)",
+     "status": "done"
+    }
+   ],
+   "start": "8:44 AM"
+  },
+  {
+   "name": "M2 · Untrained loop test",
+   "status": "done",
+   "owner": "PM",
+   "lane": "gpu",
+   "detail": "New engine: base 73/80 (x2); 11-20 T=2 λ1 73, λ0.5 74; T=3 λ0.5 74; p=1.0. Keep 11-20.",
+   "items": [
+    {
+     "name": "Sweep on the fork",
+     "status": "done"
+    },
+    {
+     "name": "Re-check on stock + keptn",
+     "status": "done"
+    }
+   ],
+   "end": "9:58 AM"
+  },
+  {
+   "name": "M3 · First real training + m350 trainer base",
+   "status": "blocked",
+   "owner": "parity-fix (Opus)",
+   "lane": "gpu",
+   "detail": "Smoke train exact (CE 0.166→0.082; resume and export exact). m350 decoders bit-exact on CPU and Triton; captures done. Parity hit an out-of-memory bug (all layers' experts staged at once) — fix running.",
+   "items": [
+    {
+     "name": "ROCm venv + Qwen smoke train",
+     "status": "done"
+    },
+    {
+     "name": "m350 CPU decoders (merged d000202)",
+     "status": "done"
+    },
+    {
+     "name": "Triton decode bit-exact on HIP 0",
+     "status": "done"
+    },
+    {
+     "name": "TP2 activation captures (4)",
+     "status": "done"
+    },
+    {
+     "name": "Layer-wise parity + negative controls",
+     "status": "blocked"
+    },
+    {
+     "name": "T=3 train check on one card",
+     "status": "pending"
+    },
+    {
+     "name": "A few real m350 training steps locally",
+     "status": "pending"
+    },
+    {
+     "name": "Merge branch 3cf3d79 to main",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "name": "M4 · Pilot data + held-out set → Gate 2",
+   "status": "running",
+   "owner": "PM (m4-gpu.sh)",
+   "lane": "gpu",
+   "detail": "Pool 12,322 prompts (math 40 / code 25 / science 15 / chat 20); held-out probe 158 → half 2,799 → full 5,599; branch 23c4cb0. Calibration running (61 tok/s 1 client, 367 tok/s 8 clients).",
+   "items": [
+    {
+     "name": "Pipeline, held-out sets, review fixes",
+     "status": "done"
+    },
+    {
+     "name": "Probe calibration: 124/158 (78.5%; reweighted 84%) > 75% → swap 6 BBH families",
+     "status": "done"
+    },
+    {
+     "name": "Refreeze v2 sets + re-measure v2 probe (target ≤75%)",
+     "status": "running"
+    },
+    {
+     "name": "Collect ~2,600 kept rows (~2.5-3 h)",
+     "status": "pending"
+    },
+    {
+     "name": "Merge branch 23c4cb0 to main",
+     "status": "pending"
+    },
+    {
+     "name": "Owner: Gate 2",
+     "status": "pending"
+    }
+   ],
+   "start": "10:12 AM"
+  },
+  {
+   "name": "M5 · Cloud ready + cleanup → Gate 3",
+   "status": "running",
+   "owner": "credits (Opus) + owner",
+   "lane": "desk",
+   "detail": "Owner account steps any time (~15 min). Cleanup of fork/u3/Codex leftovers after M3 and M4 merge; deletes on owner OK.",
+   "items": [
+    {
+     "name": "Credits research: AMD form steps + other compute deals",
+     "status": "done"
+    },
+    {
+     "name": "Owner: AMD credit request submitted 2026-12-03; email by ~Tue Dec 8 (chase devcloudrequests@amd.com after Thu Dec 10); activate at Gate 3",
+     "status": "done"
+    },
+    {
+     "name": "Owner: DigitalOcean account, tokens, AMD credit application",
+     "status": "pending"
+    },
+    {
+     "name": "Token tests, watchdog, ledger",
+     "status": "pending"
+    },
+    {
+     "name": "$0.05 rehearsal",
+     "status": "pending"
+    },
+    {
+     "name": "Cleanup after the engine move (list deletes for owner OK)",
+     "status": "pending"
+    },
+    {
+     "name": "Owner: Gate 3 (pilot go)",
+     "status": "pending"
+    }
+   ],
+   "start": "10:25 AM"
+  },
+  {
+   "name": "M6 · Hy4 pilot (rented, $26-40) → Gate 4",
+   "status": "pending",
+   "owner": "PM",
+   "lane": "cloud",
+   "detail": "One MI300X, steps 1-150 of 1,200, pre-flight first hour, stop rules; Gate 4 projects the full run and decides M8 data options.",
+   "items": [
+    {
+     "name": "Launch + pre-flight",
+     "status": "pending"
+    },
+    {
+     "name": "Steps 1-150",
+     "status": "pending"
+    },
+    {
+     "name": "Export + teardown",
+     "status": "pending"
+    },
+    {
+     "name": "Owner: Gate 4",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "name": "M7 · Serve the trained adapter",
+   "status": "pending",
+   "owner": "(Opus, desk)",
+   "lane": "desk",
+   "detail": "Path B on our keptn branch with speculation; desk can start now; GPU after M6.",
+   "items": [
+    {
+     "name": "Path B desk (3-5 agent-days)",
+     "status": "pending"
+    },
+    {
+     "name": "GPU: T=1 exact with adapter, T=2/3, speed",
+     "status": "pending"
+    },
+    {
+     "name": "Paired test of the pilot adapter",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "name": "M8 · Full training run (rented, $50-200)",
+   "status": "pending",
+   "owner": "PM",
+   "lane": "cloud",
+   "detail": "Resume 150 → 1,200; data top-up ~15M tokens locally; evaluate the 2,799 half at T=1/2/3 + BetterBench; one retry if flat.",
+   "items": [
+    {
+     "name": "Data top-up (+ Gate 4 options)",
+     "status": "pending"
+    },
+    {
+     "name": "Rented steps 150-1,200",
+     "status": "pending"
+    },
+    {
+     "name": "Local evaluation",
+     "status": "pending"
+    },
+    {
+     "name": "Retry if flat",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "name": "M9 · Reinforcement stage (optional)",
+   "status": "pending",
+   "owner": "—",
+   "lane": "cloud",
+   "detail": "~200 rented steps rewarding verified answers; only if M8 shows promise and budget allows.",
+   "items": [
+    {
+     "name": "Own approval",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "name": "M10 · Verdict and wrap-up",
+   "status": "pending",
+   "owner": "PM",
+   "lane": "desk",
+   "detail": "Full 5,599 set once + BetterBench; serve-or-not; durability script for keptn releases; explainer; archive.",
+   "items": [
+    {
+     "name": "Final evaluation",
+     "status": "pending"
+    },
+    {
+     "name": "Durability + explainer + archive",
+     "status": "pending"
+    }
+   ]
+  }
+ ],
+ "log": [
+  "Owner: Opus for everything, no Codex. Codex porter cancelled (no edits made); port restarted on Opus",
+  "8:44 AM: OWNER: stop everything, move to keptn's repo. All tracks paused; keptn cloned at r3.2; keptn-porter started",
+  "8:32 AM: triton review: 2 blockers + 6 should-fix; Codex fixing; parity stays local",
+  "8:31 AM: m4-prep review: 2 blockers + 7 should-fix; Codex fixing; held-out staged",
+  "8:22 AM: m3-triton desk done; Opus review started",
+  "8:22 AM: m4-prep done; Opus review started (held-out size and collection time vs plan)",
+  "8:21 AM: card rules corrected (HIP 0+2 = x8 pair); smoke collecting data; M4 prep drafting",
+  "8:09 AM: M1 closed on m350; M2 done (keep 11-20); decoder merged; m350 hash running; m3-smoke, m3-triton, m4-prep started",
+  "7:54 AM: decoder round 2 done; committed ffd2a00, merged to main d000202",
+  "7:47 AM: decoder review clean of blockers; Codex fixing 3 should-fix + nits",
+  "7:39 AM: m3-decoder done; Opus review started",
+  "7:37 AM: probe set built (80); sweep started (baseline); decoder: layer-11 CPU pass with m350 weights",
+  "7:27 AM: owner said Resume; plan started; m2-runner (GPU) and m3-decoder (desk) launched",
+  "2026-12-03 afternoon: plan regenerated for m350 on stock Radiance + keptn r3.2; all agents Opus; keptn-porter running; everything else paused until Gate 1.",
+  "9:20 AM: keptn-porter done (220/220 build, 40/41 ctest + 1 upstream skip, loop-off fingerprint = pristine r3.2); keptn-port-review (Opus) started",
+  "9:20 AM: owner asked for a cleanup goal; added after M4 (desk, before Gate 3)",
+  "9:25 AM: review done (0 blockers, 3 should-fix, 7 nits; go); PM applied S1 (card map 03/09 pre-flight) and S2 (stock determinism); Gate 1 started on HIP 0+2",
+  "9:37 AM: Gate 1 PASS on stock + r3.2 (a 4/4+5/5 twice, b 4/4+5/5; det identical incl. stock); tok/s 70.4 stock, 69.4 off, 54.7 T=2, 47.2 T=3 (fork 55.9/43.9); mixed-batch drift in both controls and loop (stock behaviour)",
+  "9:39 AM: owner: Continue (Gate 1 accepted). keptn port committed locally 8452620; M2 re-check started on HIP 0+2; m3-triton and m4-prep resumed on Opus (desk)",
+  "9:58 AM: M2 re-check done on the new engine: same as the fork (base 73/80; looped 73-74/80, p=1.0); keep 11-20. 9:59 AM: m3-smoke resumed on GPU (Opus)",
+  "10:01 AM: m3-triton done (re-pointed, decode-dump bit-exact, taps work on stock+keptn); committed 3cf3d79 on its branch; GPU steps queued after smoke",
+  "10:04 AM: owner: speculative decoding required before cloud work; loop-spec (Opus) started; plan.md step 5 + Gate S",
+  "10:05 AM: m3-smoke done (trainer works on ROCm; Triton decode needed for m350). m4-prep done, committed 23c4cb0. M3 GPU steps (b)-(e) started on HIP 0/0+2",
+  "10:12 AM: M3 (b) Triton bit-exact pass, (c) captures done, (d) OOM → parity-fix (Opus). M4 calibration started after fixing the driver's WT path (m1 env.sh overrode it)",
+  "10:30 AM: owner: regenerate the plan on the M system; plan.md and this page rebuilt as M0-M10",
+  "10:25 AM: owner: sign up for AMD credit, look for other credit deals, prepare. Application text updated for m350; credits researcher (Opus) started",
+  "10:34 AM: owner submitted the AMD Developer Cloud credit request; credits research done (REPORT.md)",
+  "10:35 AM: calibration 124/158 (math 45/48, reasoning 66/80, code 13/30); reweighted 84% > 75% → swap 6 saturated BBH families; refreeze + v2 calibration running. 1 vs 8 clients: 118/158 texts differ, only 4 correctness flips",
+  "10:39 AM: loop-spec done (speculation with the loop, 8/8 CPU tests, i8 KV now refused); loop-spec-review (Opus) started",
+  "10:47 AM: loop-spec-review: plugin diff sound, loop-off unchanged; 2 blockers in the Gate S driver → loop-spec-fix (Opus)",
+  "10:55 AM: owner asked for an interim Baseline 1 to stop and plan; scope = in-flight work only (plan.md)"
+ ]
+}

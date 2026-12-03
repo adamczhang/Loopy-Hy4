@@ -1,0 +1,314 @@
+{
+  "format": "loop-distill-jsonl-v1",
+  "sequence_length": 2048,
+  "pad_id": 151643,
+  "stop_id": 151645,
+  "think_token_ids": null,
+  "tokenizer": {
+    "tokenizer_config.json": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+    "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539"
+  },
+  "tokenizer_fingerprint": "ca3b2e1f2088f42e43ea2d47c654e568b708bd21f7252b23628cb6ee638551d9",
+  "teacher": {
+    "teacher": "Qwen2.5-0.5B-Instruct@7ae5576 HF-transformers bf16 m3-smoke",
+    "model": "qwen2.5-0.5b-instruct",
+    "dry_run": false,
+    "profile": "qwen",
+    "request": {
+      "model": "qwen2.5-0.5b-instruct",
+      "n": 1,
+      "stream": false,
+      "max_tokens": 1024,
+      "temperature": 0.7,
+      "top_p": 0.8,
+      "top_k": 20,
+      "repetition_penalty": 1.1
+    },
+    "run_fingerprint": "f8a707d023fbf9031da9ac5d1755b2306a113775fbfdb0acdf6b2c4620055046"
+  },
+  "files": [
+    "train-00000.jsonl"
+  ],
+  "shards": [
+    {
+      "path": "train-00000.jsonl",
+      "split": "train",
+      "rows": 509,
+      "active_tokens": 300476
+    }
+  ],
+  "counts": {
+    "kept": 509,
+    "train": 509,
+    "fallback_count_mismatch": 3
+  },
+  "completion_ids": {
+    "retokenized": 509,
+    "retokenized_count_matches": 482,
+    "appended_stop_id": 0,
+    "retokenized_count_differs": 27
+  },
+  "attrition": {
+    "bucket": {
+      "chat": {
+        "all": {
+          "rows": 408,
+          "dropped": 3,
+          "drop_rate": 0.0074,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "fallback_count_mismatch": 3,
+            "kept": 405
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 408,
+          "dropped": 3,
+          "drop_rate": 0.0074,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "fallback_count_mismatch": 3,
+            "kept": 405
+          },
+          "think_without_trace": 0
+        }
+      },
+      "math": {
+        "all": {
+          "rows": 98,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 98
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 98,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 98
+          },
+          "think_without_trace": 0
+        }
+      },
+      "science": {
+        "all": {
+          "rows": 6,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 6
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 6,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 6
+          },
+          "think_without_trace": 0
+        }
+      }
+    },
+    "difficulty": {
+      "chat_unrated": {
+        "all": {
+          "rows": 408,
+          "dropped": 3,
+          "drop_rate": 0.0074,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "fallback_count_mismatch": 3,
+            "kept": 405
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 408,
+          "dropped": 3,
+          "drop_rate": 0.0074,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "fallback_count_mismatch": 3,
+            "kept": 405
+          },
+          "think_without_trace": 0
+        }
+      },
+      "math_competition_style": {
+        "all": {
+          "rows": 78,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 78
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 78,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 78
+          },
+          "think_without_trace": 0
+        }
+      },
+      "math_gsm8k_style": {
+        "all": {
+          "rows": 20,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 20
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 20,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 20
+          },
+          "think_without_trace": 0
+        }
+      },
+      "science_unrated": {
+        "all": {
+          "rows": 6,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 6
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 6,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 6
+          },
+          "think_without_trace": 0
+        }
+      }
+    },
+    "source": {
+      "HuggingFaceH4/ultrachat_200k": {
+        "all": {
+          "rows": 408,
+          "dropped": 3,
+          "drop_rate": 0.0074,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "fallback_count_mismatch": 3,
+            "kept": 405
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 408,
+          "dropped": 3,
+          "drop_rate": 0.0074,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "fallback_count_mismatch": 3,
+            "kept": 405
+          },
+          "think_without_trace": 0
+        }
+      },
+      "allenai/qasc": {
+        "all": {
+          "rows": 6,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 6
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 6,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 6
+          },
+          "think_without_trace": 0
+        }
+      },
+      "nvidia/OpenMathInstruct-2": {
+        "all": {
+          "rows": 98,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 98
+          },
+          "think_without_trace": 0
+        },
+        "direct": {
+          "rows": 98,
+          "dropped": 0,
+          "drop_rate": 0.0,
+          "truncated": 0,
+          "truncation_rate": 0.0,
+          "reasons": {
+            "kept": 98
+          },
+          "think_without_trace": 0
+        }
+      }
+    }
+  },
+  "active_tokens": {
+    "train": {
+      "chat": 251411,
+      "math": 48408,
+      "science": 657
+    },
+    "heldout": {},
+    "probe": {}
+  }
+}

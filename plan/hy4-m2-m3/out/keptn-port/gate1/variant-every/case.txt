@@ -1,0 +1,1 @@
+home=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home yaml=/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/plan/hy4-m2-m3/out/keptn-port/scripts/tp2-m350-nospec-loop.yaml env=RADIANCE_LOOP_PASSES=2 RADIANCE_LOOP_DAMP=0.5 RADIANCE_LOOP_ENGRAM=every

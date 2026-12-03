@@ -1,0 +1,147 @@
+I device: built with HIP but no device is visible -- using the host backend
+I device: host backend, 1 device(s) [0:host]
+plugins on /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock
+   0 exl3i            0.3.0    kernels         14 kernel(s),   8 schema(s), built for gfx1201
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/kernels/exl3i.so
+   1 glm              0.1.0    kernels          3 kernel(s),   1 schema(s), built for gfx1201
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/kernels/glm.so
+   2 libavx           0.1.0    kernels        297 kernel(s), 297 schema(s), built for host
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/kernels/libavx.so
+   3 libr4d_hy4flash  0.5.0    kernels        273 kernel(s), 321 schema(s), built for gfx1201
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/kernels/libr4d_hy4flash.so
+   4 spechub          0.1.0    kernels          8 kernel(s),   4 schema(s), built for gfx1201
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/kernels/spechub.so
+   5 libref           0.1.0    kernels        297 kernel(s), 297 schema(s), built for host, a reference implementation
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/kernels/libref.so
+   6 anima            0.1.0    architecture  anima @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/anima.so
+   7 bailing_exl3     0.1.0    architecture  bailinghybrid @ exl3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_exl3.so
+   8 bailing_hybrid   0.1.0    architecture  bailinghybrid @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_hybrid.so
+   9 bailing_hybrid_gguf 0.1.0    architecture  bailinghybrid @ gguf_ftype_25
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_hybrid_gguf.so
+  10 bailing_hybrid_gguf_q4km 0.1.0    architecture  bailinghybrid @ gguf_ftype_15
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_hybrid_gguf_q4km.so
+  11 bailing_hybrid_gguf_q5km 0.1.0    architecture  bailinghybrid @ gguf_ftype_17
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_hybrid_gguf_q5km.so
+  12 bailing_hybrid_gguf_q6k 0.1.0    architecture  bailinghybrid @ gguf_ftype_18
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_hybrid_gguf_q6k.so
+  13 bailing_hybrid_gguf_q80 0.1.0    architecture  bailinghybrid @ gguf_ftype_7
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/bailing_hybrid_gguf_q80.so
+  14 breeze           0.1.0    architecture  breeze @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/breeze.so
+  15 clef_bf16        0.1.0    architecture  clef @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/clef_bf16.so
+  16 clef_fp8         0.1.0    architecture  clef @ fp8_e4m3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/clef_fp8.so
+  17 deepseek41       0.1.0    architecture  deepseek41 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/deepseek41.so
+  18 embgemma2        0.1.0    architecture  embeddinggemma2 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/embgemma2.so
+  19 ernie55          0.1.0    architecture  ernie55 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/ernie55.so
+  20 fishomni         0.1.0    architecture  fishomni @ bsgemm-moe
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/fishomni.so
+  21 flint            0.1.0    architecture  flint @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/flint.so
+  22 flux3            0.1.0    architecture  flux3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/flux3.so
+  23 flux3distilled   0.1.0    architecture  flux3distilled @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/flux3distilled.so
+  24 gemma3           0.1.0    architecture  gemma3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/gemma3.so
+  25 gemma4           0.1.0    architecture  gemma4 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/gemma4.so
+  26 gemma4_bf16      0.1.0    architecture  gemma4 @ compressed-tensors
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/gemma4_bf16.so
+  27 gemma4_exl3      0.1.0    architecture  gemma4 @ exl3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/gemma4_exl3.so
+  28 glm5next         0.1.0    architecture  glm5next @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/glm5next.so
+  29 hunyuan3d2       0.1.0    architecture  hunyuan3d2 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/hunyuan3d2.so
+  30 hyv3_bf16        0.2.0    architecture  hyv3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/hyv3_bf16.so
+  31 hyv3_fp8         0.2.0    architecture  hyv3 @ fp8
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/hyv3_fp8.so
+  32 hyv3_gguf        0.2.0    architecture  hyv3 @ gguf_ftype_15
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/hyv3_gguf.so
+  33 hyv4flash        0.2.0    architecture  hyv4flash @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/hyv4flash.so
+  34 inkling2         0.1.0    architecture  inkling2 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/inkling2.so
+  35 krea2            0.1.0    architecture  krea2 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/krea2.so
+  36 laya             0.1.0    architecture  laya @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/laya.so
+  37 lfm2_bf16        0.2.0    architecture  lfm2 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/lfm2_bf16.so
+  38 lfm3_bf16        0.1.0    architecture  lfm3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/lfm3_bf16.so
+  39 llama_dense_fp8  0.1.0    architecture  llama @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/llama_dense_fp8.so
+  40 llama_fp8        0.1.0    architecture  llama @ fp8_e4m3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/llama_fp8.so
+  41 ltx2             0.1.0    architecture  ltx2 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/ltx2.so
+  42 minimaxh3        0.1.0    architecture  minimaxh3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/minimaxh3.so
+  43 minimaxmusic3    0.1.0    architecture  minimaxmusic3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/minimaxmusic3.so
+  44 mossimage        0.1.0    architecture  mossimage @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/mossimage.so
+  45 museglimmer      0.1.0    architecture  museglimmer @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/museglimmer.so
+  46 museglimmer_ct   0.1.0    architecture  museglimmer @ compressed-tensors
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/museglimmer_ct.so
+  47 nemotron35_embed 0.5.0    architecture  mistral3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/nemotron35_embed.so
+  48 nemotronh        0.1.0    architecture  nemotronh @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/nemotronh.so
+  49 nemotronh_exl3   0.1.0    architecture  nemotronh @ exl3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/nemotronh_exl3.so
+  50 nomicbert        0.1.0    architecture  nomicbert @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/nomicbert.so
+  51 qwen35_bf16      0.1.0    architecture  qwen35 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35_bf16.so
+  52 qwen35_exl3      1.13.0   architecture  qwen35 @ exl3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35_exl3.so
+  53 qwen35_fp8       0.1.0    architecture  qwen35 @ fp8_e4m3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35_fp8.so
+  54 qwen35_w8a8      0.1.0    architecture  qwen35 @ w8a8_fwht128
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35_w8a8.so
+  55 qwen35moe_exl3   1.13.0   architecture  qwen35moe @ exl3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35moe_exl3.so
+  56 qwen35moe_fp8    0.1.0    architecture  qwen35moe @ fp8_e4m3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35moe_fp8.so
+  57 qwen35moe_w8a8   0.1.0    architecture  qwen35moe @ w8a8_fwht128
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen35moe_w8a8.so
+  58 qwen3_embed      0.1.0    architecture  qwen3 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen3_embed.so
+  59 qwen3_embed_ffn_iq8r 0.1.0    architecture  qwen3 @ w8a8_ffn_fwht128
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen3_embed_ffn_iq8r.so
+  60 qwen3asr_bf16    0.1.0    architecture  qwen3asr @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen3asr_bf16.so
+  61 qwen3vl          0.1.0    architecture  qwen3vl @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen3vl.so
+  62 qwen4exp_fp8     0.1.0    architecture  qwen4exp @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwen4exp_fp8.so
+  63 qwenimage21      0.1.0    architecture  qwenimage21 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/qwenimage21.so
+  64 ricursive_exl3   0.1.0    architecture  ricursive @ exl3
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/ricursive_exl3.so
+  65 sdxl             0.1.0    architecture  sdxl @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/sdxl.so
+  66 spark25_bf16     0.1.0    architecture  spark25 @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/spark25_bf16.so
+  67 spark25_w8a8     0.1.0    architecture  spark25 @ w8a8_fwht128
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/spark25_w8a8.so
+  68 unlimitedocr_bf16 0.1.0    architecture  unlimitedocr @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/unlimitedocr_bf16.so
+  69 wan              0.1.0    architecture  wan @ (unquantised)
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/architectures/wan.so
+  70 exl3quant        0.3.0    quantizers    exl3i
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/quantizers/exl3quant.so
+  71 libquant         0.2.0    quantizers    rtn gptq gptqsim cast awq autoround paroquant ggml m2xfp4 bf16x12
+     /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/.home-stock/quantizers/libquant.so

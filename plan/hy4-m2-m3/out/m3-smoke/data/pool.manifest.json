@@ -1,0 +1,114 @@
+{
+  "profile": "pilot",
+  "requested_by_bucket": {
+    "math": 8000,
+    "code": 1000,
+    "science": 5000,
+    "chat": 2000
+  },
+  "direct_target_percent": 50,
+  "reasoning_modes_by_split": {
+    "train": {
+      "direct": 7479,
+      "think": 7506
+    },
+    "heldout": {
+      "direct": 288,
+      "think": 321
+    },
+    "probe": {
+      "direct": 82,
+      "think": 74
+    }
+  },
+  "short_prompts_by_split": {
+    "probe": 49,
+    "heldout": 187,
+    "train": 4632
+  },
+  "excluded_selected_by_bucket": {
+    "math": {
+      "cross_split_overlap": 68
+    },
+    "code": {
+      "cross_split_overlap": 75
+    },
+    "science": {
+      "cross_split_overlap": 42
+    },
+    "chat": {
+      "cross_split_overlap": 65
+    }
+  },
+  "counts": {
+    "train": {
+      "math": 7564,
+      "code": 868,
+      "science": 4717,
+      "chat": 1836
+    },
+    "heldout": {
+      "math": 291,
+      "code": 48,
+      "science": 189,
+      "chat": 81
+    },
+    "probe": {
+      "math": 77,
+      "code": 9,
+      "science": 52,
+      "chat": 18
+    }
+  },
+  "sources": {
+    "math": [
+      {
+        "card": "https://huggingface.co/datasets/nvidia/OpenMathInstruct-2/blob/469216e3f46f4dacf476b382e192485ea51a143e/README.md",
+        "license": "CC-BY-4.0",
+        "split": "train_1M",
+        "files": {
+          "data/train_1M-00000-of-00003.parquet": 212931526
+        }
+      }
+    ],
+    "code": [
+      {
+        "card": "https://huggingface.co/datasets/BAAI/TACO/blob/d593ed0a2becbbc952230bb89be09189bf1056dc/README.md",
+        "license": "Apache-2.0; upstream MIT and CC-BY-4.0 per card",
+        "split": "train",
+        "files": {
+          "ALL/train-00002-of-00009.parquet": 177530416,
+          "ALL/train-00003-of-00009.parquet": 179463335
+        }
+      },
+      {
+        "card": "https://huggingface.co/datasets/codeparrot/apps/blob/21e74ddf8de1a21436da12e3e653065c5213e9d1/README.md",
+        "license": "MIT",
+        "split": "train",
+        "files": {
+          "train.jsonl": 107101272
+        }
+      }
+    ],
+    "science": [
+      {
+        "card": "https://huggingface.co/datasets/allenai/qasc/blob/a34ba204eb9a33b919c10cc08f4f1c8dae5ec070/README.md",
+        "license": "CC-BY-4.0",
+        "split": "train",
+        "files": {
+          "data/train-00000-of-00001.parquet": 1967904
+        }
+      }
+    ],
+    "chat": [
+      {
+        "card": "https://huggingface.co/datasets/HuggingFaceH4/ultrachat_200k/blob/8049631c405ae6576f93f445c6b8166f76f5505a/README.md",
+        "license": "MIT",
+        "split": "train_sft",
+        "files": {
+          "data/train_sft-00000-of-00003-a3ecf92756993583.parquet": 243999189
+        }
+      }
+    ]
+  }
+}

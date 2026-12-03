@@ -1,0 +1,1465 @@
+diff --git a/arch/common/rad_block_moe_fp8.h b/arch/common/rad_block_moe_fp8.h
+index ad0543bf..154c7e37 100644
+--- a/arch/common/rad_block_moe_fp8.h
++++ b/arch/common/rad_block_moe_fp8.h
+@@ -581,4 +581,10 @@ struct MoeFP8 {
+      * switch is on and the pass wide enough; null, pass() issues exactly what it always did. */
+     mutable bool w2_pass = false;
++    // hy4-loop: The Hy4 caller can replay pass-zero routing with the ordinary scatter.
++    bool loop_repeat = false;
++    struct LoopRoute {
++        rad_buf ids = 0, weights = 0;
++        rad_op save_ids = 0, save_weights = 0, load_ids = 0, load_weights = 0;
++    } loop_route;
+     /* The block over the first `T` rows of its buffers, for passes that need fewer rows than the
+      * batch (the MTP head's history pass reads its output only at drafting rows). */
+@@ -2166,6 +2172,7 @@ inline void MoeFP8::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool o
+     /* The fused router when it resolved and the pass fits: router, topk + scatter and (with
+      * `router_fused_gate`) the shared gate in one launch. Otherwise the separate ops. */
+-    const bool rfused = op_router_fused && rows <= router_fused_rows;
+-    const bool sfused = op_sigmoid_scatter && rows <= sigmoid_scatter_rows;
++    const bool replay_route = loop_repeat && loop_route.load_ids;  // hy4-loop
++    const bool rfused = !replay_route && op_router_fused && rows <= router_fused_rows;
++    const bool sfused = !replay_route && op_sigmoid_scatter && rows <= sigmoid_scatter_rows;
+     const bool use_gud = c.expert_exl3i && op_gud && rows <= EXL3I_MOE_GUD_MAX_M;
+     /* W2: the layer's control block where this pass takes the form (the router's fused launch
+@@ -2178,5 +2185,14 @@ inline void MoeFP8::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool o
+                           ? rad_expert_w2(c_, layer, w2_first, n_reg, rows) : nullptr;
+     const RadOperand w2o = w2p ? praw(w2p, RAD_U8, (int64_t)sizeof(RadW2Layer)) : RAD_NONE;
+-    if (sfused && w2p) {
++    if (replay_route) {  // hy4-loop
++        RAD_ISSUE_N(c_, loop_route.load_ids, rows, brow_slice(loop_route.ids, r0, rows, k),
++                    brow_slice(w.ids, r0, rows, k));
++        RAD_ISSUE_N(c_, loop_route.load_weights, rows, brow_slice(loop_route.weights, r0, rows, k),
++                    brow_slice(w.ew, r0, rows, k));
++        if (use_gud) {
++            if (shared) shared_up(c_, T, r0, rows, false);
++            if (side) side->at(0);
++        }
++    } else if (sfused && w2p) {
+         glm_router.project(c_, r0, rows, r0);
+         RAD_ISSUE_N(c_, op_sigmoid_scatter, rows, brow_slice(w.logits, r0, rows, ne_all),
+@@ -2239,10 +2255,10 @@ inline void MoeFP8::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool o
+     if (rfused || sfused) {
+         /* the fused router wrote all five */
+-    } else if (op_topk_scatter && rows <= topk_scatter_rows) {
++    } else if (!replay_route && op_topk_scatter && rows <= topk_scatter_rows) {  // hy4-loop
+         RAD_ISSUE_N(c_, op_topk_scatter, rows, brow_slice(w.logits, r0, rows, ne_all),
+                     brow_slice(w.ids, r0, rows, k), brow_slice(w.ew, r0, rows, k),
+                     brows(w.sorted, rows * k), brows(w.eoff, ne + 1), ecnt);
+     } else {
+-        if (!c.sigmoid_router)
++        if (!replay_route && !c.sigmoid_router)
+         RAD_ISSUE_N(c_, op_topk, rows, brow_slice(w.logits, r0, rows, ne_all),
+                     brow_slice(w.ids, r0, rows, k), brow_slice(w.ew, r0, rows, k));
+@@ -2255,4 +2271,10 @@ inline void MoeFP8::pass(RadCtx* c_, int64_t T, int64_t r0, int64_t rows, bool o
+                         brows(w.sorted, rows * k), brows(w.eoff, ne + 1), ecnt);
+     }
++    if (!loop_repeat && loop_route.save_ids) {  // hy4-loop
++        RAD_ISSUE_N(c_, loop_route.save_ids, rows, brow_slice(w.ids, r0, rows, k),
++                    brow_slice(loop_route.ids, r0, rows, k));
++        RAD_ISSUE_N(c_, loop_route.save_weights, rows, brow_slice(w.ew, r0, rows, k),
++                    brow_slice(loop_route.weights, r0, rows, k));
++    }
+     if (use_gud && !sfused && !rfused) {
+         if (shared && !(op_sh_gated && rows <= sh_gated_rows)) gq_sh.step(c_, w.sgu, T, r0, rows);
+@@ -2566,5 +2588,5 @@ inline void MoeFP8::step(RadCtx* c_, const RadBatch* batch, const SideOps* side)
+      * own (split_tok). */
+     split_tok = cut ? batch->ckpt_cu + 1 : nullptr;
+-    w2_pass = batch->phase == RAD_PHASE_DECODE && !cut;
++    w2_pass = !loop_repeat && batch->phase == RAD_PHASE_DECODE && !cut;  // hy4-loop
+     step_rows(c_, T, side);
+     w2_pass = false;
+diff --git a/arch/hyv4flash/hyv4flash.cpp b/arch/hyv4flash/hyv4flash.cpp
+index 0272741b..5d553486 100644
+--- a/arch/hyv4flash/hyv4flash.cpp
++++ b/arch/hyv4flash/hyv4flash.cpp
+@@ -50,4 +50,9 @@
+  * The geometry is read from the checkpoint's config and nothing is assumed about its size, so
+  * the convert test and the parity harness run on a model of a few kilobytes. */
++#include "hyv4flash_loop.h"
++
++// hy4-loop: Track operands declared by the architecture and the common block helpers.
++#define rad_op_reads ::hyv4flash::loop_op_reads
++#define rad_op_writes ::hyv4flash::loop_op_writes
+ #include "hyv4flash_common.h"
+ #include "hyv4flash_attn.h"
+@@ -60,4 +65,7 @@
+ #include <arch/rad_block_hc.h>   // HcProject; hyv4flash_common.h imports rad::arch
+ 
++#undef rad_op_reads  // hy4-loop
++#undef rad_op_writes
++
+ #include "chat.h"
+ 
+@@ -194,4 +202,10 @@ struct Layer {
+ 
+ struct Model {
++    // hy4-loop: Repeats share weights, ops and workspaces, with separate attention/index KV.
++    LoopConfig loop{};
++    std::vector<LoopStep> traversal;
++    std::vector<std::vector<Layer>> repeats;  // [pass - 1][layer - core_start]
++    rad_buf loop_prev = 0;
++    rad_op save_prev = 0, loop_lerp = 0;
+     Names nm{};
+     Shape s{};
+@@ -790,5 +804,5 @@ static int buffers(RadBuilder* b, Model& m) {
+      * buffer is added (a PERSIST one moved every activation of the arena by its alignment and cost
+      * the switch-off path its speed). */
+-    const bool cut_on = g.world > 1 && pipe_attn_on();
++    const bool cut_on = !m.loop.graph_on() && g.world > 1 && pipe_attn_on();  // hy4-loop
+     m.cu_prefill = decl_b(b, nm.f("cu_prefill"), RAD_I32,
+                           { g.max_seqs + 1 + (cut_on ? PieceCut::kSlots : 0) });
+@@ -871,4 +885,6 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+             Engram& eg = m.engrams[i];
+             RAD_ARCH_TRY(eg.declare(b, nm, s, g, l, s.engram_rows[i], m.ew, m.tr.h, m.kv_engram));
++            if (m.loop.contains(l) && m.loop.engram == LoopEngram::every)  // hy4-loop
++                RAD_ARCH_TRY(eg.declare_loop_replay(b, nm));
+         }
+     RAD_ARCH_TRY(lay.t_stream_in.declare(b, nm, T, "stream_in", l, RAD_BF16, s.hc * E, m.tr.h));
+@@ -887,5 +903,6 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+     HY4_NEED(lay.op_attn_norm, "rmsnorm");
+     /* F27: on an Engram layer, fuse engram_gate -> hc_attn.pre -> attn_norm [-> G-3b codes]. */
+-    if (lay.engram >= 0) {
++    // hy4-loop: A core Engram on pass zero writes the stream separately from attention.
++    if (lay.engram >= 0 && !m.loop.contains(l)) {
+         Engram& eg = m.engrams[(size_t)lay.engram];
+         const bool calib_on = m.calib.on() || calib_dir() != nullptr;
+@@ -902,5 +919,7 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+     /* The previous layer's junction into this connection (one with an Engram in front of it
+      * declared its tail 0 form behind the previous layer). */
+-    if (l > 0 && lay.engram < 0) {
++    // hy4-loop: A junction cannot run the input norm across a repeat boundary.
++    const bool junction_input = l > 0 && lay.engram < 0 && !m.loop.boundary_before(l);
++    if (junction_input) {
+         Layer& pv = m.layers[(size_t)l - 1];
+         /* G-3b: the junction writes the rotated int8 codes the attention's three input linears read,
+@@ -927,5 +946,5 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+     const int64_t block = lay.sliding ? (int64_t)RAD_KV_BLOCK : s.ix_pool;
+     if (!lay.sliding) RAD_ARCH_TRY(lay.ix.premap_weights(b, nm, s, g, l, ap));
+-    const bool entered_j = (l > 0 && lay.engram < 0 && (bool)m.layers[(size_t)l - 1].j_end);
++    const bool entered_j = junction_input && (bool)m.layers[(size_t)l - 1].j_end;  // hy4-loop
+     const bool entered_eg =
+         (lay.engram >= 0 && (bool)m.engrams[(size_t)lay.engram].op_gate_ihc_attn);
+@@ -934,5 +953,5 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+         entered_j ? m.layers[(size_t)l - 1].j_end.codes_if()
+                   : (entered_eg ? m.engrams[(size_t)lay.engram].attn_codes_if() : nullptr);
+-    const bool may_compact = (l + 1 == s.n_layer && !taps_on() && calib_dir() == nullptr);
++    const bool may_compact = (!m.loop.graph_on() && l + 1 == s.n_layer && !taps_on() && calib_dir() == nullptr);  // hy4-loop
+     RAD_ARCH_TRY(lay.attn.declare(b, nm, s, g, l, lay.sliding,
+                                   lay.sliding ? m.aw_sliding : m.aw_sparse, m.tr.xn, m.tr.y, kv,
+@@ -985,5 +1004,5 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+     RAD_ARCH_TRY(lay.attn.declare_core(b, nm, ap, lay.sliding ? 0 : m.iw.sel,
+                                        lay.sliding ? 0 : m.iw.len, lay.sliding ? 0 : m.iw.nsel));
+-    if (l + 1 == s.n_layer) {
++    if (!m.loop.graph_on() && l + 1 == s.n_layer) {  // hy4-loop
+         m.pack_h = decl_copy(b, T, s.hc * E, RAD_BF16, m.tr.h, m.tr.h);
+         m.pack_post = decl_copy(b, T, s.hc, RAD_F32, m.tr.post, m.tr.post);
+@@ -1020,11 +1039,13 @@ static int trunk_layer(RadBuilder* b, Model& m, int l, MoeFP8::Src* msrc,
+                                  &m.ab_trunk, &m.ab_shared_ff, (bool)lay.j_mid, m.tr.x,
+                                  lay.ffn_gain));
++    if (m.loop.contains(l) && m.loop.reuse_routes && lay.ffn.moe_layer)
++        RAD_ARCH_TRY(lay.ffn.declare_loop_routes(b, nm, s, l));
+     RAD_ARCH_TRY(lay.hc_ffn.declare_post(b, s, T, m.tr.h, m.tr.post, m.tr.y));
+-    /* An Engram opens the next layer: the junction stops behind the write (tail 0). */
+-    for (int e : s.engram_layers)
+-        if (e == l + 1)
+-            RAD_ARCH_TRY(lay.j_end.declare(b, s, g, T, m.tr, lay.ffn.junction_a(),
+-                                           lay.ffn.junction_b(), lay.ffn.post_gain, nullptr, 0, 0,
+-                                           lay.ffn.op_join, lay.ffn.op_ar, nullptr));
++    // hy4-loop: Engram and loop boundaries need the completed stream (tail 0).
++    if (m.loop.boundary_before(l + 1) ||
++        std::find(s.engram_layers.begin(), s.engram_layers.end(), l + 1) != s.engram_layers.end())
++        RAD_ARCH_TRY(lay.j_end.declare(b, s, g, T, m.tr, lay.ffn.junction_a(),
++                                      lay.ffn.junction_b(), lay.ffn.post_gain, nullptr, 0, 0,
++                                      lay.ffn.op_join, lay.ffn.op_ar, nullptr));
+     /* The projection reads the streams after this layer's final write, so it is declared after
+      * j_end / hc_ffn.declare_post and before the next reader, t_resid. In CAST mode, per-token
+@@ -1121,4 +1142,47 @@ struct TailLayout {
+ };
+ 
++// hy4-loop: Clone the runtime bindings only. The builder sees each weight once.
++static int declare_loop(RadBuilder* b, Model& m) {
++    const LoopConfig& cfg = m.loop;
++    const int64_t T = m.g.max_tok, D = m.s.hc * m.s.n_embd;
++    if (cfg.damp != 1.0f && T > 65535)
++        return refuse("loop damping supports at most 65535 batched tokens");
++    m.traversal = loop_schedule(cfg, (int)m.s.n_layer);
++    m.repeats.resize(cfg.passes - 1);
++    for (int p = 1; p < cfg.passes; ++p) {
++        auto& layers = m.repeats[p - 1];
++        layers.reserve(cfg.end - cfg.start);
++        for (int i = cfg.start; i < cfg.end; ++i) {
++            layers.push_back(m.layers[i]);
++            Layer& layer = layers.back();
++            const int id = cfg.virtual_layer(p, i);
++            layer.attn.layer = id;
++            RAD_ARCH_TRY(rad_bind_layer_kv(b, id, layer.attn.kv));
++            if (!layer.sliding) {
++                layer.ix.layer = id;
++                RAD_ARCH_TRY(rad_bind_layer_kv(b, id, layer.ix.index));
++                RAD_ARCH_TRY(rad_bind_layer_kv(b, id, layer.ix.tail));
++            }
++            // W2's per-layer offload window belongs to the physical visit.
++            layer.ffn.moe.loop_repeat = true;
++        }
++    }
++    if (cfg.damp != 1.0f) {
++        m.loop_prev = decl_b(b, m.nm.f("loop.pass_input"), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
++        if (!m.loop_prev) return RAD_E_INVAL;
++        m.save_prev = decl_copy(b, T, D, RAD_BF16, m.tr.h, m.loop_prev);
++        m.loop_lerp = mk(b, "loop_lerp",
++                         { RAD_RANGE("M", 1, T), RAD_INT("n", D), RAD_F64("lambda", cfg.damp) },
++                         {}, { m.loop_prev, m.tr.h }, { m.tr.h });
++        HY4_NEED(m.save_prev && m.loop_lerp, "cast / loop_lerp (libr4d_hy4flash)");
++    }
++    rad_note(b, "Hy4 loop: layers %d-%d, %d passes, %s, damping %.6g, route %s, Engram %s",
++             cfg.start, cfg.end - 1, cfg.passes, cfg.per_layer ? "layer" : "block",
++             (double)cfg.damp, cfg.reuse_routes ? "reuse" : "fresh",
++             cfg.engram == LoopEngram::anchor ? "anchor" :
++             cfg.engram == LoopEngram::pass0 ? "pass0" : "every");
++    return RAD_OK;
++}
++
+ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* ctx) {
+     if (!b || !meta || !ctx || ctx->is_draft || ctx->rank < 0 || ctx->rank >= MAX_RANKS ||
+@@ -1146,5 +1210,11 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+     s.calib_hi = ctx->calib_layer_hi;
+     RAD_ARCH_TRY(geom_from(g, meta, ctx, "bf16", RAD_BF16));
+-    m.df.configure(b, meta, s, ctx);   /* before the trunk: the snapshots follow its indexers */
++    // hy4-loop: The drafter snapshots refer to the stock trunk's traversal.
++    if (const char* error = m.loop.read(s.n_layer, s.engram_layers)) return refuse(error);
++    if (m.loop.graph_on() && (ctx->max_spec > 0 || ctx->kv_resident_blocks > 0))
++        return refuse("the Hy4 loop graph requires speculation and KV streaming to be off");
++    if (m.loop.graph_on() && calib_dir())
++        return refuse("repeated Hy4 layers do not support calibration");
++    if (!m.loop.graph_on()) m.df.configure(b, meta, s, ctx);
+     /* The producers write bf16 planes only: a bf16 trunk linear reads them, an int8 one quantises
+      * its input itself into the rank's code pair (Lin), declared at the first one. */
+@@ -1356,7 +1426,12 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+      * levels by declaring it again at smaller steps -- a floor in the declare dropped them. The
+      * step adds its own half, and a library that serves no narrow reduction clears this below. */
+-    m.pipe_on = pipe_env_on() && g.world > 1 && !taps_on() && calib_dir() == nullptr;
+-    for (int l = 0; l < (int)s.n_layer; ++l)
++    m.pipe_on = !m.loop.graph_on() && pipe_env_on() && g.world > 1 && !taps_on() && calib_dir() == nullptr;
++    std::set<rad_buf> loop_live;
++    for (int l = 0; l < (int)s.n_layer; ++l) {
++        const LoopLiveScope live(m.loop.contains(l) ? &loop_live : nullptr);
+         RAD_ARCH_TRY(trunk_layer(b, m, l, &msrc[(size_t)l], ctx->cvec));
++    }
++    // hy4-loop: Both graph modes keep core operands live across the repeat interval.
++    for (rad_buf buf : loop_live) RAD_ARCH_TRY(rad_buf_concurrent(b, buf));
+ 
+     /* The head: the streams' collapse, the final norm, the lm_head over the sampled rows. */
+@@ -1366,5 +1441,5 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+     RAD_ARCH_TRY(m.t_hc_head.declare(b, nm, T, "hc_head_out", -1, RAD_BF16, E, m.tr.x));
+     m.op_norm = decl_rmsnorm(b, T, E, s.eps, m.final_gain, m.tr.x, m.final_hidden);
+-    if (m.op_norm && !m.layers.empty()) {
++    if (m.op_norm && !m.layers.empty() && !m.loop.boundary_after(s.n_layer - 1)) {  // hy4-loop
+         Layer& lt = m.layers.back();
+         RAD_ARCH_TRY(lt.j_end.declare(b, s, g, T, m.tr, lt.ffn.junction_a(), lt.ffn.junction_b(),
+@@ -1431,5 +1506,5 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+      * wherever the checkpoint has them and the caller left room (rad-convert's --max-spec 0
+      * leaves the drafter out). Neither is served by this build. */
+-    const bool dfly = s.dfly_layers > 0 && ctx->max_spec > 0;
++    const bool dfly = !m.loop.graph_on() && s.dfly_layers > 0 && ctx->max_spec > 0;  // hy4-loop
+     if (dfly) RAD_ARCH_TRY(drafter(b, m));
+     if (dfly && m.df.served)
+@@ -1449,5 +1524,5 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+     }
+ 
+-    if (!taps_on() && !m.calib.on()) {
++    if (!m.loop.graph_on() && !taps_on() && !m.calib.on()) {  // hy4-loop
+         RadBufDecl d{};
+         d.dtype = RAD_I32;
+@@ -1465,4 +1540,6 @@ static int declare(RadBuilder* b, const RadModelMeta* meta, const RadBuildCtx* c
+         if (!m.tail_meta) return RAD_E_INVAL;
+     }
++    // hy4-loop: Append repeat declarations so the controlled physical graph has the same handles.
++    if (m.loop.enabled()) RAD_ARCH_TRY(declare_loop(b, m));
+     int64_t n_sparse = 0, n_moe = 0;
+     for (int64_t l = 0; l < s.n_layer; ++l) {
+@@ -1652,12 +1729,23 @@ static void step(RadCtx* c, const RadBatch* batch) {
+     QueryRows rows{nullptr, T};
+     bool entered = false;   /* the previous junction ran this layer's connection and input norm */
+-    for (size_t i = 0; i < m.layers.size(); ++i) {
+-        const Layer& l = m.layers[i];
++    // hy4-loop: Pass zero is the real layer. Later visits use virtual KV bindings.
++    const size_t steps = m.loop.enabled() ? m.traversal.size() : m.layers.size();
++    for (size_t at = 0; at < steps; ++at) {
++        const LoopStep iteration = m.loop.enabled() ? m.traversal[at] : LoopStep{(int)at};
++        const size_t i = (size_t)iteration.layer;
++        const Layer& l = iteration.pass ? m.repeats[iteration.pass - 1][i - m.loop.start]
++                                        : m.layers[i];
++        if (iteration.save_input && m.save_prev)
++            RAD_ISSUE_N(c, m.save_prev, T, brows(m.tr.h, T), brows(m.loop_prev, T));
+         bool entered_layer = entered;
+         if (l.engram >= 0) {
+             const Engram& eg = m.engrams[(size_t)l.engram];
+-            if (!eg.step(c, batch)) return;
+-            if (eg.op_gate_ihc_attn) entered_layer = true;
+-            m.calib.after_engram(c, (int)i, T);
++            if (iteration.pass) {
++                eg.loop_replay(c, T);
++            } else {
++                if (!eg.step(c, batch)) return;
++                if (eg.op_gate_ihc_attn) entered_layer = true;
++                m.calib.after_engram(c, (int)i, T);
++            }
+         }
+         l.t_stream_in.step(c, brows(m.tr.h, T), T);
+@@ -1671,5 +1759,6 @@ static void step(RadCtx* c, const RadBatch* batch) {
+         const int32_t* meta = batch->prefill_tail_h;
+         const TailLayout tl(p.S, p.P, meta ? meta[0] : 0, batch->rope_pos != nullptr);
+-        if (i + 1 == m.layers.size() && m.tail_meta && meta && p.P && meta[0] < T &&
++        // hy4-loop
++        if (at + 1 == steps && m.tail_meta && meta && p.P && meta[0] < T &&
+             tail_keeps_decode(meta, tl, p.DT)) {
+             lp.T = meta[0];
+@@ -1825,4 +1914,7 @@ static void step(RadCtx* c, const RadBatch* batch) {
+         l.cast_tgate_add.step(c, batch, 0, rows.n);
+         l.t_cvec.step(c, brows(m.tr.h, rows.n), rows.n);
++        if (iteration.damp_output && m.loop_lerp)  // hy4-loop
++            RAD_ISSUE_N(c, m.loop_lerp, rows.n, brows(m.loop_prev, rows.n),
++                        brows(m.tr.h, rows.n), brows(m.tr.h, rows.n));
+         l.t_resid.step(c, brows(m.tr.h, rows.n), rows.n);
+         entered = je && l.j_end.tail;
+@@ -1885,7 +1977,9 @@ static void step(RadCtx* c, const RadBatch* batch) {
+ static int probe(const RadModelMeta* meta, RadArchProbe* out) {
+     if (!meta || !out) return RAD_E_INVAL;
+-    out->draft_depth_fixed = top(meta, "dfly_num_hidden_layers", 0) > 0 ? 1 : 0;
++    LoopConfig loop;  // hy4-loop
++    if (const char* error = loop.read(meta->n_layers, {})) return refuse(error);
++    out->draft_depth_fixed = !loop.graph_on() && top(meta, "dfly_num_hidden_layers", 0) > 0 ? 1 : 0;
+     out->chain_pays = RAD_CHAIN_ALWAYS;
+-    out->kv_stream_ok = 1;
++    out->kv_stream_ok = !loop.graph_on();
+     /* S-02: whether this step can run the trunk over a layer range and resume the next sub-step
+      * from a persistent set. S-02a only wires the report: the step still runs the whole trunk and
+@@ -1900,5 +1994,7 @@ static int probe(const RadModelMeta* meta, RadArchProbe* out) {
+     {   /* RADIANCE_HY4_SHAPE_PROBE=0: no sizing declares (an A/B switch, hy4-perf). */
+         const char* e = std::getenv("RADIANCE_HY4_SHAPE_PROBE");
+-        out->shape_probe_ok = (e && *e && std::strcmp(e, "0") == 0) ? 0 : 1;
++        // hy4-loop: The prefill weight stager retires earlier layers as the pass moves forward.
++        // Repeats can revisit them, so do not arm the stager through arena sizing.
++        out->shape_probe_ok = !loop.graph_on() && !(e && *e && std::strcmp(e, "0") == 0);
+     }
+     return RAD_OK;
+diff --git a/arch/hyv4flash/hyv4flash_engram.h b/arch/hyv4flash/hyv4flash_engram.h
+index 727f8001..06a5eb80 100644
+--- a/arch/hyv4flash/hyv4flash_engram.h
++++ b/arch/hyv4flash/hyv4flash_engram.h
+@@ -217,4 +217,7 @@ struct Engram {
+     rad_op op_gather = 0, op_quant = 0, op_dequant = 0, op_norm = 0;
+     rad_op op_key = 0, op_val = 0, op_gate = 0;
++    // hy4-loop: Optional every-pass gating reuses token-derived data without advancing history.
++    rad_buf loop_key = 0, loop_value = 0, loop_mask = 0;
++    rad_op save_key = 0, save_value = 0, save_mask = 0, replay_gate = 0;
+     rad_op op_tap_copy = 0, op_tap_m1 = 0, op_tap_mul = 0, op_tap_add = 0;
+     /* F27: engram_gate -> hc_attn.pre -> attn_norm [-> G-3b had_quant_act_i8g] in one launch. */
+@@ -596,4 +599,30 @@ struct Engram {
+     }
+ 
++    // hy4-loop: Preserve the token-derived operands for repeated gates.
++    int declare_loop_replay(RadBuilder* b, Names& nm) {
++        const int64_t T = g.max_tok, E = s.n_embd, D = s.hc * E;
++        loop_key = decl_b(b, nm.f("loop.eg.%d.key", layer), RAD_BF16, {T, D}, RAD_BUF_PERSIST);
++        loop_value = decl_b(b, nm.f("loop.eg.%d.value", layer), RAD_BF16, {T, E}, RAD_BUF_PERSIST);
++        loop_mask = decl_b(b, nm.f("loop.eg.%d.mask", layer), RAD_I32, {T}, RAD_BUF_PERSIST);
++        if (!loop_key || !loop_value || !loop_mask) return RAD_E_INVAL;
++        save_key = decl_copy(b, T, D, RAD_BF16, w.key, loop_key);
++        save_value = decl_copy(b, T, E, RAD_BF16, w.val, loop_value);
++        save_mask = decl_copy(b, T, 1, RAD_I32, w.mask, loop_mask);
++        replay_gate = mk(b, "engram_gate",
++                         { RAD_RANGE("M", 1, T), RAD_INT("n", E), RAD_INT("hc", s.hc),
++                           RAD_F64("eps", engram_eps()), RAD_STR("dtype", "bf16") },
++                         { key_g, query_g, val_g, branch }, { loop_key, loop_value, loop_mask, h },
++                         { h });
++        HY4_NEED(save_key && save_value && save_mask && replay_gate, "Engram loop replay");
++        return RAD_OK;
++    }
++
++    void loop_replay(RadCtx* c, int64_t rows) const {
++        if (!replay_gate) return;
++        RAD_ISSUE_N(c, replay_gate, rows, brows(loop_key, rows), brows(loop_value, rows),
++                    brows(loop_mask, rows), RAD_W(key_g), RAD_W(query_g), RAD_W(val_g),
++                    RAD_W(branch), brows(h, rows));
++    }
++
+     /* The step's ids, the decode half with num_accepted (its window read where the last verify
+      * left it), the prefill half without (each chunk's tail lands at offset zero): ple_conv's two
+@@ -704,4 +733,9 @@ struct Engram {
+         RAD_ISSUE_N(c, op_val, T, brows(w.e, T), RAD_W(val_w), RAD_W(val_b), RAD_NONE,
+                     brows(w.val, T));
++        if (save_key) {  // hy4-loop
++            RAD_ISSUE_N(c, save_key, T, brows(w.key, T), brows(loop_key, T));
++            RAD_ISSUE_N(c, save_value, T, brows(w.val, T), brows(loop_value, T));
++            RAD_ISSUE_N(c, save_mask, T, brows(w.mask, T), brows(loop_mask, T));
++        }
+         if (op_gate_ihc_attn) {
+             RAD_ISSUE_N(c, op_gate_ihc_attn, T, brows(w.key, T), brows(w.val, T),
+diff --git a/arch/hyv4flash/hyv4flash_loop.h b/arch/hyv4flash/hyv4flash_loop.h
+new file mode 100644
+index 00000000..dc1baa3d
+--- /dev/null
++++ b/arch/hyv4flash/hyv4flash_loop.h
+@@ -0,0 +1,152 @@
++// hy4-loop: Training-free Hy4-flash loop configuration and schedule.
++#pragma once
++
++#include "rad_builder.h"
++
++#include <cerrno>
++#include <charconv>
++#include <cctype>
++#include <cmath>
++#include <cstdlib>
++#include <cstring>
++#include <string_view>
++#include <set>
++#include <vector>
++
++namespace hyv4flash {
++
++enum class LoopEngram { anchor, pass0, every };
++
++struct LoopConfig {
++    static constexpr int max_passes = 8;
++    static constexpr int virtual_base = 64;
++    static constexpr int virtual_stride = 32;
++    int start = 11, end = 21;  // End is exclusive internally.
++    int passes = 1;
++    float damp = 1.0f;
++    bool graph = false;
++    bool per_layer = false;
++    bool reuse_routes = false;
++    LoopEngram engram = LoopEngram::anchor;
++
++    bool enabled() const { return passes > 1; }
++    bool graph_on() const { return enabled() || graph; }
++    bool contains(int l) const { return graph_on() && l >= start && l < end; }
++    bool boundary_after(int l) const { return contains(l) && (per_layer || l + 1 == end); }
++    bool boundary_before(int l) const {
++        return (contains(l) && l == start) || boundary_after(l - 1);
++    }
++    int virtual_layer(int pass, int l) const {
++        return virtual_base + (pass - 1) * virtual_stride + (l - start);
++    }
++
++    static std::string_view env(const char* name, std::string_view fallback) {
++        const char* value = std::getenv(name);
++        return value ? std::string_view(value) : fallback;
++    }
++
++    static bool parse_int(std::string_view s, int& value) {
++        if (s.empty()) return false;
++        const auto result = std::from_chars(s.data(), s.data() + s.size(), value);
++        return result.ec == std::errc{} && result.ptr == s.data() + s.size();
++    }
++
++    const char* read(int64_t layers, const std::vector<int>& engrams) {
++        if (!parse_int(env("RADIANCE_LOOP_PASSES", "1"), passes) || passes < 1 ||
++            passes > max_passes)
++            return "RADIANCE_LOOP_PASSES must be an integer from 1 to 8";
++        const auto graph_flag = env("RADIANCE_LOOP_GRAPH", "0");
++        if (graph_flag != "0" && graph_flag != "1")
++            return "RADIANCE_LOOP_GRAPH must be 0 or 1";
++        graph = graph_flag == "1";
++        if (graph && enabled()) return "RADIANCE_LOOP_GRAPH=1 requires RADIANCE_LOOP_PASSES=1";
++        if (const char* value = std::getenv("RADIANCE_LOOP_DAMP")) {
++            char* rest = nullptr;
++            errno = 0;
++            damp = std::strtof(value, &rest);
++            if (std::isspace(static_cast<unsigned char>(*value)) || rest == value || *rest ||
++                errno == ERANGE || !std::isfinite(damp) || damp < 0.0f || damp > 1.0f)
++                return "RADIANCE_LOOP_DAMP must be a finite scalar in [0, 1] without leading spaces";
++        }
++        const auto core = env("RADIANCE_LOOP_CORE", "11-20");
++        const auto dash = core.find('-');
++        int last = 0;
++        if (dash == std::string_view::npos || !parse_int(core.substr(0, dash), start) ||
++            !parse_int(core.substr(dash + 1), last) || start < 0 || last < start ||
++            last - start >= virtual_stride ||
++            ((graph_on() || std::getenv("RADIANCE_LOOP_CORE")) &&
++             (last >= layers || layers > virtual_base)))
++            return "RADIANCE_LOOP_CORE must be a zero-based inclusive START-END range of at most 32 layers";
++        end = last + 1;
++        const auto mode = env("RADIANCE_LOOP_MODE", "block");
++        if (mode != "block" && mode != "layer") return "RADIANCE_LOOP_MODE must be block or layer";
++        per_layer = mode == "layer";
++        const auto route = env("RADIANCE_LOOP_ROUTE", "fresh");
++        if (route != "fresh" && route != "reuse") return "RADIANCE_LOOP_ROUTE must be fresh or reuse";
++        reuse_routes = route == "reuse";
++        const auto rule = env("RADIANCE_LOOP_ENGRAM", "anchor");
++        if (rule == "every") engram = LoopEngram::every;
++        else if (rule == "pass0") engram = LoopEngram::pass0;
++        else if (rule != "anchor") return "RADIANCE_LOOP_ENGRAM must be anchor, pass0 or every";
++        if (engram == LoopEngram::anchor)
++            for (int l : engrams)
++                if (l >= start && l < end && l != start &&
++                    (graph_on() || std::getenv("RADIANCE_LOOP_CORE") || std::getenv("RADIANCE_LOOP_ENGRAM")))
++                    return "anchor requires every Engram in the core to be at its entry; use pass0 or every";
++        return nullptr;
++    }
++};
++
++struct LoopStep {
++    int layer;
++    int pass = 0;
++    bool save_input = false;
++    bool damp_output = false;
++};
++
++inline std::vector<LoopStep> loop_schedule(const LoopConfig& cfg, int layers) {
++    std::vector<LoopStep> schedule;
++    for (int l = 0; l < layers; ++l) {
++        schedule.push_back({l});
++        if (!cfg.boundary_after(l)) continue;
++        const int start = cfg.per_layer ? l : cfg.start;
++        for (int p = 1; p < cfg.passes; ++p)
++            for (int i = start; i <= l; ++i)
++                schedule.push_back({i, p, i == start, i == l});
++    }
++    return schedule;
++}
++
++// The stock planner assumes each op runs once in declaration order. Track the declared operands
++// of the reused ops, including those in SDK helpers, and keep them out of the aliasing arena.
++inline thread_local std::set<rad_buf>* loop_live_buffers = nullptr;
++
++class LoopLiveScope {
++public:
++    explicit LoopLiveScope(std::set<rad_buf>* buffers)
++        : previous_(loop_live_buffers) { loop_live_buffers = buffers; }
++    ~LoopLiveScope() { loop_live_buffers = previous_; }
++    LoopLiveScope(const LoopLiveScope&) = delete;
++    LoopLiveScope& operator=(const LoopLiveScope&) = delete;
++
++private:
++    std::set<rad_buf>* previous_;
++};
++
++inline void track_loop_buffers(const rad_buf* buffers, int count) {
++    if (!loop_live_buffers) return;
++    for (int i = 0; i < count; ++i)
++        if (buffers[i]) loop_live_buffers->insert(buffers[i]);
++}
++
++inline int loop_op_reads(RadBuilder* b, rad_op op, const rad_buf* buffers, int count) {
++    track_loop_buffers(buffers, count);
++    return rad_op_reads(b, op, buffers, count);
++}
++
++inline int loop_op_writes(RadBuilder* b, rad_op op, const rad_buf* buffers, int count) {
++    track_loop_buffers(buffers, count);
++    return rad_op_writes(b, op, buffers, count);
++}
++
++} // namespace hyv4flash
+diff --git a/arch/hyv4flash/hyv4flash_moe.h b/arch/hyv4flash/hyv4flash_moe.h
+index 92abc0ff..ab68a411 100644
+--- a/arch/hyv4flash/hyv4flash_moe.h
++++ b/arch/hyv4flash/hyv4flash_moe.h
+@@ -661,4 +661,20 @@ struct Ffn {
+         if (moe_layer) moe.route_report(c);
+     }
++    // hy4-loop: Only router results are cached. The repeated arm still evaluates its experts.
++    int declare_loop_routes(RadBuilder* b, Names& nm, const Shape& s, int l) {
++        auto& route = moe.loop_route;
++        const int64_t T = g.max_tok, k = s.top_k;
++        route.ids = decl_b(b, nm.f("loop.route.%d.ids", l), RAD_I32, {T, k}, RAD_BUF_PERSIST);
++        route.weights = decl_b(b, nm.f("loop.route.%d.weights", l), RAD_F32, {T, k}, RAD_BUF_PERSIST);
++        if (!route.ids || !route.weights) return RAD_E_INVAL;
++        route.save_ids = decl_copy(b, T, k, RAD_I32, w.moe.ids, route.ids);
++        route.save_weights = decl_copy(b, T, k, RAD_F32, w.moe.ew, route.weights);
++        route.load_ids = decl_copy(b, T, k, RAD_I32, route.ids, w.moe.ids);
++        route.load_weights = decl_copy(b, T, k, RAD_F32, route.weights, w.moe.ew);
++        HY4_NEED(route.save_ids && route.save_weights && route.load_ids && route.load_weights,
++                 "cast (loop routing)");
++        return RAD_OK;
++    }
++
+     bool step(RadCtx* c, const RadBatch* batch, bool fused_tail = false,
+               const rad::exl3::Exl3Aq* aq_in_issued = nullptr) const {
+@@ -691,5 +707,6 @@ struct Ffn {
+                 moe.step(c, batch);
+             }
+-            t_logits.step(c, brows(w.moe.logits, T), T);
++            if (!moe.loop_repeat || !moe.loop_route.load_ids)  // hy4-loop
++                t_logits.step(c, brows(w.moe.logits, T), T);
+             t_ids.step(c, brows(w.moe.ids, T), T);
+             t_w.step(c, brows(w.moe.ew, T), T);
+diff --git a/docs/OPS.md b/docs/OPS.md
+index fe300479..0d7c3aed 100644
+--- a/docs/OPS.md
++++ b/docs/OPS.md
+@@ -220,4 +220,5 @@ at once. Run it before adding a kernel plugin; the loader names only the first c
+ | `grid_embed_sf` | `M`(range) `n` `side` `dtype` `offset`:f64/opt | `x`:inout, `table`w, `coord` |
+ | `add` | `M`(range) `n` `dtype` `div`:f64/opt | `a`, `b` → `y` |
++| `loop_lerp` | `M`(range) `n` `lambda`:f64 | `input`, `block` → `output` (BF16; output may alias block) | <!-- hy4-loop -->
+ | `mul` | `M`(range) `n` `dtype` | `a`, `b` → `y` |
+ | `silu_mul` | `M`(range) `n` `dtype` | `gate_up` → `y` (splits `[M,2n]` into gate·up) |
+diff --git a/libr4d_hy4flash/CMakeLists.txt b/libr4d_hy4flash/CMakeLists.txt
+index 32ac3265..c2951e0f 100644
+--- a/libr4d_hy4flash/CMakeLists.txt
++++ b/libr4d_hy4flash/CMakeLists.txt
+@@ -38,4 +38,5 @@ set(R4D_UNITS
+   "r4d_rowtopk_bf16|"
+   "r4d_idx_util|"
++  "r4d_loop_lerp|" # hy4-loop
+   # Hy4-flash MoE, Router, W2, Keyed Buffers
+   "r4d_moe|"
+diff --git a/libr4d_hy4flash/r4d_loop_lerp.hip b/libr4d_hy4flash/r4d_loop_lerp.hip
+new file mode 100644
+index 00000000..5ccbf813
+--- /dev/null
++++ b/libr4d_hy4flash/r4d_loop_lerp.hip
+@@ -0,0 +1,55 @@
++// hy4-loop: Dampen a repeated block's BF16 stream in place or into a separate output.
++#include "r4d_plugin.h"
++#include "r4d_common.h"
++
++#include <cmath>
++
++namespace {
++
++constexpr unsigned threads = 256;
++
++bool row_view(const RadTensor* t, int64_t rows, int64_t cols) {
++    return t && t->data && t->dtype == RAD_BF16 && t->rank == 2 &&
++           t->shape[0] == rows && t->shape[1] == cols &&
++           t->stride[0] >= cols && t->stride[1] == 1;
++}
++
++__global__ __launch_bounds__(threads) void loop_lerp(const uint16_t* input, int64_t input_stride,
++                                                    const uint16_t* block, int64_t block_stride,
++                                                    uint16_t* output, int64_t output_stride,
++                                                    int64_t cols, float lambda) {
++    const int64_t col = (int64_t)blockIdx.x * threads + threadIdx.x;
++    if (col >= cols) return;
++    const int64_t row = blockIdx.y;
++    const uint16_t x = input[row * input_stride + col];
++    const uint16_t y = block[row * block_stride + col];
++    // Preserve the endpoint bit patterns, including signed zero and NaN payloads.
++    const float xf = __uint_as_float((uint32_t)x << 16);
++    const float yf = __uint_as_float((uint32_t)y << 16);
++    output[row * output_stride + col] =
++        lambda == 0 ? x : lambda == 1 ? y : (uint16_t)(bf16_hi_rne_nan(fmaf(lambda, yf - xf, xf)) >> 16);
++}
++
++}  // namespace
++
++extern "C" int r4d_rad_loop_lerp(const RadArgs* args, RadStream stream) {
++    if (!args) return RAD_E_INVAL;
++    const RadTensor* input = rad_arg_in(args, 0);
++    const RadTensor* block = rad_arg_in(args, 1);
++    const RadTensor* output = rad_arg_in(args, 2);
++    const int64_t cols = rad_args_geti_or(args, "n", 0);
++    const double lambda = rad_args_getf_or(args, "lambda", -1);
++    if (!output || output->rank != 2 || output->shape[0] < 1 || output->shape[0] > 65535 ||
++        cols < 1 || cols > INT32_MAX || !std::isfinite(lambda) || lambda < 0 || lambda > 1)
++        return RAD_E_SHAPE;
++    const int64_t rows = output->shape[0];
++    if (!row_view(input, rows, cols) || !row_view(block, rows, cols) ||
++        !row_view(output, rows, cols))
++        return RAD_E_SHAPE;
++    hipLaunchKernelGGL(loop_lerp, dim3((unsigned)((cols + threads - 1) / threads), (unsigned)rows),
++                       dim3(threads), 0, (hipStream_t)stream,
++                       static_cast<const uint16_t*>(input->data), input->stride[0],
++                       static_cast<const uint16_t*>(block->data), block->stride[0],
++                       static_cast<uint16_t*>(output->data), output->stride[0], cols, (float)lambda);
++    return hipGetLastError() == hipSuccess ? RAD_OK : RAD_E_DEVICE;
++}
+diff --git a/libr4d_hy4flash/r4d_plugin.h b/libr4d_hy4flash/r4d_plugin.h
+index 78a0a129..f232def2 100644
+--- a/libr4d_hy4flash/r4d_plugin.h
++++ b/libr4d_hy4flash/r4d_plugin.h
+@@ -114,4 +114,5 @@ int     r4d_rad_attn_dense            (const RadArgs*, RadStream);
+ int     r4d_rad_seg_sinusoid          (const RadArgs*, RadStream);
+ int     r4d_rad_iota                  (const RadArgs*, RadStream);
++int     r4d_rad_loop_lerp            (const RadArgs*, RadStream);  // hy4-loop
+ int     r4d_rad_sub_i32               (const RadArgs*, RadStream);
+ /* r4d_quant_act_fp8.hip: E4M3 codes with a scale per column over every row (an attention's V). */
+diff --git a/libr4d_hy4flash/r4d_rows.cpp b/libr4d_hy4flash/r4d_rows.cpp
+index b281ac52..a39abdd5 100644
+--- a/libr4d_hy4flash/r4d_rows.cpp
++++ b/libr4d_hy4flash/r4d_rows.cpp
+@@ -3392,4 +3392,9 @@ static const RadParamSpec pIota[] = { P_INT("M"), P_INT("start"), P_INT("step"),
+ static const RadOperandSpec oIota[] = { { "y", RAD_OPD_OUT, 0 } };
+ static const RadParamSpec pCuRepeat[] = { P_INT("M"), P_INT("mult") };
++// hy4-loop: The result may alias the repeated block's output.
++static const RadParamSpec pLoopLerp[] = { P_INT("M"), P_INT("n"), P_F64("lambda") };
++static const RadOperandSpec oLoopLerp[] = {
++    { "input", RAD_OPD_IN, 0 }, { "block", RAD_OPD_IN, 0 }, { "output", RAD_OPD_OUT, 0 },
++};
+ static const RadParamSpec pSubI32[] = { P_INT("M") };
+ static const RadOperandSpec oSubI32[] = {
+@@ -4776,4 +4781,6 @@ static const RadOpSchema kSchemas[] = {
+     SCHEMA("int_affine", pIntAffine, oIntAffine,
+            "y[j] = (src[j] < 0 ? 0 : x[src[j]]) * mul[j] + add[j] over three integer lists."),
++    SCHEMA("loop_lerp", pLoopLerp, oLoopLerp,  // hy4-loop
++           "Damp a repeated BF16 layer or block: input + lambda * (block - input)"),
+     SCHEMA("sub_i32", pSubI32, oSubI32,
+            "y[i] = x[i] - s[0], int32: a device length less a device offset (a pipelined prefill's "
+@@ -10065,4 +10072,9 @@ static const RadKernelInfo kKernels[] = {
+   nullptr, nullptr, r4d_rad_iota },
+ 
++{ "hy4_loop_lerp", "loop_lerp", "elem",  // hy4-loop
++  "Damp a repeated Hy4-flash layer or block",
++  "BF16 [M,n], lambda in [0,1]", "bf16 with f32 arithmetic",
++  RAD_DOMAIN_DEVICE, 100, nullptr, 0, nullptr, 0, nullptr,
++  nullptr, nullptr, r4d_rad_loop_lerp },
+ { "sub_i32", "sub_i32", "elem",
+   "a device int32 vector less a device scalar", "contiguous i32", "i32",
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 54b200f3..1e7cfe4d 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -540,6 +540,7 @@ set(R4D_EMU_HIP ${R4D_DIR}/r4d_qsa_select_bf16.hip ${R4D_DIR}/r4d_glm.hip
+                 ${R4D_DIR}/r4d_model_bf16.hip ${R4D_DIR}/r4d_rowtopk_bf16.hip
+                 ${R4D_DIR}/r4d_idx_score_bf16.hip
+-                ${R4D_DIR}/r4d_sample_chain_f32.hip ${R4D_DIR}/r4d_sample_stages_f32.hip)
+-set(R4D_EMU_TESTS qsa moefuse kvres dsa attn_kv_sink hy4 mla_sink mla_kv idxpool qsafront row topk sample)
++                ${R4D_DIR}/r4d_sample_chain_f32.hip ${R4D_DIR}/r4d_sample_stages_f32.hip # hy4-loop
++                ${R4D_DIR}/r4d_loop_lerp.hip)
++set(R4D_EMU_TESTS qsa moefuse kvres dsa attn_kv_sink hy4 mla_sink mla_kv idxpool qsafront row topk sample loop_lerp)
+ set(R4D_EMU_BUILT OFF)
+ if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+@@ -586,5 +587,5 @@ else()
+                 ${R4D_EMU}/test_mla_kv.cpp ${R4D_EMU}/test_idxpool.cpp
+                 ${R4D_EMU}/test_qsafront.cpp ${R4D_EMU}/test_row.cpp ${R4D_EMU}/test_topk.cpp
+-                ${R4D_EMU}/test_sample.cpp)
++                ${R4D_EMU}/test_sample.cpp ${R4D_EMU}/test_loop_lerp.cpp) # hy4-loop
+       get_filename_component(stem ${src} NAME_WE)
+       set(lang "")
+@@ -625,5 +626,5 @@ else()
+ endif()
+ if(R4D_EMU_BUILT)
+-  foreach(t qsa moefuse kvres dsa attn_kv_sink hy4 mla_sink mla_kv idxpool qsafront row topk sample)
++  foreach(t qsa moefuse kvres dsa attn_kv_sink hy4 mla_sink mla_kv idxpool qsafront row topk sample loop_lerp) # hy4-loop
+     add_test(NAME r4d_emu_${t} COMMAND ${CMAKE_BINARY_DIR}/tests/r4d_emu_${t})
+     set_tests_properties(r4d_emu_${t} PROPERTIES LABELS "r4d_emu" TIMEOUT ${RAD_TEST_TIMEOUT})
+@@ -689,4 +690,5 @@ endif()
+ 
+ if(RAD_PYTHON3)
++  add_test(NAME hy4_loop_math COMMAND ${RAD_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/test_loop_math.py) # hy4-loop
+   # tools/hf_logits_to_kld.py: HF logits -> a radiance KL reference (numpy only)
+   add_test(NAME hf_logits_to_kld_test COMMAND ${RAD_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/hf_logits_to_kld_test.py)
+diff --git a/tests/exl3_arch_test.cpp b/tests/exl3_arch_test.cpp
+index 75677b44..fce71468 100644
+--- a/tests/exl3_arch_test.cpp
++++ b/tests/exl3_arch_test.cpp
+@@ -108,5 +108,5 @@ static void init_gated_exl3i(MoeGatedEnv& env, int m_gu, int m_dn, int64_t rows,
+                              bool with_inv = false, bool persist_inputs = false,
+                              const char* refuse_op = nullptr, const char* undecl_op = nullptr,
+-                             int64_t max_tok = 0) {
++                             int64_t max_tok = 0, bool shared = false) {  // hy4-loop
+     using rad::arch::MoeFP8;
+     if (refuse_op) env.b.refuse.insert(refuse_op);
+@@ -141,5 +141,8 @@ static void init_gated_exl3i(MoeGatedEnv& env, int m_gu, int m_dn, int64_t rows,
+     env.src.cfg.rows = rows;
+     env.src.norm = nullptr;
+-    env.src.shared = nullptr;
++    // hy4-loop: Exercise the internal shared arm as well as the routed GUD arm.
++    env.src.shared = shared ? "blk.0.shared_expert" : nullptr;
++    env.src.shared_gate = shared ? "blk.0.shared_expert_gate.weight" : nullptr;
++    env.src.cfg.n_ff_shared = shared ? 256 : 0;
+     env.src.router = "blk.0.ffn_gate_inp.weight";
+     env.src.router_bias = sigmoid_router ? "blk.0.exp_probs_b.bias" : nullptr;
+@@ -164,4 +167,12 @@ static void init_gated_exl3i(MoeGatedEnv& env, int m_gu, int m_dn, int64_t rows,
+     env.w.edn = rad::arch::decl_b(&env.b, "edn", RAD_BF16, { env.src.cfg.rows * env.src.cfg.top_k, env.g.n_embd });
+ 
++    // hy4-loop: The shared expert's workspace in the GUD fixture.
++    if (shared) {
++        using rad::arch::decl_b;
++        env.w.sgu = decl_b(&env.b, "sgu", RAD_BF16, {env.g.max_tok, 512});
++        env.w.sff.x = decl_b(&env.b, "sff", RAD_BF16, {env.g.max_tok, 256});
++        env.w.sout = decl_b(&env.b, "sout", RAD_BF16, {env.g.max_tok, D});
++        env.w.sgate = decl_b(&env.b, "sgate", RAD_BF16, {env.g.max_tok, 1});
++    }
+     assert(env.moe.declare(&env.b, env.nm, env.g, 0, env.w, env.src, false, false) == RAD_OK);
+ }
+@@ -200,4 +211,43 @@ static void run_moe_step(const rad::arch::MoeFP8& moe, RadCtx* c, int64_t n_tok)
+ }
+ 
++// hy4-loop: Reloaded routes must still compute the internal shared up projection.
++static void test_moe_exl3i_reuse_runs_shared_up() {
++    using namespace rad::arch;
++    MoeGatedEnv env;
++    init_gated_exl3i(env, 48, 64, 16, 256, 4.0, true, true, false, true, nullptr, nullptr, 0, true);
++    auto& moe = env.moe;
++    assert(moe.op_gud && moe.op_sgate);
++    auto& route = moe.loop_route;
++    route.ids = decl_b(&env.b, "saved_ids", RAD_I32, {16, 4}, RAD_BUF_PERSIST);
++    route.weights = decl_b(&env.b, "saved_weights", RAD_F32, {16, 4}, RAD_BUF_PERSIST);
++    const auto copy = [&](const char* dtype, rad_buf src, rad_buf dst) {
++        return rw(&env.b, RAD_OP(&env.b, "cast", RAD_PARAMS(RAD_RANGE("M", 1, 16),
++                  RAD_INT("n", 4), RAD_STR("from", dtype), RAD_STR("to", dtype)),
++                  RAD_NOWEIGHTS), {src}, {dst});
++    };
++    route.save_ids = copy("i32", env.w.ids, route.ids);
++    route.save_weights = copy("f32", env.w.ew, route.weights);
++    route.load_ids = copy("i32", route.ids, env.w.ids);
++    route.load_weights = copy("f32", route.weights, env.w.ew);
++    RadCtx c{.b = &env.b};
++    run_moe_step(moe, &c, 4);
++    const size_t repeat = c.issues.size();
++    moe.loop_repeat = true;
++    run_moe_step(moe, &c, 4);
++    bool shared_up = false, gud = false;
++    for (size_t i = repeat; i < c.issues.size(); ++i) {
++        const auto& issue = c.issues[i];
++        const auto* op = env.b.op_of(issue.op);
++        assert(op && op->op != "router_sigmoid_topk_scatter");
++        shared_up = shared_up || in(op->writes, env.w.sgu);
++        if (issue.op == moe.op_gud) {
++            assert(shared_up);
++            gud = true;
++        }
++    }
++    assert(gud);
++    assert(rad_fake::report_lint(rad_fake::lint_step(env.b, {&c})) == 0);
++}
++
+ static void test_moe_exl3i_gated() {
+     std::printf("[TEST] Checking MoeFP8 gated SwiGLU decode (default unfused + opt-in fused op_gud)...\n");
+@@ -825,4 +875,5 @@ int main() {
+     test_decl_exl3_weight_span_col();
+     test_moe_exl3i_gated();
++    test_moe_exl3i_reuse_runs_shared_up();  // hy4-loop
+     test_moe_exl3i_gud_fallback();
+     test_moe_exl3i_gud_mixed_k_and_limit();
+diff --git a/tests/hy4_loop_adapter_parse.py b/tests/hy4_loop_adapter_parse.py
+new file mode 100644
+index 00000000..107fa9a8
+--- /dev/null
++++ b/tests/hy4_loop_adapter_parse.py
+@@ -0,0 +1,128 @@
++#!/usr/bin/env python3
++# hy4-loop: Validate the deployed Hy4 adapter contract without mapping tensor data.
++"""Check a Hy4 loop adapter sidecar and Safetensors header without loading its weights."""
++import argparse
++import json
++import math
++from pathlib import Path
++import struct
++
++
++def require(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def checked_adapter(path):
++    require(path.suffix == ".safetensors", "expected a .safetensors file")
++    cfg = json.loads(path.with_suffix(".json").read_text())["loop_config"]
++    for key, value in {
++        "arch": "hyv4flash", "hidden_size": 3072, "hc_mult": 4,
++        "norm_eps": 1e-6, "mode": "gated_workspace", "route_rule": "fresh",
++        "loop_cd_omega": 0,
++    }.items():
++        require(cfg[key] == value, f"unexpected {key}")
++    lo, hi = cfg["core_start"], cfg["core_end"]
++    coda = cfg["coda_lora_layers"]
++    require(all(type(x) is int for x in (lo, hi, coda)) and 0 <= lo < hi <= hi + coda <= 42,
++            "invalid core or coda range")
++    rule = cfg["engram_rule"]
++    require(rule in {"anchor", "pass0", "every"} and
++            (rule != "anchor" or all(not lo < layer < hi for layer in (1, 11, 21, 31))),
++            "invalid Engram rule for the core range")
++    for key in ("lora_rank", "entry_rank", "mixer_rank", "t_max"):
++        require(type(cfg[key]) is int and cfg[key] > 0, f"invalid {key}")
++    require(math.isfinite(cfg["lora_alpha"]) and cfg["lora_alpha"] > 0, "invalid lora_alpha")
++    require(type(cfg["per_pass_conditioning"]) is bool, "invalid per_pass_conditioning")
++    require(all(isinstance(cfg["base"][k], str) and cfg["base"][k] for k in ("repo", "revision")),
++            "invalid base provenance")
++    with path.open("rb") as f:
++        size, = struct.unpack("<Q", f.read(8))
++        payload = f.seek(0, 2) - 8 - size
++        require(0 < size <= 100_000_000 and payload >= 0, "invalid Safetensors header length")
++        f.seek(8)
++        tensors = json.loads(f.read(size))
++    tensors.pop("__metadata__", None)
++    spans = []
++    for name, info in tensors.items():
++        shape = info["shape"]
++        begin, end = info["data_offsets"]
++        require(info["dtype"] == "F32" and all(type(n) is int and n > 0 for n in shape),
++                f"{name}: expected a nonempty F32 tensor")
++        require(type(begin) is int and type(end) is int and 0 <= begin <= end <= payload and
++                end - begin == 4 * math.prod(shape), f"{name}: invalid tensor extent")
++        spans.append((begin, end))
++    cursor = 0
++    for begin, end in sorted(spans):
++        require(begin == cursor, "Safetensors payload has a gap or overlap")
++        cursor = end
++    require(cursor == payload, "Safetensors payload has trailing bytes")
++
++    def take(name, shape):
++        require(name in tensors and tensors[name]["shape"] == shape, f"{name}: expected {shape}")
++        tensors.pop(name)
++
++    r = cfg["lora_rank"]
++    d = cfg["hidden_size"] * cfg["hc_mult"]
++    slots = tensors["workspace_entry.g_state_pass"]["shape"][0]
++    require(2 <= cfg["t_max"] <= slots + 1 and slots >= 2, "invalid pass slots for t_max")
++    er, mr = cfg["entry_rank"], cfg["mixer_rank"]
++    for k, shape in {"entry_a": [er, 2 * d], "entry_b": [d, er],
++                     "norm_s.weight": [d], "norm_a.weight": [d]}.items():
++        take(f"workspace_entry.{k}", shape)
++    for k in ("g_state", "g_mix"):
++        for suffix, shape in (("base", [d]), ("pass", [slots, d]), ("rem", [slots, d])):
++            take(f"workspace_entry.{k}_{suffix}", shape)
++    for i in range(hi - lo):
++        for k, shape in {"mix_a": [mr, d], "mix_b": [d, mr], "norm.weight": [d], "gamma": [d],
++                         "delta_kappa": [d], "gamma_pass": [slots, d], "gamma_rem": [slots, d],
++                         "dkappa_pass": [slots, d], "dkappa_rem": [slots, d]}.items():
++            take(f"core_steps.{i}.mixer.{k}", shape)
++
++    fixed_modules = {
++        "self_attn.q_a_proj": (3072, 1024), "self_attn.kv_a_proj_with_mqa": (3072, 576),
++        "mlp.gate": (3072, 512), "mlp.shared_experts.gate_proj": (3072, 1536),
++        "mlp.shared_experts.up_proj": (3072, 1536), "mlp.shared_experts.down_proj": (1536, 3072),
++        "mlp.routed_expert_down_proj": (3072, 1536), "mlp.routed_expert_up_proj": (1536, 3072),
++    }
++    modules = 0
++    for core, count in ((True, hi - lo), (False, coda)):
++        for i in range(count):
++            prefix = f"core_steps.{i}.layer" if core else f"coda.{i}"
++            # Infer the head layout from a supplied attention matrix and require consistency.
++            widths = (8192, 16384)
++            for module, attn_axis in (("self_attn.linear_gate", "b"),
++                                             ("self_attn.q_b_proj", "b"),
++                                             ("self_attn.o_proj", "a")):
++                name = f"{prefix}.{module}.lora_{attn_axis}"
++                if name in tensors:
++                    dim = tensors[name]["shape"][int(attn_axis == "a")]
++                    require(dim in widths, f"{name}: unexpected per-layer attention width")
++                    widths = (dim,)
++            for module, (n_in, n_out) in dict(fixed_modules, **{
++                "self_attn.linear_gate": (3072, widths[0]), "self_attn.q_b_proj": (1024, widths[0]),
++                "self_attn.o_proj": (widths[0], 3072),
++            }).items():
++                a = f"{prefix}.{module}.lora_a"
++                b = f"{prefix}.{module}.lora_b"
++                if a not in tensors and b not in tensors:
++                    continue
++                modules += 1
++                take(a, [r, n_in])
++                take(b, [n_out, r])
++                if core and cfg["per_pass_conditioning"]:
++                    take(f"{prefix}.{module}.pass_delta", [slots, r])
++                    take(f"{prefix}.{module}.rem_delta", [slots, r])
++    require(modules > 0, "expected at least one LoRA module")
++    require(not tensors, f"unexpected tensor {next(iter(tensors), '')}")
++    print(f"{path.name}: {len(spans)} F32 tensors, {payload // 4} parameters, core {lo}-{hi - 1}")
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("adapters", type=Path, nargs="+")
++    for adapter in parser.parse_args().adapters:
++        try:
++            checked_adapter(adapter)
++        except (ValueError, TypeError, KeyError, IndexError, OSError, struct.error) as err:
++            parser.exit(1, f"{adapter}: {err}\n")
+diff --git a/tests/hyv4flash_arch_test.cpp b/tests/hyv4flash_arch_test.cpp
+index 6c4856f2..0034b75f 100644
+--- a/tests/hyv4flash_arch_test.cpp
++++ b/tests/hyv4flash_arch_test.cpp
+@@ -8,5 +8,7 @@
+ #include "../arch/hyv4flash/hyv4flash.cpp"
+ 
++#include <array>  // hy4-loop
+ #include <cstdlib>
++#include <optional>
+ #include <memory>
+ 
+@@ -407,4 +409,201 @@ TEST(every_step_kind_is_lint_clean) {
+ }
+ 
++// hy4-loop: Use the same golden traversal as the scalar reference.
++TEST(loop_schedule_matches_golden_traversals) {
++    using namespace hyv4flash;
++    std::map<std::string, std::vector<LoopStep>> golden;
++#define LOOP_STEP(name, layer, pass, save, blend) golden[#name].push_back({layer, pass, save, blend});
++#include "loop_schedule_cases.inc"
++#undef LOOP_STEP
++    struct Case { const char* name; int start, end, passes; bool per_layer; };
++    for (const Case cs : {Case{"stock", 1, 3, 1, false}, {"block2", 1, 3, 2, false},
++                          {"block3", 1, 3, 3, false}, {"layer2", 1, 3, 2, true},
++                          {"layer3", 1, 3, 3, true}, {"interior", 2, 4, 2, false},
++                          {"last", 2, 5, 2, false}}) {
++        LoopConfig cfg;
++        cfg.start = cs.start;
++        cfg.end = cs.end;
++        cfg.passes = cs.passes;
++        cfg.per_layer = cs.per_layer;
++        const auto actual = loop_schedule(cfg, 5);
++        const auto& expected = golden.at(cs.name);
++        REQUIRE_EQ(actual.size(), expected.size());
++        for (size_t i = 0; i < actual.size(); ++i) {
++            CHECK_EQ(actual[i].layer, expected[i].layer);
++            CHECK_EQ(actual[i].pass, expected[i].pass);
++            CHECK_EQ(actual[i].save_input, expected[i].save_input);
++            CHECK_EQ(actual[i].damp_output, expected[i].damp_output);
++        }
++    }
++}
++
++struct LoopEnv {
++    LoopEnv(const char* passes, const char* damp, const char* core, const char* mode,
++            const char* route, const char* engram, const char* graph = nullptr) {
++        const char* settings[] = {passes, damp, core, mode, route, engram, graph};
++        for (size_t i = 0; i < keys.size(); ++i) {
++            if (const char* old = std::getenv(keys[i])) values[i] = old;
++            if (settings[i]) setenv(keys[i], settings[i], 1);
++            else unsetenv(keys[i]);
++        }
++    }
++    ~LoopEnv() {
++        for (size_t i = 0; i < keys.size(); ++i) {
++            if (values[i]) setenv(keys[i], values[i]->c_str(), 1);
++            else unsetenv(keys[i]);
++        }
++    }
++
++private:
++    const std::array<const char*, 7> keys = {"RADIANCE_LOOP_PASSES", "RADIANCE_LOOP_DAMP",
++        "RADIANCE_LOOP_CORE", "RADIANCE_LOOP_MODE", "RADIANCE_LOOP_ROUTE", "RADIANCE_LOOP_ENGRAM", "RADIANCE_LOOP_GRAPH"};
++    std::array<std::optional<std::string>, 7> values;
++};
++
++TEST(loop_plain_one_pass_preserves_stock) {
++    const LoopEnv stock(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
++    Declared baseline(bf16_encs, 2);
++    REQUIRE_EQ(baseline.rc, RAD_OK);
++    const LoopEnv plain("1", nullptr, nullptr, nullptr, nullptr, nullptr);
++    Declared off(bf16_encs, 2);
++    REQUIRE_EQ(off.rc, RAD_OK);
++    CHECK_EQ(graph_hash(off.b), graph_hash(baseline.b));
++}
++
++TEST(loop_zero_damping_repeats_on_the_same_controlled_physical_graph) {
++    const LoopEnv controls("1", "0", "1-2", "block", "fresh", "anchor", "1");
++    Declared reference(bf16_encs, 2);
++    REQUIRE_EQ(reference.rc, RAD_OK);
++    auto ref_kit = kit(reference.b, {1}, {10}, 0);
++    ref_kit->b.positions_h = ref_kit->pos.data();
++    RadCtx ref_ctx{.b = &reference.b, .batch = &ref_kit->b, .world = 2};
++    hyv4flash::step(&ref_ctx, &ref_kit->b);
++    CHECK_LINT(reference.b, &ref_ctx);
++    CHECK(ref_ctx.routed_layers == std::vector<int>({1, 2}));
++
++    const LoopEnv repeats("2", "0", "1-2", "block", "fresh", "anchor");
++    Declared candidate(bf16_encs, 2);
++    REQUIRE_EQ(candidate.rc, RAD_OK);
++    auto k = kit(candidate.b, {1}, {10}, 0);
++    k->b.positions_h = k->pos.data();
++    RadCtx c{.b = &candidate.b, .batch = &k->b, .world = 2};
++    hyv4flash::step(&c, &k->b);
++    CHECK(c.step_fail.empty());
++    CHECK_LINT(candidate.b, &c);
++    CHECK(c.routed_layers == std::vector<int>({1, 2, 1, 2}));
++    CHECK_EQ(count_issued(candidate.b, c, "loop_lerp"), 1);
++    const auto& model = *hyv4flash::models[0];
++    bool repeating = false;
++    for (const auto& issue : c.issues) {
++        if (issue.op == model.save_prev) repeating = true;
++        if (issue.op == model.loop_lerp) repeating = false;
++        if (!repeating) continue;
++        for (const auto& operand : issue.opd) {
++            if (operand.kind == RAD_OPK_BUF && operand.handle &&
++                candidate.b.bufs[operand.handle - 1].d.kind == RAD_BUF_TRANSIENT)
++                CHECK(in(candidate.b.concurrent, operand.handle));
++        }
++    }
++    CHECK(candidate.b.binds.size() > reference.b.binds.size());
++    REQUIRE_EQ(candidate.b.ops.size(), reference.b.ops.size() + 2);
++    REQUIRE_EQ(candidate.b.bufs.size(), reference.b.bufs.size() + 1);
++
++    // The repeat block appends only the saved stream, two ops and cache bindings.
++    candidate.b.ops.resize(reference.b.ops.size());
++    candidate.b.bufs.resize(reference.b.bufs.size());
++    std::erase_if(candidate.b.binds, [](const auto& entry) {
++        return entry.first >= hyv4flash::LoopConfig::virtual_base;
++    });
++    CHECK_EQ(graph_hash(candidate.b), graph_hash(reference.b));
++}
++
++TEST(loop_rejects_invalid_settings_and_unsupported_cache_modes) {
++    struct Bad { const char* passes; const char* damp; const char* core; const char* mode;
++                 const char* route; const char* engram; const char* graph; };
++    const Bad cases[] = {
++        {"1", "1e-50"}, {"2", " 0"}, {"1", ""}, {" 1"}, {"1", "0", "1-99"},
++        {"1", "0", "1-2", "blocks"}, {"1", "0", "1-2", "block", "fresh", "ancor"},
++        {"1", "0", "1-2", "block", "reuse "}, {"1", "0", "1-2", nullptr, nullptr, nullptr, "yes"},
++        {"2", "0", "1-2", nullptr, nullptr, nullptr, "1"},
++    };
++    for (const auto& cs : cases) {
++        const LoopEnv env(cs.passes, cs.damp, cs.core, cs.mode, cs.route, cs.engram, cs.graph);
++        Declared invalid;
++        CHECK(invalid.rc != RAD_OK);
++    }
++    for (const bool controls : {false, true}) {
++        const LoopEnv env(controls ? "1" : "2", "0", "1-2", nullptr, nullptr, nullptr,
++                          controls ? "1" : nullptr);
++        for (const bool spec : {false, true}) {
++            auto meta = mini_meta();
++            RadBuilder b;
++            bf16_encs(&b);
++            RadBuildCtx ctx = build_ctx();
++            ctx.max_spec = spec ? 2 : 0;
++            ctx.kv_resident_blocks = spec ? 0 : 16;
++            CHECK(hyv4flash::declare(&b, meta.meta(), &ctx) != RAD_OK);
++        }
++    }
++}
++
++TEST(loop_repeats_use_separate_cache_bindings_and_keep_graph_liveness) {
++    struct Case {
++        const char* core;
++        const char* mode;
++        const char* route;
++        const char* engram;
++        const char* damp;
++        std::vector<int> layers;
++        int lerps, gates;
++    };
++    const Case cases[] = {
++        {"1-2", "block", "fresh", "anchor", "0.5", {1, 2, 1, 2, 1, 2}, 2, 1},
++        {"1-2", "layer", "reuse", "every", "0.5", {1, 1, 1, 2, 2, 2}, 4, 3},
++        {"0-1", "block", "reuse", "pass0", "1", {1, 1, 1, 2}, 0, 1},
++    };
++    for (const auto& cs : cases) {
++        const LoopEnv env("3", cs.damp, cs.core, cs.mode, cs.route, cs.engram);
++        for (int world : {1, 2, 4}) {
++            for (int rank = 0; rank < world; ++rank) {
++                auto encs = [](RadBuilder* b) {
++                    bf16_encs(b);
++                    b->encs[0].second = b->encs[1].second = enc_trellis(RAD_U4, true);
++                };
++                Declared d(encs, world, rank, true, 512);
++                REQUIRE_EQ(d.rc, RAD_OK);
++                RadArchProbe probe{};
++                REQUIRE_EQ(hyv4flash::probe(d.mk.meta(), &probe), RAD_OK);
++                CHECK_EQ(probe.shape_probe_ok, 0);
++                CHECK_EQ(probe.kv_stream_ok, 0);
++                RadBuilder& b = d.b;
++                const std::vector<int> decode[] = {{1, 1}, {}, {1}};
++                const std::vector<int> prefill[] = {{}, {40}, {12}};
++                for (int i = 0; i < 3; ++i) {
++                    auto k = kit(b, decode[i], prefill[i], 0);
++                    k->b.positions_h = k->pos.data();
++                    RadCtx c{.b = &b, .batch = &k->b, .rank = rank, .world = world};
++                    hyv4flash::step(&c, &k->b);
++                    CHECK(c.step_fail.empty());
++                    CHECK_LINT(b, &c);
++                    CHECK(c.routed_layers == cs.layers);
++                    CHECK_EQ(count_issued(b, c, "loop_lerp"), cs.lerps);
++                    CHECK_EQ(count_issued(b, c, "engram_gate"), cs.gates);
++                    std::set<int> virtual_latent;
++                    for (const auto& issue : c.issues)
++                        for (const auto& op : issue.opd)
++                            if (op.kind == RAD_OPK_KV && op.offset >= 64) {
++                                const auto& group = b.kv_groups.at(op.handle - 1).name;
++                                if (group.find("kv_latent_") == 0) virtual_latent.insert((int)op.offset);
++                            }
++                    CHECK(virtual_latent == std::set<int>({64, 65, 96, 97}));
++                }
++            }
++        }
++    }
++    const LoopEnv bad_entry("2", "1", "0-2", "block", "fresh", "anchor");
++    Declared invalid;
++    CHECK(invalid.rc != RAD_OK);
++}
++
+ /* P-05 (audit F15): the ahead ids are hashed only where a gather reads them. A prefill step with
+  * a following prompt hashes them into eg.ids_ahead and hands them to the gather only when the
+diff --git a/tests/loop_schedule_cases.inc b/tests/loop_schedule_cases.inc
+new file mode 100644
+index 00000000..a6361d13
+--- /dev/null
++++ b/tests/loop_schedule_cases.inc
+@@ -0,0 +1,61 @@
++// hy4-loop: Shared schedule and residual checks.
++// Golden traversal shared by the C++ graph test and the Python math reference.
++// LOOP_STEP(case, layer, pass, save_input, damp_output)
++LOOP_STEP(stock, 0, 0, 0, 0)
++LOOP_STEP(stock, 1, 0, 0, 0)
++LOOP_STEP(stock, 2, 0, 0, 0)
++LOOP_STEP(stock, 3, 0, 0, 0)
++LOOP_STEP(stock, 4, 0, 0, 0)
++
++LOOP_STEP(block2, 0, 0, 0, 0)
++LOOP_STEP(block2, 1, 0, 0, 0)
++LOOP_STEP(block2, 2, 0, 0, 0)
++LOOP_STEP(block2, 1, 1, 1, 0)
++LOOP_STEP(block2, 2, 1, 0, 1)
++LOOP_STEP(block2, 3, 0, 0, 0)
++LOOP_STEP(block2, 4, 0, 0, 0)
++
++LOOP_STEP(block3, 0, 0, 0, 0)
++LOOP_STEP(block3, 1, 0, 0, 0)
++LOOP_STEP(block3, 2, 0, 0, 0)
++LOOP_STEP(block3, 1, 1, 1, 0)
++LOOP_STEP(block3, 2, 1, 0, 1)
++LOOP_STEP(block3, 1, 2, 1, 0)
++LOOP_STEP(block3, 2, 2, 0, 1)
++LOOP_STEP(block3, 3, 0, 0, 0)
++LOOP_STEP(block3, 4, 0, 0, 0)
++
++LOOP_STEP(layer2, 0, 0, 0, 0)
++LOOP_STEP(layer2, 1, 0, 0, 0)
++LOOP_STEP(layer2, 1, 1, 1, 1)
++LOOP_STEP(layer2, 2, 0, 0, 0)
++LOOP_STEP(layer2, 2, 1, 1, 1)
++LOOP_STEP(layer2, 3, 0, 0, 0)
++LOOP_STEP(layer2, 4, 0, 0, 0)
++
++LOOP_STEP(layer3, 0, 0, 0, 0)
++LOOP_STEP(layer3, 1, 0, 0, 0)
++LOOP_STEP(layer3, 1, 1, 1, 1)
++LOOP_STEP(layer3, 1, 2, 1, 1)
++LOOP_STEP(layer3, 2, 0, 0, 0)
++LOOP_STEP(layer3, 2, 1, 1, 1)
++LOOP_STEP(layer3, 2, 2, 1, 1)
++LOOP_STEP(layer3, 3, 0, 0, 0)
++LOOP_STEP(layer3, 4, 0, 0, 0)
++
++LOOP_STEP(interior, 0, 0, 0, 0)
++LOOP_STEP(interior, 1, 0, 0, 0)
++LOOP_STEP(interior, 2, 0, 0, 0)
++LOOP_STEP(interior, 3, 0, 0, 0)
++LOOP_STEP(interior, 2, 1, 1, 0)
++LOOP_STEP(interior, 3, 1, 0, 1)
++LOOP_STEP(interior, 4, 0, 0, 0)
++
++LOOP_STEP(last, 0, 0, 0, 0)
++LOOP_STEP(last, 1, 0, 0, 0)
++LOOP_STEP(last, 2, 0, 0, 0)
++LOOP_STEP(last, 3, 0, 0, 0)
++LOOP_STEP(last, 4, 0, 0, 0)
++LOOP_STEP(last, 2, 1, 1, 0)
++LOOP_STEP(last, 3, 1, 0, 0)
++LOOP_STEP(last, 4, 1, 0, 1)
+diff --git a/tests/r4d_emu/test_loop_lerp.cpp b/tests/r4d_emu/test_loop_lerp.cpp
+new file mode 100644
+index 00000000..c68a9bb2
+--- /dev/null
++++ b/tests/r4d_emu/test_loop_lerp.cpp
+@@ -0,0 +1,50 @@
++// hy4-loop: Run the actual HIP kernel in the CPU emulator.
++#include "r4d_plugin.h"
++
++#include <array>
++#include <cstdio>
++
++namespace {
++
++constexpr int rows = 2, cols = 4, stride = 6;
++using Values = std::array<uint16_t, rows * stride>;
++constexpr Values input = {0x3f80, 0xc080, 0x4120, 0xbf80, 1, 2,
++                          0x3f80, 0x3f81, 0x8000, 0x40a0, 3, 4};
++constexpr Values block = {0x4040, 0x4000, 0x40c0, 0xbf80, 5, 6,
++                          0x3f81, 0x3f82, 0x8000, 0x4040, 7, 8};
++constexpr Values half = {0x4000, 0xbf80, 0x4100, 0xbf80, 5, 6,
++                         0x3f80, 0x3f82, 0x0000, 0x4080, 7, 8};
++constexpr Values zero = {0x3f80, 0xc080, 0x4120, 0xbf80, 5, 6,
++                         0x3f80, 0x3f81, 0x8000, 0x40a0, 7, 8};
++
++RadTensor view(void* data) {
++    RadTensor t{};
++    t.data = data;
++    t.dtype = RAD_BF16;
++    t.rank = 2;
++    t.shape[0] = rows;
++    t.shape[1] = cols;
++    t.stride[0] = stride;
++    t.stride[1] = 1;
++    return t;
++}
++
++bool run(double lambda, const Values& expected) {
++    Values x = input, dst = block;
++    const RadTensor args[] = {view(x.data()), view(dst.data()), view(dst.data())};
++    const RadParam params[] = {RAD_INT("M", rows), RAD_INT("n", cols), RAD_F64("lambda", lambda)};
++    RadArgs a{};
++    a.n_p = 3;
++    a.p = params;
++    a.n_t = 3;
++    a.t = args;
++    return r4d_rad_loop_lerp(&a, nullptr) == RAD_OK && dst == expected && x == input;
++}
++
++}  // namespace
++
++int main() {
++    if (run(0, zero) && run(0.5, half) && run(1, block)) return 0;
++    std::fprintf(stderr, "loop_lerp BF16 output differs or launch failed\n");
++    return 1;
++}
+diff --git a/tests/test_loop_math.py b/tests/test_loop_math.py
+new file mode 100644
+index 00000000..c3e0ad71
+--- /dev/null
++++ b/tests/test_loop_math.py
+@@ -0,0 +1,157 @@
++# hy4-loop: Shared schedule and residual checks.
++"""CPU-only reference vectors for the training-free Hy4 residual update."""
++from pathlib import Path
++import re
++import struct
++import unittest
++
++
++def f32(x):
++    return struct.unpack("<f", struct.pack("<f", x))[0]
++
++
++def to_bf16(x):
++    bits = struct.unpack("<I", struct.pack("<f", x))[0]
++    if bits & 0x7FFFFFFF > 0x7F800000:
++        return (bits >> 16) | 0x40
++    return (bits + 0x7FFF + ((bits >> 16) & 1)) >> 16
++
++
++def from_bf16(bits):
++    return struct.unpack("<f", struct.pack("<I", bits << 16))[0]
++
++
++def damp(before, after, strength):
++    if strength == 0:
++        return before
++    if strength == 1:
++        return after
++    strength = f32(strength)
++    result = []
++    for x_bits, y_bits in zip(before, after, strict=True):
++        x, y = from_bf16(x_bits), from_bf16(y_bits)
++        result.append(to_bf16(f32(x + f32(strength * f32(y - x)))))
++    return result
++
++
++def read_schedules():
++    schedules = {}
++    fixture = Path(__file__).with_name("loop_schedule_cases.inc")
++    for line in fixture.read_text().splitlines():
++        if not line or line.startswith("//"):
++            continue
++        name, layer, pass_id, save, blend = re.fullmatch(
++            r"LOOP_STEP\((\w+), (\d+), (\d+), ([01]), ([01])\)", line
++        ).groups()
++        schedules.setdefault(name, []).append(tuple(map(int, (layer, pass_id, save, blend))))
++    return schedules
++
++
++SCHEDULES = read_schedules()
++
++
++def run_scalar(schedule, strength, engram, core_start=1, engram_at=1):
++    """Two toy core layers compute 2*x and x+2. Engram adds 4 before its layer."""
++    if engram == "anchor" and engram_at != core_start:
++        raise ValueError("anchor requires Engram at the core entry")
++    x = [0x3F80]  # 1
++    engram_calls = 0
++    cache_updates = []
++    for layer, pass_id, save, blend in SCHEDULES[schedule]:
++        i = layer - core_start
++        if i not in (0, 1):
++            continue
++        if save:
++            entry = x
++        value = from_bf16(x[0])
++        if layer == engram_at and (pass_id == 0 or engram == "every"):
++            engram_calls += 1
++            value += 4
++        x = [to_bf16(value * 2 if i == 0 else value + 2)]
++        cache_updates.append((i, pass_id))
++        if blend:
++            x = damp(entry, x, strength)
++    return x, engram_calls, cache_updates
++
++
++def run_routes(schedule, reuse):
++    """Toy router and expert IDs for two tokens. Routing depends on the current input."""
++    states = [0, 1]
++    pass_zero = {}
++    routed = {}
++    router_calls = []
++    for layer, pass_id, _, _ in SCHEDULES[schedule]:
++        if layer not in (1, 2):
++            continue
++        if reuse and pass_id:
++            ids, weights = pass_zero[layer]
++        else:
++            router_calls.append((layer, pass_id))
++            ids = tuple((state + layer) % 4 for state in states)
++            weights = tuple((state + layer + 1) / 16 for state in states)
++            if pass_id == 0:
++                pass_zero[layer] = ids, weights
++        routed[layer, pass_id] = ids, weights
++        states = [state + expert + 1 for state, expert in zip(states, ids, strict=True)]
++    return routed, router_calls
++
++
++class LoopMath(unittest.TestCase):
++    def test_wide_stream(self):
++        before = [0x3F80, 0xC080, 0x4120, 0xBF80] * 3072
++        after = [0x4040, 0x4000, 0x40C0, 0xBF80] * 3072
++        self.assertEqual(damp(before, after, 0.25),
++                         [0x3FC0, 0xC020, 0x4110, 0xBF80] * 3072)
++
++    def test_round_to_even(self):
++        self.assertEqual(damp([0x3F80, 0x3F81], [0x3F81, 0x3F82], 0.5),
++                         [0x3F80, 0x3F82])
++
++    def test_endpoints_copy_bits(self):
++        before = [0x8000, 0x7FC1, 0x0080]
++        after = [0x0000, 0x7F80, 0x8000]
++        self.assertEqual(damp(before, after, 0), before)
++        self.assertEqual(damp(before, after, 1), after)
++
++    def test_one_pass(self):
++        self.assertEqual(run_scalar("stock", 0, "anchor"),
++                         ([0x4140], 1, [(0, 0), (1, 0)]))  # 12
++
++    def test_block_repeat(self):
++        self.assertEqual(run_scalar("block2", 0.5, "anchor"),
++                         ([0x4198], 1, [(0, 0), (1, 0), (0, 1), (1, 1)]))  # 19
++
++    def test_layer_repeat(self):
++        self.assertEqual(run_scalar("layer2", 0.5, "anchor"),
++                         ([0x4190], 1, [(0, 0), (0, 1), (1, 0), (1, 1)]))  # 18
++
++    def test_every_pass_reapplies_engram(self):
++        self.assertEqual(run_scalar("block3", 0.5, "every"),
++                         ([0x421E], 3,
++                          [(0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)]))  # 39.5
++
++    def test_zero_damping_keeps_residual_and_advances_pass_caches(self):
++        self.assertEqual(run_scalar("block2", 0, "anchor"),
++                         ([0x4140], 1, [(0, 0), (1, 0), (0, 1), (1, 1)]))
++
++    def test_interior_engram(self):
++        self.assertEqual(run_scalar("interior", 0.5, "pass0", 2, 3)[:2], ([0x4150], 1))
++        self.assertEqual(run_scalar("interior", 0.5, "every", 2, 3)[:2], ([0x4170], 2))
++        with self.assertRaises(ValueError):
++            run_scalar("interior", 0.5, "anchor", 2, 3)
++
++    def test_route_reuse(self):
++        replayed, replay_calls = run_routes("block3", reuse=True)
++        fresh, fresh_calls = run_routes("block3", reuse=False)
++        self.assertEqual(replay_calls, [(1, 0), (2, 0)])
++        self.assertEqual(fresh_calls, [(1, 0), (2, 0), (1, 1), (2, 1), (1, 2), (2, 2)])
++        self.assertEqual(replayed[1, 0], ((1, 2), (0.125, 0.1875)))
++        self.assertEqual(replayed[2, 0], ((0, 2), (0.3125, 0.4375)))
++        for layer in (1, 2):
++            for pass_id in (1, 2):
++                self.assertEqual(replayed[layer, pass_id], replayed[layer, 0])
++            self.assertNotEqual(fresh[layer, 1], replayed[layer, 1])
++
++
++if __name__ == "__main__":
++    unittest.main()

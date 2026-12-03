@@ -1,0 +1,441 @@
+{
+ "title": "Hy4-flash loop adapter: desk coding",
+ "objective": "Write the loop trainer (Qwen2.5 smoke, Moonlight warm-up, Hy4), the data scripts and the untrained-loop plugin on Codex, desk-only with CPU tests, so the GPU phases can start the moment GPU use is allowed.",
+ "updated": "9:01 AM CT \u00b7 Ubuntu 44\u00b0C, SERVE 53\u00b0C, Windows 51\u00b0C",
+ "criteria": [
+  [
+   "Tests",
+   "Each component passes its CPU tests (T=1 identity, gradients, checkpoint round-trip)"
+  ],
+  [
+   "Contract",
+   "Trainer writes and plugin reads the same adapter format (plugin.md c)"
+  ],
+  [
+   "Reviewed",
+   "Opus review of each diff before commit"
+  ]
+ ],
+ "decisions": [
+  {
+   "question": "Coding agents",
+   "status": "decided",
+   "note": "Codex gpt-6.2-sol high (OpenAI credits); reviews on Opus."
+  },
+  {
+   "question": "Pilot",
+   "status": "decided",
+   "note": "1x MI300X 192 GB, 150 steps, $100 cap; core 11-20, engram anchor."
+  },
+  {
+   "question": "GPU use",
+   "status": "decided",
+   "note": "None until the owner allows it; no heavy builds while the other project holds the lane."
+  },
+  {
+   "question": "AMD Developer Cloud $100 credit",
+   "status": "decided",
+   "note": "Planned, not now (owner: \"just the plan\"). Text ready in out/cloud-ops/amd-credit-application.md for when the owner says go."
+  },
+  {
+   "question": "Code share of the prompt mix",
+   "status": "decided",
+   "note": "PM: accept the measured share (TACO/APPS gives only 1.8k code prompts, so well under 25%); revisit after the first batch. Learning goal, not a code benchmark. Only 1,025 eligible code prompts; reassess after the pilot sample."
+  },
+  {
+   "question": "Distillation sampling for thinking traces",
+   "status": "decided",
+   "note": "PM: model's recommended sampling (not greedy), keep 2,048 rows (2k keeps sparse layers dense), more no-think prompts, log drop-rate skew."
+  },
+  {
+   "question": "KL positions",
+   "status": "decided",
+   "note": "PM: teacher-answer span only (config kl_positions, default answer)."
+  },
+  {
+   "question": "Plugin M1 (non-Engram core start reads wrong input codes)",
+   "status": "decided",
+   "note": "PM: fix now, so the sweep may include 14-25."
+  },
+  {
+   "question": "Who runs the rental",
+   "status": "decided",
+   "note": "Owner: agents do everything autonomously; owner only creates accounts and hands over API keys. Cheapest possible; use free credits and sign-up deals."
+  },
+  {
+   "question": "Moonlight on one 32 GiB card (review H1)",
+   "status": "decided",
+   "note": "PM: model-generic prelude cache, not a two-card split."
+  },
+  {
+   "question": "Training budget",
+   "status": "decided",
+   "note": "Owner: up to $350, staged. Pilot = first 150 steps of the real run; continue only if measured speed projects the whole job under $350; each rental needs owner OK."
+  },
+  {
+   "question": "Delete-only token on the rented box (dead-man switch)",
+   "status": "decided",
+   "note": "PM: yes; it can only delete, and covers a PC or network failure."
+  },
+  {
+   "question": "Test AMD Dev Cloud token on DO API read-only as first agent call",
+   "status": "decided",
+   "note": "PM: yes."
+  },
+  {
+   "question": "Rental route",
+   "status": "decided",
+   "note": "Planned (owner): route 2, DigitalOcean MI300X, plus an AMD credit application. Not started: plan only; nothing happens until the owner says go."
+  },
+  {
+   "question": "Spend caps",
+   "status": "decided",
+   "note": "PM: $50 per run (prepay), $100 cumulative for the pilot stage, $350 project ledger; launch refused if a cap would be exceeded."
+  },
+  {
+   "question": "Pilot learning-rate schedule",
+   "status": "decided",
+   "note": "PM: 1,200-step schedule, stop at 150 (pilot = first 150 steps of the real run, per owner's staging)."
+  },
+  {
+   "question": "Delete-only token in cloud-init user-data",
+   "status": "decided",
+   "note": "PM: yes, so the box self-deletes even if the PC is down; delete-only scope, revoked after the run."
+  }
+ ],
+ "objectives": [
+  {
+   "name": "Trainer: generic loop runner + Qwen2.5 smoke",
+   "status": "done",
+   "owner": "trainer (Codex)",
+   "lane": "cpu",
+   "start": "7:28 AM",
+   "detail": "Port loopedqwen-next to a generic layer runner; Qwen2.5-0.5B adapter; CPU tests",
+   "items": [
+    {
+     "name": "Design doc",
+     "status": "done"
+    },
+    {
+     "name": "Generic runner + loop modules",
+     "status": "done"
+    },
+    {
+     "name": "Qwen2.5 model adapter",
+     "status": "done"
+    },
+    {
+     "name": "Adapter export in plugin.md (c) format",
+     "status": "done"
+    },
+    {
+     "name": "CPU tests",
+     "status": "done",
+     "note": "5 of 5 in 2.1 s; Qwen2.5-0.5B adapter 6.84M params; core 8-15, coda 16-19; commit 0d07627"
+    }
+   ],
+   "end": "7:37 AM"
+  },
+  {
+   "name": "Trainer: Moonlight and Hy4 model adapters",
+   "status": "done",
+   "owner": "trainer (Codex)",
+   "lane": "cpu",
+   "detail": "Stages 2-3 for the same agent; tiny random Hy4 config; FP8 conversion test; rental runbook",
+   "items": [
+    {
+     "name": "Moonlight (MLA, MoE)",
+     "status": "done",
+     "note": "adapter 14.1M params; CPU tests pass"
+    },
+    {
+     "name": "Hy4 (PR 50903 modules, Engram anchor)",
+     "status": "done",
+     "note": "adapter 64.9M params, 12,288 stream; FP8 conversion tested"
+    },
+    {
+     "name": "MI300X rental runbook",
+     "status": "done",
+     "note": "out/trainer/RUNBOOK-MI300X.md"
+    },
+    {
+     "name": "Fix pass: review M1-M4 + non-zero adapter test",
+     "status": "done",
+     "note": "21 of 21 tests; upstream optimizer, 25-step checkpoints, resume; committed"
+    },
+    {
+     "name": "KL on answer span + data manifest reader",
+     "status": "done",
+     "note": "26 of 26 tests; manifest verified before weights load; committed"
+    },
+    {
+     "name": "Fix pass 2: generic prelude cache (Moonlight fit), T\u2208{2,3}, Engram mmap, PR-forward parity",
+     "status": "done",
+     "note": "31 of 31 tests; Moonlight est. 24-28 GiB on one card; committed"
+    }
+   ],
+   "start": "7:37 AM",
+   "end": "8:10 AM"
+  },
+  {
+   "name": "Data scripts",
+   "status": "done",
+   "owner": "data (Codex)",
+   "lane": "cpu",
+   "start": "7:28 AM",
+   "detail": "Prompt pool, Radiance client for T=1 answers, verifiers, tokenising, prelude-cache format",
+   "items": [
+    {
+     "name": "Prompt pool + licences",
+     "status": "done",
+     "note": "OpenMathInstruct-2 289k, TACO/APPS 1.8k, QASC 7.6k, UltraChat 69k"
+    },
+    {
+     "name": "Generation client (dry-run only)",
+     "status": "done"
+    },
+    {
+     "name": "Verifiers + tokenising",
+     "status": "done",
+     "note": "21 of 21 tests in 1.8 s; 2,048-token JSONL shards; commit 4010a64"
+    },
+    {
+     "name": "Fix pass: sampling, skip failed prompts, stdlib shadowing, manifest",
+     "status": "done",
+     "note": "30 of 30 tests; 50/50 direct/thinking; manifest; committed"
+    }
+   ],
+   "end": "7:58 AM"
+  },
+  {
+   "name": "Plugin: G0 prep + path A code",
+   "status": "done",
+   "owner": "plugin (Codex)",
+   "lane": "cpu",
+   "start": "7:28 AM",
+   "detail": "Fork keptn r3.1 (09d77fc); untrained repeat + damping; syntax checks only, no build",
+   "items": [
+    {
+     "name": "Fork r3.1 source + G0 runbook",
+     "status": "done",
+     "note": "r3.1 09d77fc vendored unchanged (b279a48); G0-RUNBOOK.md"
+    },
+    {
+     "name": "Path A code + unit tests (unbuilt)",
+     "status": "done",
+     "note": "+967 lines (c138d40); 5 of 5 files syntax-clean; 8 of 8 golden tests; unbuilt"
+    },
+    {
+     "name": "Fix pass: M1 non-Engram core start, M2/M3 tests, \u03bb=0 GPU check in runbook",
+     "status": "done",
+     "note": "syntax 5/5, Python 10/10; committed"
+    }
+   ],
+   "end": "8:01 AM"
+  },
+  {
+   "name": "Reviews and commits",
+   "status": "done",
+   "owner": "me + Opus reviewer",
+   "lane": "cpu",
+   "detail": "Review each diff, commit to its branch",
+   "items": [
+    {
+     "name": "trainer stage 1: committed 0d07627 on branch trainer",
+     "status": "done"
+    },
+    {
+     "name": "Opus review of 0d07627",
+     "status": "done",
+     "note": "0 crit/high, 5 med, 6 low; loop math matches an independent reference at T=1/2/3/5"
+    },
+    {
+     "name": "data: committed 4010a64 on branch data",
+     "status": "done"
+    },
+    {
+     "name": "Opus review of 4010a64",
+     "status": "done",
+     "note": "1 high, 6 med, 8 low; shard format matches trainer; sandbox held"
+    },
+    {
+     "name": "plugin: b279a48 (upstream) + c138d40 (path A) on branch plugin",
+     "status": "done"
+    },
+    {
+     "name": "Opus review of c138d40",
+     "status": "done",
+     "note": "0 high, 3 med, 5 low; T=1 issues exactly the stock op sequence"
+    },
+    {
+     "name": "trainer stage 2: committed ef82bf8",
+     "status": "done"
+    },
+    {
+     "name": "Opus review of ef82bf8 (Hy4, FP8, export, runbook)",
+     "status": "done",
+     "note": "1 high, 3 med; Hy4 port matches PR; FP8 bit-exact; 716 keys match contract; 64.9M exact for core 11-20"
+    }
+   ],
+   "start": "7:37 AM",
+   "end": "8:03 AM"
+  },
+  {
+   "name": "Autonomous cloud ops + free credits",
+   "status": "done",
+   "owner": "cloud-ops (Opus)",
+   "lane": "cpu",
+   "start": "7:58 AM",
+   "detail": "Agents run the rental end to end; owner only makes accounts and hands an API key; cheapest route with credits",
+   "items": [
+    {
+     "name": "Per-provider API autonomy + hard spend caps",
+     "status": "done",
+     "note": "Path 1 AMD Dev Cloud MI300X via doctl; #2 DigitalOcean $2.59/h; #3 Hot Aisle $2.99/h prepaid"
+    },
+    {
+     "name": "Free credits and sign-up deals",
+     "status": "done",
+     "note": "$100 AMD certain (30-day expiry); $200-600 plausible (AMD follow-up, Vast pitch); subscriptions give no GPU"
+    },
+    {
+     "name": "Recommendation + owner action list + safety design",
+     "status": "done",
+     "note": "6 owner steps; PC watchdog + delete-only dead-man token; tokens in tmpfs only"
+    }
+   ],
+   "end": "8:15 AM"
+  },
+  {
+   "name": "DigitalOcean run scripts",
+   "status": "done",
+   "owner": "cloudops (Codex)",
+   "lane": "cpu",
+   "detail": "launch, provision, preflight, train, sync, teardown, PC watchdog, dead-man switch; fake-cloud tests",
+   "items": [
+    {
+     "name": "Design + scripts",
+     "status": "done",
+     "note": "11 files, +1,567; committed 37f2c77 on branch cloudops"
+    },
+    {
+     "name": "Fake-cloud end-to-end tests",
+     "status": "done",
+     "note": "14 of 14 in 9 s; 6 of 6 stop rules + dead-man pass"
+    },
+    {
+     "name": "Day-of runbook",
+     "status": "done",
+     "note": "out/cloudops/RUNBOOK.md"
+    },
+    {
+     "name": "Opus review",
+     "status": "done",
+     "note": "2 high (unwatched droplet before arming; false \"deleted\"), 10 med; API claims match docs"
+    },
+    {
+     "name": "Fix pass: boot-armed dead-man, tag sweeper, ledger caps, --stop-after",
+     "status": "done",
+     "note": "23 cloudops + 32 trainer tests; committed"
+    },
+    {
+     "name": "Opus re-check of the high fixes",
+     "status": "done",
+     "note": "H1, H2 closed; 8 of 10 mediums closed; new: ledger fails open if missing"
+    },
+    {
+     "name": "Day-of: confirm DO checks DELETE permission before 404",
+     "status": "pending",
+     "note": "first read-only token test"
+    },
+    {
+     "name": "Final pass: durable fail-closed ledger in state/, lows",
+     "status": "done",
+     "note": "28 + 32 tests on a fresh copy; ledger fails closed; merged to main 86bacfa"
+    }
+   ],
+   "start": "8:20 AM",
+   "end": "9:09 AM"
+  },
+  {
+   "name": "Owner: accounts",
+   "status": "pending",
+   "owner": "user",
+   "lane": "user",
+   "detail": "Planned only; on the owner's go: DO account + card + $50 prepay + 2 tokens; AMD credit form",
+   "items": [
+    {
+     "name": "DigitalOcean account, card, $50 prepay",
+     "status": "pending"
+    },
+    {
+     "name": "Two DO tokens (run + delete-only), only when an agent asks",
+     "status": "pending"
+    },
+    {
+     "name": "AMD AI Developer Program + credit form",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "name": "GPU phases (blocked)",
+   "status": "blocked",
+   "owner": "user",
+   "lane": "gpu",
+   "detail": "Qwen smoke, Moonlight warm-up, G0, path A sweep, data generation, pilot: need the owner's GPU go",
+   "items": [
+    {
+     "name": "P1 Qwen2.5 smoke run",
+     "status": "blocked"
+    },
+    {
+     "name": "P2 Moonlight warm-up",
+     "status": "blocked"
+    },
+    {
+     "name": "P4 G0 + path A sweep",
+     "status": "blocked"
+    },
+    {
+     "name": "P5 Hy4 data generation",
+     "status": "blocked"
+    },
+    {
+     "name": "P6 MI300X pilot (rental)",
+     "status": "blocked"
+    }
+   ]
+  }
+ ],
+ "log": [
+  "9:09 AM: cloudops final pass done; merged to local main (86bacfa); worktrees removed; idle until owner frees GPUs",
+  "9:03 AM: re-check: H1/H2 closed; ledger must fail closed (N1); final small pass sent to cloudops",
+  "8:55 AM: cloudops fixes done (23 + 32 tests), committed; Opus re-check of H1/H2/ledger started",
+  "8:43 AM: cloudops review: 2 high (droplet could bill unwatched), 10 med; fix pass sent; caps $50/run, $100 pilot, $350 total",
+  "8:35 AM: cloudops done (14/14 fake-cloud tests, 6/6 stop rules), committed 37f2c77; Opus safety review started",
+  "8:20 AM: owner: start the DO scripts (cloudops on Codex); owner will say when GPUs are free",
+  "8:19 AM: idle, waiting on owner go (GPU, cloud scripts, accounts); heartbeats paused",
+  "8:19 AM: started DO scripts by mistake (owner's message was a question); cancelled within a minute, worktree and outputs removed; planned only",
+  "8:19 AM: owner: setup for the DO run goes ahead; cloudops (Codex) writing run scripts in worktree cloudops; no cloud calls, no GPU",
+  "8:17 AM: owner: plan only, do not go ahead; accounts and application are planned, not started",
+  "8:17 AM: owner: route 2 (DigitalOcean) + apply for AMD credit; application text drafted",
+  "8:15 AM: budget up to $350 staged; cloud-ops done: AMD credit path $0 pilot, DO fallback $26-39; 6 owner steps",
+  "8:10 AM: trainer, data, plugin merged into local main (da1dc72); nothing pushed",
+  "8:10 AM: trainer fix pass 2 done (31/31), committed; all desk coding done; waiting on cloud-ops and GPU go",
+  "8:03 AM: Hy4 review: 1 high (Moonlight fit), 3 med; adapter contract matches; fix pass 2 sent to trainer",
+  "8:01 AM: trainer KL-answer + manifest done (26/26), committed; trainer idle until Hy4 review returns",
+  "8:01 AM: plugin fix pass done (any core start now correct; 10/10 tests), committed",
+  "7:58 AM: trainer fix pass done (21/21 tests), committed; KL-answer + manifest pass next",
+  "7:58 AM: data fix pass done (30/30 tests), committed",
+  "7:58 AM: owner: rental must be fully agent-run; cloud-ops research launched (API autonomy, spend caps, free credits)",
+  "7:56 AM: plugin review: 0 high, 3 med; fix pass sent (M1 fixed now, tests, \u03bb=0 GPU check added to G0 runbook)",
+  "7:52 AM: trainer stage 2 done (12/12 tests; Hy4 adapter 64.9M); committed ef82bf8; Opus review started; trainer fix pass running",
+  "7:49 AM: data review: 1 high (greedy traces bias to easy), 6 med; fix pass sent to data; KL-on-answer + manifest added to trainer's queue",
+  "7:45 AM: trainer review: no critical/high; M1-M4 (optimizer, checkpoints, stop-guard mask, retention KL) queued to trainer after stage 2",
+  "7:44 AM: plugin done (path A +967 lines, syntax 5/5, golden 8/8); committed b279a48 + c138d40; Opus review started",
+  "7:43 AM: data done (21/21 tests, 1,445 lines), committed 4010a64; Opus review started; code share: accept measured",
+  "7:37 AM: trainer stage 1 done (5/5 tests, 874 lines), committed 0d07627; Opus review started; stage 2 (Moonlight, Hy4, MI300X runbook) started",
+  "7:28 AM: plan hy4-loop-build started; worktrees trainer, data, plugin on commit 55f4e50"
+ ]
+}

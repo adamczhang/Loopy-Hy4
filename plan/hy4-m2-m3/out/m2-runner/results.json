@@ -1,0 +1,139 @@
+{
+ "step0": {},
+ "sweep": {
+  "base": {
+   "correct": 73,
+   "n": 80,
+   "by_kind": {
+    "math": "29/30",
+    "reasoning": "25/30",
+    "code": "19/20"
+   },
+   "mean_tokens": 129.7,
+   "flags": {
+    "length-cap": 6,
+    "no-answer-line": 5,
+    "repeat-lines": 1,
+    "no-code-block": 1
+   },
+   "tput1_128": 65.9,
+   "probe_run": {
+    "items": 80,
+    "wall_s": 152.2,
+    "completion_tokens": 10373,
+    "tok_s_incl_prefill": 68.1
+   },
+   "loopnote": "base: no loop note (42 notes)",
+   "env": "",
+   "rep2": {
+    "correct": 73,
+    "same_text": 80
+   }
+  },
+  "c11-l1": {
+   "correct": 73,
+   "n": 80,
+   "by_kind": {
+    "math": "29/30",
+    "reasoning": "24/30",
+    "code": "20/20"
+   },
+   "mean_tokens": 119.2,
+   "flags": {
+    "length-cap": 6,
+    "no-answer-line": 6
+   },
+   "tput1_128": 51.6,
+   "probe_run": {
+    "items": 80,
+    "wall_s": 178.4,
+    "completion_tokens": 9537,
+    "tok_s_incl_prefill": 53.5
+   },
+   "loopnote": "c11-l1: Hy4 loop: layers 11-20, 2 passes, block, damping 1, route fresh, Engram anchor (43 notes)",
+   "env": "RADIANCE_LOOP_PASSES=2 RADIANCE_LOOP_CORE=11-20 RADIANCE_LOOP_DAMP=1 RADIANCE_LOOP_MODE=block RADIANCE_LOOP_ROUTE=fresh RADIANCE_LOOP_ENGRAM=anchor",
+   "right_to_wrong": [
+    "gsm8k/test/806",
+    "bbh/date_understanding/234",
+    "bbh/web_of_lies/83"
+   ],
+   "wrong_to_right": [
+    "gsm8k/test/1059",
+    "bbh/tracking_shuffled_objects_five_objects/42",
+    "HumanEval/124"
+   ],
+   "mcnemar_p": 1.0,
+   "same_text_as_base": 10
+  },
+  "c11-l05": {
+   "correct": 74,
+   "n": 80,
+   "by_kind": {
+    "math": "29/30",
+    "reasoning": "25/30",
+    "code": "20/20"
+   },
+   "mean_tokens": 122.5,
+   "flags": {
+    "length-cap": 6,
+    "no-answer-line": 5
+   },
+   "tput1_128": 51.6,
+   "probe_run": {
+    "items": 80,
+    "wall_s": 183.1,
+    "completion_tokens": 9802,
+    "tok_s_incl_prefill": 53.5
+   },
+   "loopnote": "c11-l05: Hy4 loop: layers 11-20, 2 passes, block, damping 0.5, route fresh, Engram anchor (43 notes)",
+   "env": "RADIANCE_LOOP_PASSES=2 RADIANCE_LOOP_CORE=11-20 RADIANCE_LOOP_DAMP=0.5 RADIANCE_LOOP_MODE=block RADIANCE_LOOP_ROUTE=fresh RADIANCE_LOOP_ENGRAM=anchor",
+   "right_to_wrong": [
+    "gsm8k/test/806",
+    "bbh/logical_deduction_five_objects/115"
+   ],
+   "wrong_to_right": [
+    "gsm8k/test/1059",
+    "bbh/tracking_shuffled_objects_five_objects/203",
+    "HumanEval/124"
+   ],
+   "mcnemar_p": 1.0,
+   "same_text_as_base": 20
+  },
+  "t3-11-20-l05": {
+   "correct": 74,
+   "n": 80,
+   "by_kind": {
+    "math": "29/30",
+    "reasoning": "25/30",
+    "code": "20/20"
+   },
+   "mean_tokens": 115.5,
+   "flags": {
+    "length-cap": 6,
+    "no-answer-line": 5
+   },
+   "tput1_128": 44.1,
+   "probe_run": {
+    "items": 80,
+    "wall_s": 204.4,
+    "completion_tokens": 9237,
+    "tok_s_incl_prefill": 45.2
+   },
+   "loopnote": "t3-11-20-l05: Hy4 loop: layers 11-20, 3 passes, block, damping 0.5, route fresh, Engram anchor (43 notes)",
+   "env": "RADIANCE_LOOP_PASSES=3 RADIANCE_LOOP_CORE=11-20 RADIANCE_LOOP_DAMP=0.5 RADIANCE_LOOP_MODE=block RADIANCE_LOOP_ROUTE=fresh RADIANCE_LOOP_ENGRAM=anchor",
+   "right_to_wrong": [
+    "gsm8k/test/806",
+    "bbh/multistep_arithmetic_two/47",
+    "bbh/web_of_lies/83"
+   ],
+   "wrong_to_right": [
+    "gsm8k/test/1059",
+    "bbh/tracking_shuffled_objects_five_objects/42",
+    "bbh/tracking_shuffled_objects_five_objects/75",
+    "HumanEval/124"
+   ],
+   "mcnemar_p": 1.0,
+   "same_text_as_base": 8
+  }
+ }
+}

@@ -1,0 +1,25 @@
+# Plan state is committed as small text only (Hypervisor audit, 2026-12-03). Big logs, captures and data stay out.
+*
+!*/
+!*.md
+!*.json
+!*.yaml
+!*.yml
+!*.sh
+!*.py
+!*.txt
+!*.html
+!*.diff
+!.gitignore
+# never: captures, venvs, caches, data, trainer sources pulled in by scouts
+capture-*/
+.venv/
+.cache/
+__pycache__/
+node_modules/
+runs*/
+*.jsonl
+*.log
+archive/hy4-loop-report/out/trainer-scout/src/
+hy4-serve-g0/out/mseries-train/rad-info-v-m350.txt
+hy4-serve-g0/out/u3-native/rad-info-v.txt

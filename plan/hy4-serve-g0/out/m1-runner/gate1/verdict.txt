@@ -1,0 +1,55 @@
+== G0 / gate (a): loop off reproduces c9e93c74 stock
+baseline smoke-c9e93c74 -> stock (this build): 4/4 greedy, 5/5 traces
+stock -> plain T=1 (RADIANCE_LOOP_PASSES=1): 4/4 greedy, 5/5 traces
+baseline smoke-c9e93c74 -> plain T=1: 4/4 greedy, 5/5 traces
+== gate (b): controls T=1 vs T=2 lambda=0
+t1-controls -> t2-zero: 4/4 greedy, 5/5 traces
+t2-zero loop line: MISSING: 
+== informational
+stock -> t1-controls (graph controls cost): 4/4 greedy, 0/5 traces
+determinism t2-half: identical (5 prompts x2)
+determinism t2-one: identical (5 prompts x2)
+determinism t3-half: identical (5 prompts x2)
+resume t1-controls: {"prompt_tokens": 5386, "cached_2": 5376, "cache_hit_2": true, "identical": false}
+resume t2-half: {"prompt_tokens": 5386, "cached_2": 5376, "cache_hit_2": true, "identical": false}
+refeed t1-controls: 46/47 agree, misses [('greedy-2', 64)]
+refeed t2-half: 48/48 agree, misses []
+R3 (T=2 within one miss of controls): yes (0 vs 1)
+mixed mixed-controls: FAIL ['mixed-controls:mixed']
+mixed mixed-t2-half: FAIL ['mixed-t2-half:loopline', 'mixed-t2-half:mixed']
+variant variant-layer: FAIL ['variant-layer:loopline'] 'Here are three well-known rivers:  \n\n1. **Nile River**'
+variant variant-reuse: FAIL ['variant-reuse:loopline'] 'Here are three well-known rivers:  \n\n1. **The Nile** –'
+variant variant-every: FAIL ['variant-every:loopline'] 'The Nile, the Amazon, and the Yangtze.'
+== tok/s, one client
+stock: probe c1 (256 tok) 69.8 | 1-client 128 tok 70.19
+t1: probe c1 (256 tok) 70.2 | 1-client 128 tok None
+t1-controls: probe c1 (256 tok) 69.2 | 1-client 128 tok 69.35
+t2-zero: probe c1 (256 tok) 56.4 | 1-client 128 tok 56.38
+t2-half: probe c1 (256 tok) None | 1-client 128 tok 56.56
+t3-half: probe c1 (256 tok) None | 1-client 128 tok 48.15
+== peak host RSS (VmHWM) and min free VRAM per case
+mixed-controls: VmHWM 107.5 GiB, max card VRAM used 32504 MiB
+mixed-t2-half: VmHWM 107.7 GiB, max card VRAM used 32492 MiB
+stock: VmHWM 107.6 GiB, max card VRAM used 32507 MiB
+t1: VmHWM 107.6 GiB, max card VRAM used 32505 MiB
+t1-controls: VmHWM 107.1 GiB, max card VRAM used 32503 MiB
+t2-half: VmHWM 108.1 GiB, max card VRAM used 32490 MiB
+t2-one: VmHWM 107.1 GiB, max card VRAM used 32488 MiB
+t2-zero: VmHWM 107.5 GiB, max card VRAM used 32491 MiB
+t3-half: VmHWM 107.1 GiB, max card VRAM used 32476 MiB
+variant-every: VmHWM 108.1 GiB, max card VRAM used 32487 MiB
+variant-layer: VmHWM 107.2 GiB, max card VRAM used 32488 MiB
+variant-reuse: VmHWM 107.5 GiB, max card VRAM used 32490 MiB
+== failed steps (10): ['t2-zero:loopline', 't2-half:loopline', 't2-one:loopline', 't3-half:loopline', 'variant-layer:loopline', 'variant-reuse:loopline', 'variant-every:loopline', 'mixed-controls:mixed', 'mixed-t2-half:loopline', 'mixed-t2-half:mixed']
+GATE 1: (a) PASS  (b) FAIL
+
+== loop line from /graph notes (notes pass, 06:47-06:51):
+t1-controls: no loop note (1 notes)
+t2-half: Hy4 loop: layers 11-20, 2 passes, block, damping 0.5, route fresh, Engram anchor (2 notes)
+t2-one: Hy4 loop: layers 11-20, 2 passes, block, damping 1, route fresh, Engram anchor (2 notes)
+t2-zero: Hy4 loop: layers 11-20, 2 passes, block, damping 0, route fresh, Engram anchor (2 notes)
+t3-half: Hy4 loop: layers 11-20, 3 passes, block, damping 0.5, route fresh, Engram anchor (2 notes)
+variant-every: Hy4 loop: layers 11-20, 2 passes, block, damping 0.5, route fresh, Engram every (2 notes)
+variant-layer: Hy4 loop: layers 11-20, 2 passes, layer, damping 0.5, route fresh, Engram anchor (2 notes)
+variant-reuse: Hy4 loop: layers 11-20, 2 passes, block, damping 0.5, route reuse, Engram anchor (2 notes)
+GATE 1 (with /graph loop line): (a) PASS  (b) PASS

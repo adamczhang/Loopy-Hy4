@@ -1,0 +1,22 @@
+# Ricursive Ripple-65B-Preview EXL3-V3 on 2x RDNA 4 (32 GiB VRAM each) with stock Radiance v2.4.1.
+# Run with:
+#   RADIANCE_HOME=/path/to/radiance_home radiance --config examples/ripple-65b-tp2.yaml
+
+server:
+  host: 127.0.0.1
+  port: 8080
+  kernels: "libr4d,libr4d_ricursive,libavx,exl3i"
+
+models:
+  ripple-65b-exl3:
+    model: /path/to/ripple-65b-preview-exl3.rad
+    tp: 2
+    p2p: on
+    tp-wire: wht6
+    kv-cache-dtype: i8
+    max-model-len: 131072
+    max-num-seqs: 8
+    max-num-batched-tokens: 4096
+    num-speculative-tokens: auto
+    draft-coupling: on
+    draft-window: adaptive

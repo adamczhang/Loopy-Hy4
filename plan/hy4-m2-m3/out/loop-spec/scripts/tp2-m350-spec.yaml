@@ -1,0 +1,22 @@
+# hy4-loop/spec: stock Radiance v2.4.1 + keptn r3.2 with the loop under speculation, m350 at TP2 (HIP 0+2).
+# Base: keptn-port/scripts/tp2-m350-nospec*.yaml with speculation on as keptn tuned it (runs/m350-tune/base.yaml).
+# Run with RADIANCE_HY4_ENGRAM_EPS=f32 and RADIANCE_HOME=<keptn>/.home-spec (spec port) or .home-stock (pristine r3.2).
+# DFly2 at depth 5 (draft-window fixed, the default), kernels without hy4loop.
+server:
+  host: 127.0.0.1
+  port: 18381
+  kernels: "libr4d_hy4flash,libavx,exl3i"
+models:
+  hy4-flash:
+    model: /run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad
+    tp: 2
+    num-speculative-tokens: 5
+    max-model-len: 32768
+    ngram-placement: ram
+    max-num-batched-tokens: 2048
+    max-num-seqs: 8
+    kv-cache-dtype: bf16
+    expert-pin-top: 0.62
+    host-pool-mib: 26000
+    override-chat-template: /run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn/examples/hy4-chat-template.jinja
+    mm-max-patches: 0

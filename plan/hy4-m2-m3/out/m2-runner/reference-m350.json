@@ -1,0 +1,17 @@
+{
+ "what": "m350 greedy reference set (Gate 1 (a) on m350), our build de153052, plain T=1 = no loop vars, RADIANCE_HY4_ENGRAM_EPS=f32, TP2 HIP 0+2, fork-tp2-nospec-m350.yaml, 2026-12-03 m2-runner",
+ "greedy_sha256": {
+  "g1": "adc5a49cb153d379ad9c8b7eefaf555d343459b12b297995a47ad4cef5beed70",
+  "g2": "c01f61f24b9a259b2def8188aea8fe84c80c866fefa3ffb1104c5e4d56b578d2",
+  "g3": "eb420f92a3fd32bdb74e4206a27b8b17cbf2f6b37884bdbb2a2dcea3c2ed33f6",
+  "arrival5.7K": "f5776566373ef7377a3b75a56848dfe2ab5c1287d3d3c6a60890a95a7fff31d4"
+ },
+ "g0_trace_fp": [
+  "24afd49561837be67856d65f3aca825e35b3ee1eac0dc56c4e7443dc9d528ac7",
+  "a61e872c1c4c790de886b821375b4e02c96c0ff189667b5fc177753b8621674f",
+  "c69c774e02ad737de7baabf29986cfbf6ee70b742a5bb247bd7c8fa1488bfc89",
+  "619f1fecda83a9a967ab45075f61c55b273a194d6939fd69ac4590bbad88b77c",
+  "8c5f53fec77b8e427016a21996624c46efa041eb00713efb902ff89eba4b4295"
+ ],
+ "fingerprint": "greedy = sha256 of the Code000 probe greedy texts (3 prompts x 256 tok + arrival5.7K x 64); trace = sha256(json [content, finish, [[token, logprob f64 hex]...], completion_tokens]) for prompts-g0 1-5, 128 tok, thinking off"
+}

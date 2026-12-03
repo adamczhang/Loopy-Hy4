@@ -1,0 +1,105 @@
+== by region x encoding (count, GiB)
+blk-global    42399    64.14  codes
+blk-global    41984    60.61  record
+text-0..41        4    60.24  fp8_e4m3*bf16[1x*]
+text-0..41     9728    18.81  exl3i:codes=u1[1x1536],record=u32{192x2688},suh=f16[*x1],svh=f16[1x*],suh.1=f16[*x1]/mad/h128/k3.5
+text-0..41     5120    11.30  exl3i:codes=u1[1x1536],record=u32{192x3072},suh=f16[*x1],svh=f16[1x*],suh.1=f16[*x1]/mad/h128/k4
+text-0..41     8704    10.80  exl3i:codes=u1[1x1536],record=u32{96x3456},suh=f16[*x1],svh=f16[1x*]/mad/h128/k4.5
+text-0..41     9216     8.93  exl3i:codes=u1[1x1536],record=u32{96x2688},suh=f16[*x1],svh=f16[1x*]/mad/h128/k3.5
+text-0..41     6144     8.52  exl3i:codes=u1[1x1536],record=u32{192x1920},suh=f16[*x1],svh=f16[1x*],suh.1=f16[*x1]/mad/h128/k2.5
+text-0..41     3072     2.55  exl3i:codes=u1[1x1536],record=u32{96x2304},suh=f16[*x1],svh=f16[1x*]/mad/h128/k3
+text-0..41      125     2.12  i8*bf16[1x128]/fwht128
+text-0..41      251     1.89  trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f32[*x128]/fwht128
+text-0..41      473     1.48  raw-bf16
+blk-global      415     1.28  scale
+vision          333     0.87  raw-bf16
+dflash           34     0.75  i8*u8[1x256]*bf16[1x*]/fwht128
+blk-global        2     0.69  raw-bf16
+blk-global        1     0.35  i8*bf16[1x128]
+blk-global    41984     0.18  svh
+blk-global    41984     0.12  suh
+dflash           48     0.09  raw-bf16
+blk-global    20992     0.06  suh.1
+text-0..41      383     0.03  raw-f32
+blk-global      251     0.02  trellis
+text-0..41        4     0.00  raw-i32
+blk-global       34     0.00  scale.1
+blk-global        3     0.00  raw-f32
+blk-global      251     0.00  scale.col
+blk-global      251     0.00  trellis.mad
+text-0..41       12     0.00  raw-i64
+
+== text layers 0..41 + globals by tensor kind (count, GiB, encoding)
+ 42399   64.139  plane                                    codes
+ 41984   60.611  plane                                    record
+     4   60.240  blk.*.engram_table                       fp8_e4m3*bf16[1x*]
+  9728   18.810  blk.*.ffn_gate_up_exps.E                 exl3i:codes=u1[1x1536],record=u32{192x2688},suh=f16[*x1],svh=f16[1x*],suh.1=f16[*x1]/mad/h
+  5120   11.300  blk.*.ffn_gate_up_exps.E                 exl3i:codes=u1[1x1536],record=u32{192x3072},suh=f16[*x1],svh=f16[1x*],suh.1=f16[*x1]/mad/h
+  8704   10.795  blk.*.ffn_down_exps.E                    exl3i:codes=u1[1x1536],record=u32{96x3456},suh=f16[*x1],svh=f16[1x*]/mad/h128/k4.5
+  9216    8.925  blk.*.ffn_down_exps.E                    exl3i:codes=u1[1x1536],record=u32{96x2688},suh=f16[*x1],svh=f16[1x*]/mad/h128/k3.5
+  6144    8.520  blk.*.ffn_gate_up_exps.E                 exl3i:codes=u1[1x1536],record=u32{192x1920},suh=f16[*x1],svh=f16[1x*],suh.1=f16[*x1]/mad/h
+  3072    2.553  blk.*.ffn_down_exps.E                    exl3i:codes=u1[1x1536],record=u32{96x2304},suh=f16[*x1],svh=f16[1x*]/mad/h128/k3
+    42    1.714  blk.*.attn_output                        i8*bf16[1x128]/fwht128
+   415    1.276  plane                                    scale
+    42    1.060  blk.*.attn_gate                          trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+    42    0.984  blk.*.attn_kv_b                          raw-bf16
+     1    0.691  token_embd                               raw-bf16
+     1    0.351  output                                   i8*bf16[1x128]
+    42    0.268  blk.*.attn_q_nope                        trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+    41    0.228  blk.*.ffn_gate_up_shexp                  trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+    41    0.183  blk.*.ffn_down_shexp                     i8*bf16[1x128]/fwht128
+    41    0.183  blk.*.ffn_latent_out                     i8*bf16[1x128]/fwht128
+ 41984    0.180  plane                                    svh
+     4    0.141  blk.*.engram_key                         raw-bf16
+    42    0.139  blk.*.attn_kv_a                          raw-bf16
+    41    0.120  blk.*.glm_router                         raw-bf16
+ 41984    0.120  plane                                    suh
+    41    0.115  blk.*.ffn_latent_in                      trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+    42    0.091  blk.*.attn_q_rope                        trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+    42    0.080  blk.*.attn_q_a                           trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+ 20992    0.060  plane                                    suh.1
+     1    0.050  blk.*.ffn_gate_up                        trellis:codes=u5[1x1],scale=f32[1x*],trellis=i8{65536x1},trellis.mad=u32{2x1},scale.col=f3
+     1    0.040  blk.*.ffn_down                           i8*bf16[1x128]/fwht128
+     4    0.035  blk.*.engram_value                       raw-bf16
+    12    0.023  blk.*.index_query_nope                   raw-bf16
+    12    0.023  blk.*.index_query_rope                   raw-bf16
+    42    0.015  blk.*.hc_attn.fn                         raw-f32
+    42    0.015  blk.*.hc_ffn.fn                          raw-f32
+   251    0.015  plane                                    trellis
+    12    0.009  blk.*.index_key                          raw-bf16
+     4    0.002  blk.*.engram_token_map                   raw-i32
+    12    0.001  blk.*.index_head                         raw-bf16
+    12    0.001  blk.*.index_pool_gate                    raw-f32
+    12    0.001  blk.*.index_pool_value                   raw-f32
+    34    0.000  plane                                    scale.1
+    42    0.000  blk.*.attn_norm                          raw-bf16
+    42    0.000  blk.*.attn_post_norm                     raw-bf16
+    42    0.000  blk.*.ffn_norm                           raw-bf16
+    42    0.000  blk.*.ffn_post_norm                      raw-bf16
+     1    0.000  hc_head.fn                               raw-f32
+     4    0.000  blk.*.engram_branch_scale                raw-bf16
+     4    0.000  blk.*.engram_key.bias                    raw-bf16
+     4    0.000  blk.*.engram_key_norm                    raw-bf16
+     4    0.000  blk.*.engram_query_norm                  raw-bf16
+    42    0.000  blk.*.attn_q_a_norm                      raw-bf16
+    41    0.000  blk.*.glm_router.correction              raw-f32
+    42    0.000  blk.*.attn_kv_a_norm                     raw-bf16
+    12    0.000  blk.*.index_ape                          raw-f32
+     4    0.000  blk.*.engram_value.bias                  raw-bf16
+     4    0.000  blk.*.engram_value_gain                  raw-bf16
+   251    0.000  plane                                    scale.col
+     4    0.000  blk.*.engram_head_norm                   raw-bf16
+    42    0.000  blk.*.attn_sinks                         raw-f32
+     1    0.000  output_norm                              raw-bf16
+    12    0.000  blk.*.index_pool_norm                    raw-f32
+    12    0.000  blk.*.index_key_norm                     raw-bf16
+   251    0.000  plane                                    trellis.mad
+    42    0.000  blk.*.hc_attn.base                       raw-f32
+    42    0.000  blk.*.hc_ffn.base                        raw-f32
+     4    0.000  blk.*.engram_offsets                     raw-i64
+     4    0.000  blk.*.engram_vocab_sizes                 raw-i64
+    42    0.000  blk.*.hc_attn.scale                      raw-f32
+    42    0.000  blk.*.hc_ffn.scale                       raw-f32
+     4    0.000  blk.*.engram_mult                        raw-i64
+     1    0.000  hc_head.base                             raw-f32
+     1    0.000  hc_head.scale                            raw-f32

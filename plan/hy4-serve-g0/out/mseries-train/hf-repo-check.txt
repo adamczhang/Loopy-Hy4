@@ -1,0 +1,20 @@
+private False gated False disabled False sha 39c05295bc8cdf3bf08415d02cb760a64989be95 lastModified 2026-12-02T05:41:26.000Z downloads 490
+directory recipes 0 
+file .gitattributes 1561 
+file LICENSE 13942 
+file NOTICE 249 
+file README.md 7507 
+file config.json 217 
+file expert-profile.json 432434 
+file hy4-flash-exl3-v3-m300.rad 129808732160 a255593674055a3cf57e7047391055d5b7911ee924f585aedb846173c357262b
+file hy4-flash-exl3-v3-m350.rad 139094921216 c4761bd3df5769e4d0427e643ca96fd1747c82b157da84f7c5da8632d5ccc913
+file hy4-flash-exl3-v3-m410.rad 150193049600 ceeefbcab63b5e76eaac4f5fc280767a2a8c0d82b98b7625dab94c6a88fdb199
+file hy4-flash-exl3-v3-m450.rad 157667299328 5e7aed4d235f020a08f561c61762fa71ae8c946b272d52bd4ab8c769a26cb68d
+a255593674055a3cf57e7047391055d5b7911ee924f585aedb846173c357262b	hy4-flash-exl3-v3-m300.rad
+
+c4761bd3df5769e4d0427e643ca96fd1747c82b157da84f7c5da8632d5ccc913	hy4-flash-exl3-v3-m350.rad
+
+ceeefbcab63b5e76eaac4f5fc280767a2a8c0d82b98b7625dab94c6a88fdb199	hy4-flash-exl3-v3-m410.rad
+
+5e7aed4d235f020a08f561c61762fa71ae8c946b272d52bd4ab8c769a26cb68d	hy4-flash-exl3-v3-m450.rad
+
