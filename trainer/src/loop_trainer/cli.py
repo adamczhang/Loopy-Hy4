@@ -53,7 +53,7 @@ def _cache_handle(root: Path, cfg: dict, loop: LoopConfig, *, create: bool = Fal
     )
 
 
-def _load_backend(cfg: dict, loop: LoopConfig, phase: str, *, force_rad_recheck: bool = False):
+def _load_backend(cfg: dict, loop: LoopConfig, phase: str, *, force_rad_recheck: bool = False, layer_stop: int | None = None):
     device, dtype = _execution(cfg)
     architecture = cfg.get("arch", "qwen2")
     base = cfg.get("base")
@@ -70,7 +70,8 @@ def _load_backend(cfg: dict, loop: LoopConfig, phase: str, *, force_rad_recheck:
         return load_hy4_rad(
             Path(cfg["rad_path"]), device=device, dtype=dtype, core_start=loop.core_start,
             phase=phase, expected_sha256=identity["sha256"], revision=identity["revision"],
-            force_recheck=force_rad_recheck,
+            force_recheck=force_rad_recheck, expert_decode=cfg.get("rad_expert_decode", "cpu"),
+            layer_stop=layer_stop,
         )
     if force_rad_recheck:
         raise ValueError("--verify-rad-sha256 requires a RAD base")

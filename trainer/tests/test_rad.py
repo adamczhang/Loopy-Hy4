@@ -22,7 +22,10 @@ from loop_trainer.rad_decode import decode_engram_rows, decode_rows
 from loop_trainer.rad_weights import RadExperts, RadWeightProvider
 
 
-_ENGINE = Path(__file__).resolve().parents[2] / "engine"
+# Oracles from the current engine's sources (read-only): stock Radiance v2.4.1 for the trunk formats,
+# keptn's plugin r3.2 + hy4-loop (commit 8452620) for EXL3-V3.
+_RADIANCE = Path(os.environ.get("HY4_RADIANCE_SRC", "/run/media/adam-zhang/LAB/Projects/Radiance"))
+_KEPTN = Path(os.environ.get("HY4_KEPTN_SRC", "/run/media/adam-zhang/LAB/Projects/hy4-loop-adapter/keptn"))
 _M350 = Path("/run/media/adam-zhang/SERVE/models/hf/keptn/hy4-flash-exl3/hy4-flash-exl3-v3-m350.rad")
 
 
@@ -148,10 +151,10 @@ def _compile(args):
 
 @pytest.fixture(scope="module")
 def trunk_oracle(tmp_path_factory):
-    if not shutil.which("c++") or not (_ENGINE / "libquant/lq_grid.cpp").is_file():
-        pytest.skip("Standalone trunk oracle needs a C++ compiler and the engine checkout")
+    if not shutil.which("c++") or not (_RADIANCE / "libquant/lq_grid.cpp").is_file():
+        pytest.skip("Standalone trunk oracle needs a C++ compiler and stock Radiance's source")
     root = tmp_path_factory.mktemp("trunk-oracle")
-    grid = (_ENGINE / "libquant/lq_grid.cpp").read_text()
+    grid = (_RADIANCE / "libquant/lq_grid.cpp").read_text()
     rb_start = grid.index("inline float rb_round")
     rb_end = grid.index("\n}", rb_start) + 2
     grid_start = grid.index("int grid_tcq_decode(")
@@ -159,16 +162,16 @@ def trunk_oracle(tmp_path_factory):
     (root / "trellis.inc").write_text(grid[rb_start:rb_end] + "\n" + grid[grid_start:grid_end])
     library = root / "trunk.so"
     _compile(["c++", "-std=c++17", "-O2", "-ffp-contract=off", "-shared", "-fPIC",
-              "-I", str(root), "-I", str(_ENGINE / "abi"), "-I", str(_ENGINE / "core/format"),
-              "-I", str(_ENGINE / "libquant"), str(Path(__file__).with_name("rad_trunk_oracle.cpp")),
-              str(_ENGINE / "core/format/encoding.cpp"), "-o", str(library)])
+              "-I", str(root), "-I", str(_RADIANCE / "abi"), "-I", str(_RADIANCE / "core/format"),
+              "-I", str(_RADIANCE / "libquant"), str(Path(__file__).with_name("rad_trunk_oracle.cpp")),
+              str(_RADIANCE / "core/format/encoding.cpp"), "-o", str(library)])
     decode = C.CDLL(str(library)).decode_trunk
     decode.argtypes = [C.c_char_p, *[C.c_int64] * 4, C.POINTER(C.c_void_p), C.c_void_p]
     decode.restype = C.c_int
     return decode
 
 
-@pytest.mark.parametrize(("name", "start", "count"), [
+M350_TRUNK_CASES = [
     ("blk.11.attn_q_a.weight", 256, 256),
     ("blk.11.attn_q_nope.weight", 128, 128),
     ("blk.0.attn_q_rope.weight", 0, 8),
@@ -185,7 +188,16 @@ def trunk_oracle(tmp_path_factory):
     ("blk.11.ffn_latent_out.weight", 23, 8),
     ("blk.0.ffn_gate_up.weight", -131, 131),
     ("blk.0.ffn_down.weight", 17, 8),
-])
+]
+M350_EXPERT_CASES = [
+    ("gate_up", "2.5", 0), ("gate_up", "3.5", 5), ("gate_up", "4", 511),
+    ("down", "3", 0), ("down", "3.5", 0), ("down", "4.5", 511),
+    ("gate_up", "2.5", 300), ("gate_up", "4", 77), ("down", "3.5", 400), ("down", "4.5", 3),
+]
+M350_EXPERT_POSITIONS = ["first", "middle", "last"]
+
+
+@pytest.mark.parametrize(("name", "start", "count"), M350_TRUNK_CASES)
 def test_m350_trunk_bitwise(m350, trunk_oracle, name, start, count):
     entry = m350.tensors[name]
     if start < 0:
@@ -224,7 +236,7 @@ class _Exl3View(C.Structure):
 
 @pytest.fixture(scope="module")
 def expert_oracle(tmp_path_factory):
-    source = _ENGINE / "plugin/exl3_common/exl3import/common"
+    source = _KEPTN / "common/exl3import/common"
     if not shutil.which("cc") or not source.is_dir():
         pytest.skip("Standalone EXL3 oracle needs a C compiler and keptn's source")
     library = tmp_path_factory.mktemp("expert-oracle") / "exl3.so"
@@ -237,12 +249,8 @@ def expert_oracle(tmp_path_factory):
     return decode
 
 
-@pytest.mark.parametrize(("kind", "rate", "expert"), [
-    ("gate_up", "2.5", 0), ("gate_up", "3.5", 5), ("gate_up", "4", 511),
-    ("down", "3", 0), ("down", "3.5", 0), ("down", "4.5", 511),
-    ("gate_up", "2.5", 300), ("gate_up", "4", 77), ("down", "3.5", 400), ("down", "4.5", 3),
-])
-@pytest.mark.parametrize("position", ["first", "middle", "last"])
+@pytest.mark.parametrize(("kind", "rate", "expert"), M350_EXPERT_CASES)
+@pytest.mark.parametrize("position", M350_EXPERT_POSITIONS)
 def test_m350_experts_bitwise(m350, expert_oracle, kind, rate, expert, position):
     entry = next(item for item in m350.tensors.values()
                  if item.name.endswith(f".ffn_{kind}_exps.{expert}.weight")

@@ -1,4 +1,4 @@
-"""Read-only Radiance RAD2 container access (engine/abi/rad_{format,encoding}.h)."""
+"""Read-only Radiance RAD2 container access (stock Radiance v2.4.1 abi/rad_{format,encoding}.h)."""
 
 import fcntl
 import hashlib

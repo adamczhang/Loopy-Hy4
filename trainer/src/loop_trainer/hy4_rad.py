@@ -191,7 +191,7 @@ def _load_layer(weights: RadWeightProvider, layer, prefix: str) -> None:
         _load_engram_projections(weights, layer.engram_layer, prefix)
 
 
-def _build_backend(weights: RadWeightProvider, core_start: int, phase: str) -> Hy4Backend:
+def _build_backend(weights: RadWeightProvider, core_start: int, phase: str, *, layer_stop: int | None = None) -> Hy4Backend:
     config = _config(weights.rad)
     with torch.device("meta"):
         backend = Hy4Backend(config, init_weights=False)
@@ -204,6 +204,11 @@ def _build_backend(weights: RadWeightProvider, core_start: int, phase: str) -> H
         _read_state(weights, backend.norm, "", {"weight": "output_norm.weight"})
         _read_state(weights, backend.lm_head, "", {"weight": "output.weight"},
                     float32=("weight",) if config.enable_lm_head_fp32 else ())
+
+    if layer_stop is not None:
+        if phase != "train" or not core_start < layer_stop <= config.num_hidden_layers:
+            raise ValueError("A RAD layer stop requires a nonempty training subset")
+        del backend.decoder_layers[layer_stop:]
 
     for i, layer in enumerate(backend.layers):
         prefix = f"blk.{i}."
@@ -222,19 +227,35 @@ def _build_backend(weights: RadWeightProvider, core_start: int, phase: str) -> H
     return backend.requires_grad_(False).eval()
 
 
-def load_hy4_rad(
-    path: Path, *, device: torch.device, dtype: torch.dtype, core_start: int, phase: str,
-    expected_sha256: str, revision: str, force_recheck: bool = False,
-) -> Hy4Backend:
-    """Load text components from the content-pinned RAD used by both student and teacher."""
-    if phase not in {"cache", "train", "online"}:
-        raise ValueError(f"Unknown Hy4 load phase: {phase}")
+def open_hy4_rad_weights(
+    path: Path, *, device: torch.device, dtype: torch.dtype,
+    expected_sha256: str, revision: str, force_recheck: bool = False, expert_decode: str = "cpu",
+) -> RadWeightProvider:
     rad = RadFile(
         path, expected_sha256=expected_sha256, revision=revision,
         verification_dir=project_verification_dir(), force_recheck=force_recheck,
     )
     try:
-        return _build_backend(RadWeightProvider(rad, device, dtype), core_start, phase)
+        return RadWeightProvider(rad, device, dtype, expert_decode=expert_decode)
     except BaseException:
         rad.close()
+        raise
+
+
+def load_hy4_rad(
+    path: Path, *, device: torch.device, dtype: torch.dtype, core_start: int, phase: str,
+    expected_sha256: str, revision: str, force_recheck: bool = False, expert_decode: str = "cpu",
+    layer_stop: int | None = None,
+) -> Hy4Backend:
+    """Load text components from the content-pinned RAD used by both student and teacher."""
+    if phase not in {"cache", "train", "online"}:
+        raise ValueError(f"Unknown Hy4 load phase: {phase}")
+    weights = open_hy4_rad_weights(
+        path, device=device, dtype=dtype, expected_sha256=expected_sha256, revision=revision,
+        force_recheck=force_recheck, expert_decode=expert_decode,
+    )
+    try:
+        return _build_backend(weights, core_start, phase, layer_stop=layer_stop)
+    except BaseException:
+        weights.rad.close()
         raise
