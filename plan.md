@@ -9,7 +9,8 @@ has passed its gate, except where "runs alongside" says otherwise. All times and
 regression.
 **Budget:** up to $350 of rented GPU, staged; $50 per run, $100 for the pilot stage. Each rental needs the owner's OK.
 **Fixed choices:** loop layers 11-20 of 42 (coda corrections on 21-28), one MI300X 192 GB on DigitalOcean ($2.59/h),
-pilot = the first 150 steps of the 1,200-step run. Coding on Codex gpt-6.2-sol; research and reviews on Opus.
+pilot = the first 150 steps of the 1,200-step run. **Training is u3-native** (owner, 2026-12-03): the frozen base and the
+T=1 teacher are the IQR-V4 u3 container we serve, not Tencent's FP8 weights (`plan/hy4-serve-g0/out/u3-native/REPORT.md`). Coding on Codex gpt-6.2-sol; research and reviews on Opus.
 **Machine rule:** one heavy or GPU job at a time, under the shared lane lock
 (`flock -x /run/media/adam-zhang/LAB/Projects/RadianceHy4Flash/plan/hy4-issues-30-74/out/lanes/heavy.lock`).
 
@@ -20,10 +21,10 @@ pilot = the first 150 steps of the 1,200-step run. Coding on Codex gpt-6.2-sol; 
 | M0 | Desk prep (`hy4-loop-report`, `hy4-loop-build`) | Code exists and passes CPU tests | 0 | $0 | done |
 | M1 | Hy4 serves here (`hy4-serve-g0`) | Code000's engine fork serves u3; loop ported, builds, exact at λ=0 | ~4 h | $0 | gate 1 |
 | M2 | Untrained loop test (`hy4-untrained`) | Layers 11-20 are a sensible block | 2-6.5 h | $0 | - |
-| M3 | First real training (`trainer-smoke`) | Trainer runs on ROCm with real weights | 2-4 h | $0 | - |
+| M3 | First real training (`trainer-smoke`) | Trainer runs on ROCm; u3 decoder bit-exact; layer parity with Radiance u3 | 3-5 h | $0 | - |
 | M4 | Pilot data (`hy4-pilot-data`) | ~5M tokens of verified Hy4 answers + held-out test set | ~3 h | $0 | gate 2 |
-| M5 | Cloud ready (`cloud-ready`) | Accounts, tokens, real-cloud rehearsal leaves nothing billing | 0 | ~$0.05 | accounts; gate 3 |
-| M6 | Hy4 pilot (`hy4-pilot`) | Real step time and falling loss on Hy4 | 0 | $26-39 (cap $50) | approve; gate 4 |
+| M5 | Cloud ready (`cloud-ready`) | Accounts, tokens, u3 staged in object storage, rehearsal leaves nothing billing | 0 | ~$5 | accounts; gate 3 |
+| M6 | Hy4 pilot (`hy4-pilot`) | Real step time and falling loss on Hy4 u3 | 0 | $31-45 (cap $50) | approve; gate 4 |
 | M7 | Serve the adapter (`hy4-serve-b`) | Radiance loads a trained adapter; T=1 exact, T=2 runs | ~5 h | $0 | - |
 | M8 | Full training run (`hy4-full-run`) | Steps 150-1,200; first real quality verdict | ~14 h | $50-200 | approve each rental |
 | M9 | Reinforcement stage, optional (`hy4-rlvr`) | Whether alesha's second stage adds a gain | ~4 h | $40-130 | own approval |
@@ -71,8 +72,17 @@ M5's owner steps wait.
 1. ROCm PyTorch venv in the project (torch 2.15.0+rocm10.2, Triton 3.9.0; never `expandable_segments`).
 2. Qwen2.5-0.5B smoke train on one R9700: loss falls, checkpoints and resume work, export round-trips. 2-4 h GPU.
 3. Small data from M4's scripts on Qwen2.5 (or a stub set) so the data → trainer path is exercised for real.
+4. u3 base path in `trainer/` (~6 agent-days, 5-8, Codex): `.rad` reader; torch decoders for u3's 5 formats (u3/u5
+   trellis, w4nl affine, i8 per-128, E4M3 Engram rows) plus the FWHT; `load_hy4_rad()`; compiled or Triton decode into
+   a per-layer BF16 scratch.
+5. `rad-decode-dump`, a small out-of-tree tool linked against the M1 engine build (no engine edits): the torch decoders
+   must match the engine's `enc_decode_rows` **bitwise in f32** for chosen tensors of every format.
+6. Layer-wise parity on one R9700 against Radiance u3 debug taps (rows ≤256 tokens; conditioned on Radiance's router
+   and indexer choices; tolerance from the engine's own host-parity numbers; report the effect of int8 activations).
+   ~1 h GPU.
 
-**Exit:** the trainer has trained something real. If ROCm PyTorch fails on gfx1201: note it and move on; the pilot runs
+**Exit:** the trainer has trained something real; the u3 decoder is bit-exact; layer parity is within tolerance;
+decode ms per layer visit measured on gfx1201. If ROCm PyTorch fails on gfx1201: note it and move on; the pilot runs
 on a different AMD chip (MI300X) and its own first hour checks the same things.
 **Optional M3b, Moonlight practice run** (6-10 h GPU): the full recipe on a Hy4-like model with a published result.
 **Open: before the pilot or after.**
@@ -91,9 +101,10 @@ on a different AMD chip (MI300X) and its own first hour checks the same things.
 
 1. Owner (~15 min): DigitalOcean account, card, $50 prepayment, two tokens (run + delete-only), pasted into secure
    cards; submit the AMD credit application (text ready in `plan/hy4-loop-build/out/cloud-ops/amd-credit-application.md`;
-   ~3 business days; 30 days once granted).
+   ~3 business days; 30 days once granted). Also a DigitalOcean Spaces bucket and a scoped key (~$5/month).
 2. Agents: read-only token test; confirm DigitalOcean checks delete permission before "not found"; install the
-   persistent watchdog; initialise the budget ledger in `state/`.
+   persistent watchdog; initialise the budget ledger in `state/`. Back u3 up to BIG1 (it was purged upstream; SERVE
+   holds the only copy) and upload it (138 GB + sha256) to Spaces before any GPU rental, never while a GPU bills.
 3. Rehearsal: the full lifecycle on the cheapest non-GPU droplet (~$0.05): launch, watchdog, kill switch, teardown,
    verify nothing billable is left.
 
@@ -102,9 +113,11 @@ approves the pilot rental.
 
 ## M6. Hy4 pilot (`hy4-pilot`)
 
-1. Launch one MI300X; provision; download `tencent/Hy4-flash-FP8` (287 GB) to scratch; build the prelude cache.
-2. Pre-flight (first hour): memory fit (~112 GB est.), one-row parity against Tencent's model code, T=3 check,
-   measured tokens/s. Any failure tears down.
+1. Launch one MI300X; provision; pull the u3 container from our bucket (138 GB) and check its sha256; build the
+   prelude cache.
+2. Pre-flight (first hour): memory fit (~104 / 124 / 144 GB at 8k / 16k / 24k microbatches; pick 16k), one-row parity
+   against the Radiance u3 tap and logit dumps made in M3, T=3 check, decode under 10% of step time, measured
+   tokens/s. Any failure tears down.
 3. Train steps 1-150 of the 1,200-step schedule; checkpoint every 25; results home every 30 min; stop rules
    (<200 tok/s, not training in 3 h, cap $50 per run, $100 for the pilot stage).
 4. Export the adapter; tear down; verify nothing is left billing.
@@ -129,6 +142,9 @@ job projects under $350. Expected quality at step 150: about neutral (it is a me
 3. Evaluate locally (free): paired held-out test, T=2 against T=1, and BetterBench.
 4. If flat: one retry of the run with changed settings (learning rate, block, ranks), within the $350.
 
+If M6 measured decode overhead over 5%, first do the exact speed-up (fuse the decode into the grouped GEMM; ~1
+agent-day).
+
 **Exit:** a verdict against the quality bar, or a documented "no gain" after the retry.
 
 ## M9. Reinforcement stage — optional, own approval (`hy4-rlvr`)
@@ -151,6 +167,8 @@ Only if M8 shows promise and the budget allows.
 - M3b: Moonlight practice run before or after the pilot, or not at all.
 - M5: real-cloud rehearsal on a cheap droplet (recommended) or rely on the fake-cloud tests.
 - Whether to ask alesha-pro or Jason Titus if a Hy4 adapter is planned (contacting people is the owner's call).
+- A local 150-step run on 3-4 R9700s is possible (~5-17 h, +1-2 agent-days, needs HIP 0) but not recommended over
+  the rented pilot.
 
 ## Main risks and fallbacks
 
@@ -161,7 +179,10 @@ Only if M8 shows promise and the budget allows.
 | Host RAM is tight at TP2 (107.5 GiB peak, ~6 GiB free) | M1 exactness, M2, M7 | Keep loop buffers on the GPU; smaller batch; measure before M2 |
 | ROCm PyTorch trouble on our cards | M3 | Skip the local smoke; rely on the pilot's pre-flight |
 | Data skews toward easy problems | M4 | Change the mix or limits before renting |
-| Hy4 does not fit or runs slowly on MI300X | M6 pre-flight | Stops automatically; re-plan (4-bit experts, layers 21-30 on an H200) |
+| u3 decode slow on MI300X | M6 pre-flight | Compiled or Triton decode; fallback: the FP8 path (`fp8.py`) kept as-is |
+| Only copy of u3 is local (purged upstream) | M5 | BIG1 backup + Spaces copy |
+| Home uplink too slow for 138 GB | M5 | Upload overnight to Spaces; never while a GPU bills |
+| Radiance int8 activations vs trainer bf16 | M3 parity | Measured in M3; parity conditioned on Radiance's choices |
 | Full run projects over $350 | Gate 4 | Owner decides: shorter run, more credit, or stop |
 | Looping does not help Hy4 | M8 | One retry, then record the null result; the stack is learned either way |
 | Hy4 lands upstream and replaces keptn's plugin | Any time | Move our ~180 lines of edits onto the official plugin (1-3 agent-days) |
