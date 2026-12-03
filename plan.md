@@ -132,7 +132,9 @@ The owner approves the pilot rental.
 
 ## M6. Hy4 pilot (rented, $26-40, cap $50) → Gate 4
 
-1. Launch one MI300X; download m350 at `39c05295`, check sha256; build the prelude cache.
+1. Launch one MI300X **on-demand** with the Quick Start **PyTorch 2.15.0 on ROCm 10.2** image (same stack as our local
+   trainer venv); download m350 at `39c05295`, check sha256; build the prelude cache. Spot droplets: consider for M8
+   only (checkpoints every 25 steps; check the spot price and whether the AMD credit covers spot).
 2. Pre-flight (first hour): memory (~128 GB est. at a 16k microbatch), one-row parity against the M3 captures, T=3
    check, decode under 10% of step time, tokens/s. Any failure tears down.
 3. Steps 1-150; checkpoint every 25; results home every 30 min; stop rules (<200 tok/s, not training in 3 h, $50 per
