@@ -61,7 +61,7 @@ served by it.
 ## M2. Untrained loop test (`hy4-untrained`) — runs after M1, before M6
 
 1. Untrained loop on layers 11-20 and at least one alternative (21-30), with damping settings; paired probe scores
-   against stock. Short version ~2 h GPU, full sweep ~6.5 h (overnight). **Open: short or full.**
+   against stock. Short version, ~2 h GPU (owner, 2026-12-03).
 2. Record how much an untrained second pass hurts, and whether 11-20 holds up.
 
 **Exit:** layer block confirmed (or changed before any training). Not on the critical path for data; can run while
@@ -84,8 +84,7 @@ M5's owner steps wait.
 **Exit:** the trainer has trained something real; the u3 decoder is bit-exact; layer parity is within tolerance;
 decode ms per layer visit measured on gfx1201. If ROCm PyTorch fails on gfx1201: note it and move on; the pilot runs
 on a different AMD chip (MI300X) and its own first hour checks the same things.
-**Optional M3b, Moonlight practice run** (6-10 h GPU): the full recipe on a Hy4-like model with a published result.
-**Open: before the pilot or after.**
+**M3b, Moonlight practice run:** skipped (owner, 2026-12-03).
 
 ## M4. Pilot data (`hy4-pilot-data`)
 
@@ -164,14 +163,17 @@ Only if M8 shows promise and the budget allows.
    rebase onto Code000's next commit or onto upstream Radiance when Hy4 lands there.
 3. Plain-language explainer of what was learned; archive the plans; offer what to keep running.
 
-## Open decisions
+## Decisions (owner interview, 2026-12-03)
 
-- M2: short (~2 h) or full (~6.5 h) untrained test.
-- M3b: Moonlight practice run before or after the pilot, or not at all.
-- M5: real-cloud rehearsal on a cheap droplet (recommended) or rely on the fake-cloud tests.
-- Whether to ask alesha-pro or Jason Titus if a Hy4 adapter is planned (contacting people is the owner's call).
-- A local 150-step run on 3-4 R9700s is possible (~5-17 h, +1-2 agent-days, needs HIP 0) but not recommended over
-  the rented pilot.
+- M2: **short** untrained test (~2 h GPU).
+- M3b Moonlight practice run: **skipped** (u3-native training makes it a different code path).
+- M5: **real rehearsal** on the cheapest droplet. Staging u3 in a Spaces bucket or uploading direct: **decide at M5**.
+  Home upload is ~30 MB/s sustained, so 138 GB takes ~77 min.
+- u3 backup to BIG1: **no** (owner's call; SERVE holds the only copy).
+- Contacting alesha-pro or Jason Titus: **not now**.
+- After Gate 1: **overlap** M3's u3 decoder work (Codex, desk) with M2 and M4 on the GPU lane, one GPU job at a time.
+- GPUs: standing go; the lane rules still apply. Rentals, sign-ups and spending still need the owner's OK.
+- Still open: a local 150-step run on 3-4 R9700s (possible, ~5-17 h, not recommended over the rented pilot).
 
 ## Main risks and fallbacks
 
@@ -183,8 +185,8 @@ Only if M8 shows promise and the budget allows.
 | ROCm PyTorch trouble on our cards | M3 | Skip the local smoke; rely on the pilot's pre-flight |
 | Data skews toward easy problems | M4 | Change the mix or limits before renting |
 | u3 decode slow on MI300X | M6 pre-flight | Compiled or Triton decode; fallback: the FP8 path (`fp8.py`) kept as-is |
-| Only copy of u3 is local (purged upstream) | M5 | BIG1 backup + Spaces copy |
-| Home uplink too slow for 138 GB | M5 | Upload overnight to Spaces; never while a GPU bills |
+| Only copy of u3 is local (purged upstream) | Any time | Owner declined a BIG1 backup; a Spaces copy (if chosen at M5) becomes a second copy |
+| Upload of 138 GB (~77 min at 30 MB/s) | M5 | Upload before renting; never while a GPU bills |
 | Radiance int8 activations vs trainer bf16 | M3 parity | Measured in M3; parity conditioned on Radiance's choices |
 | Full run projects over $350 | Gate 4 | Owner decides: shorter run, more credit, or stop |
 | Looping does not help Hy4 | M8 | One retry, then record the null result; the stack is learned either way |
